@@ -10,12 +10,12 @@
       },
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",
-        "requested": "[18.11.0, )",
-        "resolved": "18.11.0",
-        "contentHash": "xf/bR0LNkhK0SnadDRlZIQmC4sac5Wk0e1WAdiQjRN3MSo6gQ9M2c4c1XRNnVGjfOvckh704W5CJ19AL0/Xsdg==",
+        "requested": "[18.13.0, )",
+        "resolved": "18.13.0",
+        "contentHash": "YuUKyZeUpli+YIYAHEEp4G4LzAAL5YtiQtIk6ZugaGIq0T1VHC/kMlu/gCsP3+bIPR9nGy9tRCyLrcx3BhR/hQ==",
         "dependencies": {
-          "Microsoft.CodeCoverage": "18.11.0",
-          "Microsoft.TestPlatform.TestHost": "18.11.0"
+          "Microsoft.CodeCoverage": "18.13.0",
+          "Microsoft.TestPlatform.TestHost": "18.13.0"
         }
       },
       "System.Net.Http": {
@@ -74,17 +74,17 @@
       },
       "xunit.runner.visualstudio": {
         "type": "Direct",
-        "requested": "[4.0.1, )",
-        "resolved": "4.0.1",
-        "contentHash": "8CoAaZkniVekR1ycJyxn+hOz+6ZQCDPcoIsIs6ujd4WyFcBMlxGNU15Qb8Uxd4iO4UmOuETb0M6vzBbwX/mfLA=="
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "zRaPcOvd5MTEJlYqRVf4J3zgr2yNL/QDUV13hNJAumjHOwEXvAnSBqSoWTkILdFXbWyQ+VJki7eTWoLJwv5AhQ=="
       },
       "Avalonia": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "61kKbPq/2W/S8PkjRYnDCSvH2fAvhC3eTrYFtwMUZVShP5M2xXII76kIQo8bcezxwFkHc/yoRP3xzae2tFZRsQ==",
+        "resolved": "11.3.23",
+        "contentHash": "w0V1UbDrb3IYLjE7hEztnsM3QQBf7kXrYSqDUHbW9PRz/kgu9sfrUcRjX/q09hneH8y5K/zUoXZqaO76VKEuvw==",
         "dependencies": {
           "Avalonia.BuildServices": "11.3.2",
-          "Avalonia.Remote.Protocol": "11.3.22",
+          "Avalonia.Remote.Protocol": "11.3.23",
           "MicroCom.Runtime": "0.11.0"
         }
       },
@@ -100,30 +100,30 @@
       },
       "Avalonia.Desktop": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "TXdIJ5WA473KqFd/b3EqnXUIgFDhPuOx2OkzG7Fm8EkCPF5JKkCwg+i7yq8IRsYKcQ4I8X/4HkUyCb8DcfgfYg==",
+        "resolved": "11.3.23",
+        "contentHash": "BKj3ZZYhIn0NoqBgNc4vWrTQxdVjhWoQC8aMJH5nrPiBrMD6dFxXjkY92iTtTsSKXKogQbh9xPIFSDgrHwnN+g==",
         "dependencies": {
-          "Avalonia": "11.3.22",
-          "Avalonia.Native": "11.3.22",
-          "Avalonia.Skia": "11.3.22",
-          "Avalonia.Win32": "11.3.22",
-          "Avalonia.X11": "11.3.22"
+          "Avalonia": "11.3.23",
+          "Avalonia.Native": "11.3.23",
+          "Avalonia.Skia": "11.3.23",
+          "Avalonia.Win32": "11.3.23",
+          "Avalonia.X11": "11.3.23"
         }
       },
       "Avalonia.Fonts.Inter": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "oGIn2U71EWTcTQ+zQU0CuJ5b+QsXIvmN7kvn5VSszgU6baZ0/1hDsR3wwXsU7hDFnJD1G541wtPqaGlZtKnPhA==",
+        "resolved": "11.3.23",
+        "contentHash": "TnXGmS2Y9/LWYHsLpE/UguKra2uXYtERfbj2n3cysJoEiIFUx7y4qTHqaD/7GzwrMqjzN5eMcWQeNNRs865xfg==",
         "dependencies": {
-          "Avalonia": "11.3.22"
+          "Avalonia": "11.3.23"
         }
       },
       "Avalonia.FreeDesktop": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "heXRjopzKbNVGnLI+YPM6VBcf+cKGKKNdyXBYAlAlbcPfkExOTrGBSPDSSSHaT9uEByqZ4xo/9T0IqDtGm2PAQ==",
+        "resolved": "11.3.23",
+        "contentHash": "i+9SCubKNltFD7ZPXgd7OFyqBNaUr5IOUtEdNY7dNaWTPF2+b3vPwSbFrLXnyU/sbgdv/f05fQwPimJ3Ot/QzQ==",
         "dependencies": {
-          "Avalonia": "11.3.22",
+          "Avalonia": "11.3.23",
           "Tmds.DBus.Protocol": "0.21.3"
         }
       },
@@ -140,23 +140,23 @@
       },
       "Avalonia.Native": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "sU/KJQKqrRkstS1EWIhRvD/ADIkItoOSss3sL/wtPFFFJINPOrge5qMnwNi0RbDzNKb4TrZwEv6eeD27Ip+ACQ==",
+        "resolved": "11.3.23",
+        "contentHash": "uHEEu7MekVHKpPAZF5t7LVZxQTjkhFeB6HxZ4acYGKhri2iUNlH0FoKjWz4V+YMhJ+mEid1ytReVM29XxKPpwg==",
         "dependencies": {
-          "Avalonia": "11.3.22"
+          "Avalonia": "11.3.23"
         }
       },
       "Avalonia.Remote.Protocol": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "Ll5YswLkNW0WZm7RkvGS+8B9vH4/x77IsnCqlBvmXOgiQd0J5bpJQFYo1NDVyRLadp4e8Yqg1WP2xEc6IK94HQ=="
+        "resolved": "11.3.23",
+        "contentHash": "XISBABqYGt6NVBFPCPlz/+FWiNADz1+f33e1yWk5Q/yMVMXVcnluSKy9XHIkEgSHMaY/fI2oo4l3MYYYzQHr5A=="
       },
       "Avalonia.Skia": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "ZbnfFCr2f1l3RD1E/Tn5tJDRFIDm9ICY/PzG4lhuShd6mDg+0y5wRCytCYOSM79KhlboU/f0O7J1Mw7s83Sy3A==",
+        "resolved": "11.3.23",
+        "contentHash": "ixxBSB4nijGgA6zPui7kgSj+4HBh0zn3HrlhTLpiG8AaPXJ4j2XfNSKcgLYSvAlDeKs6RhSz6LfTTSzZOYXUEQ==",
         "dependencies": {
-          "Avalonia": "11.3.22",
+          "Avalonia": "11.3.23",
           "HarfBuzzSharp": "8.3.1.1",
           "HarfBuzzSharp.NativeAssets.Linux": "8.3.1.1",
           "HarfBuzzSharp.NativeAssets.WebAssembly": "8.3.1.1",
@@ -167,29 +167,29 @@
       },
       "Avalonia.Themes.Fluent": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "tCui436MQuxeIXj/eA/Mq9neAgNTud0Jk22HDWSo05KT+vaH5oJa53xI8PxEi3uRSsWK2l9yoQciLKrzzIrqCw==",
+        "resolved": "11.3.23",
+        "contentHash": "abC9hLHFR/LIPpPl8ffitpfDjvJRTyZ785kyAoaPVj/LOuQZjwZSO0NLqigONUldwMBgW40wFUhkPYzAo17VjQ==",
         "dependencies": {
-          "Avalonia": "11.3.22"
+          "Avalonia": "11.3.23"
         }
       },
       "Avalonia.Win32": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "9kP1kWFJtbW2fFmGY2fs1kn0Rx1ARpf3Mz+QrLhagYUp6RaMN5Imus5YiOQWCTe8ZkQqktt8PsKUDWyvj8SiYQ==",
+        "resolved": "11.3.23",
+        "contentHash": "9WWnlvWVDYkqTNq0hDab6i/IkcnimBUgQAQtCN7KC09OU5SpJtjwf7f8d6MxmWcrf3PaS3TAq1ofUHhrfU6j+g==",
         "dependencies": {
-          "Avalonia": "11.3.22",
+          "Avalonia": "11.3.23",
           "Avalonia.Angle.Windows.Natives": "2.1.25547.20250602"
         }
       },
       "Avalonia.X11": {
         "type": "Transitive",
-        "resolved": "11.3.22",
-        "contentHash": "w4OZxdAPAjGDKpBrU5kbiXzbbQT/ZcdGTMareDODdyIPFvd4AX+5iPAv08Ih87evHOXAf04dpvJyAEPgw1kMFg==",
+        "resolved": "11.3.23",
+        "contentHash": "Dorc24P1RWmeZEJbQxX1QIhzF74YFKu99Pr//i7u4Bs7fdwE9HPuACnQcKrcn0VR2AbCeZrEsvwAZ6g3i6ql7g==",
         "dependencies": {
-          "Avalonia": "11.3.22",
-          "Avalonia.FreeDesktop": "11.3.22",
-          "Avalonia.Skia": "11.3.22"
+          "Avalonia": "11.3.23",
+          "Avalonia.FreeDesktop": "11.3.23",
+          "Avalonia.Skia": "11.3.23"
         }
       },
       "BouncyCastle.Cryptography": {
@@ -252,8 +252,8 @@
       },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
-        "resolved": "18.11.0",
-        "contentHash": "MhN9wpvL1Es4hfIYslrsVgIsUdDFxuOBTbAl9mGIMvFo8PP5CLf4DrGdNrfwWSyn0lqi6sssm+I/qkkLL3MU+g=="
+        "resolved": "18.13.0",
+        "contentHash": "O8AU4DCcO3P0PTkdW5lmXLwvYhF0Kv9EyDZTmNRxhlZuRUEcZxVlvOIlASW9zSMiQT6UPgsqdKFqo+pcKIMRfg=="
       },
       "Microsoft.Extensions.Logging.Abstractions": {
         "type": "Transitive",
@@ -283,15 +283,15 @@
       },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
-        "resolved": "18.11.0",
-        "contentHash": "BXBHYnwSOljKute8UYCMXOLAdB7awxEMppPSpqOF1ZxLD/W/OH+vTBgFaXA7q0aditJTVXSMVenel+wOkEIyNg=="
+        "resolved": "18.13.0",
+        "contentHash": "frrT68FSqHP+wHDF6AoOflZwmfCstO2psxu6qhvY3K4F5ewvf02OrQ+Yy25kBQGy4SPQ/d24kVOZxy9i/9/NtQ=="
       },
       "Microsoft.TestPlatform.TestHost": {
         "type": "Transitive",
-        "resolved": "18.11.0",
-        "contentHash": "AKjwKpyRBwoQFQmpcchtoYlfJEBlaY/40uxBRi+qXP4NR7xT8t+XTJtOyEyumfvfJcH5pASs75LwNdXYRr4XNA==",
+        "resolved": "18.13.0",
+        "contentHash": "XvZpGSw5K8plUz7/FtT9VBb3BKuIr7bvJDLch7ADaG1wuQD4B309zC1sFulSbfYyYXKG9MLqM9ZgL1ForYorAw==",
         "dependencies": {
-          "Microsoft.TestPlatform.ObjectModel": "18.11.0"
+          "Microsoft.TestPlatform.ObjectModel": "18.13.0"
         }
       },
       "Microsoft.Win32.SystemEvents": {
@@ -301,8 +301,8 @@
       },
       "NBitcoin": {
         "type": "Transitive",
-        "resolved": "10.0.16",
-        "contentHash": "v5bi8ry8W6UpB5qxDotEfCF1bwvXv5ZhDDpmYgIlZvl/JPADNiRVVIBNlBTYiUFTMe7Zx7U73iBC+03Citio4A==",
+        "resolved": "10.0.25",
+        "contentHash": "xB8P9jZPNPL8q30iS52nsWfmTT8vJa2z9Ao0Y5zfcChhoSgpdtl1JEBuofKsCchwJdN8FkKCtc++tOMVLxlvcA==",
         "dependencies": {
           "Microsoft.Extensions.Logging.Abstractions": "1.0.0",
           "Newtonsoft.Json": "13.0.4"
@@ -310,10 +310,10 @@
       },
       "NBitcoin.Altcoins": {
         "type": "Transitive",
-        "resolved": "6.0.10",
-        "contentHash": "MbYhKhzXJwVIoAJdzNv/A9v7DlczyK5Odf+zpMLYv1dBF5qWdIKBGeibZ5uEMWH92ddjy4mSO8vsZ5O9pNzfKQ==",
+        "resolved": "6.0.15",
+        "contentHash": "eVc2GUXo0pMZQEftL/p7Ipx+ZJ5BFCuSrbVVhInU38j5Qs1IXJDDBmnWCg/SswTrOqtC7+BeV4Awg/GCQu7dqQ==",
         "dependencies": {
-          "NBitcoin": "10.0.16"
+          "NBitcoin": "10.0.25"
         }
       },
       "NBitcoin.Secp256k1": {
@@ -323,64 +323,64 @@
       },
       "Nethereum.ABI": {
         "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "x5Ghi+9GxCEW6y3Dd72b/SxoS7aP4YL68vou4ffjZY4bWNreDkOvAYih+s5N0ectzpS9vveZMij0gKAQjOLEzA==",
+        "resolved": "7.1.0",
+        "contentHash": "FzK9WZLUgz4IwpYenjsSh2LRWbQlgMNxCudmYrEOJiKto0LI4L2smrNWfQQklZi9x1YQPd5tXNzHcEiRs3YXag==",
         "dependencies": {
-          "Nethereum.Hex": "7.0.0",
-          "Nethereum.Util": "7.0.0",
-          "Newtonsoft.Json": "[11.0.2, 14.0.0)"
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
         }
       },
       "Nethereum.Hex": {
         "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "uEdB+TeN6Pj3jY7OarOjjpJMu0FsLeUD/qDYSrjht2PchgADgFaAc0y1JitH2ccXv6csTIiCqDR4xL2Gqzmg2A==",
+        "resolved": "7.1.0",
+        "contentHash": "a5qw5lMDaZ3QFuSGM+4fK+9rez6buZdqmaUl6eqt2J0zWrC7VCeFz5NIixiLogsr5wf635ptN5i6I+waG/3ifw==",
         "dependencies": {
-          "Newtonsoft.Json": "[11.0.2, 14.0.0)"
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
         }
       },
       "Nethereum.Model": {
         "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "3JTwNIFYzLGOB/CSaoA5+UUiFo780BLyPXAt3Ig7+NcoJZtXi5sSi/+h51vSQ1sSmDzdZqJozVh6MPwuUUlJEA==",
+        "resolved": "7.1.0",
+        "contentHash": "HZKqSdv3hmRH5SCHHYEAgSH9tLquHauTo63VEU/17GyRq+Ec8vSZWlgP9TypMbcU/0UNlebXllu0k7b53AT8ow==",
         "dependencies": {
-          "Nethereum.RLP": "7.0.0",
-          "Nethereum.Util": "7.0.0",
-          "Newtonsoft.Json": "[11.0.2, 14.0.0)"
+          "Nethereum.RLP": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
         }
       },
       "Nethereum.RLP": {
         "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "SbUqK/xcxkTdBwLFMoOj1wda2IhGxQsF6XTsJhBoztrACKmTgG9QshzgK+q4vpCsp0frurQLJaFSMBQJJsZcEw==",
+        "resolved": "7.1.0",
+        "contentHash": "eB/SfkJpZg4nilHk9mi2O0HyVxdxoNscQRTxcVDZJruR+GMXGM8VUe4AYo6wI+uQ5c+iPu9yRZdRZmD0+qiOaw==",
         "dependencies": {
-          "Nethereum.Hex": "7.0.0",
-          "Newtonsoft.Json": "[11.0.2, 14.0.0)"
+          "Nethereum.Hex": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
         }
       },
       "Nethereum.Signer": {
         "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "c3GYqaS0dBCG+Dw5h3FLm7sj9AFjaA4/VQq1RUOPrT+ZAWkDvtsYc0AGKyq7GGGTtt82WgiDS/b0Oo816GgZew==",
+        "resolved": "7.1.0",
+        "contentHash": "udzEOUhnoz8KddKo1cMKw7/Ff+KlwHkXfEXsrkvO0PRmGz8o6+S4MXoja3pm8eSB+WXDcWyZLs8yklieh1ldGw==",
         "dependencies": {
           "BouncyCastle.Cryptography": "[2.5.1, 3.0.0)",
           "NBitcoin.Secp256k1": "3.1.1",
-          "Nethereum.ABI": "7.0.0",
-          "Nethereum.Hex": "7.0.0",
-          "Nethereum.Model": "7.0.0",
-          "Nethereum.RLP": "7.0.0",
-          "Nethereum.Util": "7.0.0",
-          "Newtonsoft.Json": "[11.0.2, 14.0.0)"
+          "Nethereum.ABI": "7.1.0",
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.Model": "7.1.0",
+          "Nethereum.RLP": "7.1.0",
+          "Nethereum.Util": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
         }
       },
       "Nethereum.Util": {
         "type": "Transitive",
-        "resolved": "7.0.0",
-        "contentHash": "oPGB2K8hMM1g8bjJcoPCbs/rVIpgdxYe+C77JJau9Q/U3cOrf0nW8U4BqODEvHn+6OciAHxR71muhH8bU9K5Qw==",
+        "resolved": "7.1.0",
+        "contentHash": "InociKzU8YYkhsFfsgmjAFFhnEZ9Ax59eNeYGu6IUaJvo3FwvywQa/I7ezArbTklmHPnY6kqd/dI6Crgl4OlYg==",
         "dependencies": {
-          "Nethereum.Hex": "7.0.0",
-          "Nethereum.RLP": "7.0.0",
-          "Newtonsoft.Json": "[11.0.2, 14.0.0)"
+          "Nethereum.Hex": "7.1.0",
+          "Nethereum.RLP": "7.1.0",
+          "Newtonsoft.Json": "[13.0.4, 14.0.0)"
         }
       },
       "Newtonsoft.Json": {
@@ -390,8 +390,8 @@
       },
       "QRCoder": {
         "type": "Transitive",
-        "resolved": "1.8.1",
-        "contentHash": "aGfRFpU/IPexAtEOEXCNxC3fMCAqgn6kqALRvXt6LxVAW0VolSDGHiyrY+o2CJgTITOsMpsrsDi7svMJaJ9Vfg==",
+        "resolved": "1.9.0",
+        "contentHash": "5hLj/PNkFnIcSk9VOJzhBgspByhSkBtF0tAJpWyLOXqZ0c2WE2H8YTWEEOArLkjwXZh5LHfpoqjDwomrJq0mGA==",
         "dependencies": {
           "System.Drawing.Common": "6.0.0"
         }
@@ -1014,13 +1014,13 @@
       "umbrella.wallet.app": {
         "type": "Project",
         "dependencies": {
-          "Avalonia": "[11.3.22, )",
-          "Avalonia.Desktop": "[11.3.22, )",
-          "Avalonia.Fonts.Inter": "[11.3.22, )",
+          "Avalonia": "[11.3.23, )",
+          "Avalonia.Desktop": "[11.3.23, )",
+          "Avalonia.Fonts.Inter": "[11.3.23, )",
           "Avalonia.Labs.Lottie": "[11.3.1, )",
-          "Avalonia.Themes.Fluent": "[11.3.22, )",
+          "Avalonia.Themes.Fluent": "[11.3.23, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
-          "QRCoder": "[1.8.1, )",
+          "QRCoder": "[1.9.0, )",
           "Umbrella.Wallet.Core": "[1.0.0, )",
           "Umbrella.Wallet.Infrastructure": "[1.0.0, )"
         }
@@ -1029,16 +1029,16 @@
         "type": "Project",
         "dependencies": {
           "BouncyCastle.Cryptography": "[2.7.0, )",
-          "NBitcoin": "[10.0.16, )",
-          "NBitcoin.Altcoins": "[6.0.10, )",
-          "Nethereum.Util": "[7.0.0, )"
+          "NBitcoin": "[10.0.25, )",
+          "NBitcoin.Altcoins": "[6.0.15, )",
+          "Nethereum.Util": "[7.1.0, )"
         }
       },
       "umbrella.wallet.infrastructure": {
         "type": "Project",
         "dependencies": {
           "Konscious.Security.Cryptography.Argon2": "[1.3.1, )",
-          "Nethereum.Signer": "[7.0.0, )",
+          "Nethereum.Signer": "[7.1.0, )",
           "Umbrella.Wallet.Core": "[1.0.0, )"
         }
       }
