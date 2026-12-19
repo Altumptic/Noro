@@ -35,12 +35,14 @@ and ask for a private channel. Do not put details in a public chat. The same con
 |---|---|
 | Acknowledgement | within **72 hours** |
 | Initial assessment | within **7 days** |
-| Fix for a critical issue | as fast as it can be done correctly: days, not weeks |
+| Critical | a notice with a way to protect yourself within **72 hours**, a fixed release within **7 days** |
+| High | notice within **7 days**, fix within **30 days** |
+| Medium | fix within **90 days** |
 | Credit | yes, by name or handle, unless you prefer otherwise |
 | Disclosure | coordinated. We agree a date with you and do not sit on it indefinitely. |
 
-This is a one-maintainer project. The timelines above are commitments, not an SLA backed by a team; if
-something slips, you will hear why rather than nothing.
+This is a one-maintainer project. The timelines above are targets, not an SLA backed by a team; a missed
+one is stated in the release notes.
 
 ### Safe harbour
 
@@ -91,12 +93,15 @@ There is **no funded bounty programme**, and none is implied:
 
 ## Supported versions
 
-| Version | Supported |
-|---|---|
-| 4.10.0 betas (Phobia **Beta**) | ✅ |
-| 4.9.x | ✅ |
-| 4.8.x | ⚠️ critical fixes only |
-| < 4.8 | ❌ |
+| Line | Gets | For how long |
+|---|---|---|
+| 4.10.0 betas (Phobia **Beta**) | fixes in the next Beta | the newest Beta only; no backports |
+| 4.9.x, the latest stable | every fix | until 4.10.0 ships |
+| 4.9.x, after 4.10.0 ships | security and data-loss fixes | 90 days from that day |
+| 4.8.x and older | nothing: update | ended |
+
+A support period with a fixed end date, as the EU Cyber Resilience Act will ask, is not set yet. It will be
+published here before 11 December 2027.
 
 ## Updates
 

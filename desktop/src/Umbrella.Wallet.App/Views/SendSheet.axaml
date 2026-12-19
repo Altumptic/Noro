@@ -155,7 +155,7 @@
                   <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="11" LineHeight="16" TextWrapping="Wrap"
                              Text="{Binding [send.exportPsbtHint], Source={x:Static app:Loc.Instance}}"/>
                   <StackPanel Spacing="6" IsVisible="{Binding HasPsbtExport}">
-                    <TextBox Classes="mono" FontSize="11" TextWrapping="Wrap" MaxHeight="120" IsReadOnly="True"
+                    <TextBox AutomationProperties.Name="{Binding [send.exportPsbt], Source={x:Static app:Loc.Instance}}" Classes="mono" FontSize="11" TextWrapping="Wrap" MaxHeight="120" IsReadOnly="True"
                              Text="{Binding PsbtExportText, Mode=OneWay}"/>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Button Classes="ghost" FontSize="11" Padding="9,4" MinHeight="0"

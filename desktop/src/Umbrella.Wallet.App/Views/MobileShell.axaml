@@ -561,7 +561,7 @@
 
     <!-- Sheets: a dimmed page and a panel rising from the bottom. -->
     <Panel IsVisible="{Binding IsQuickSheetOpen}">
-      <Button Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+      <Button AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
               Command="{Binding ToggleQuickSheetCommand}"/>
       <Border VerticalAlignment="Bottom" CornerRadius="26,26,0,0" Background="{DynamicResource UmBgAlt}" BorderBrush="{DynamicResource UmBorder2}"
               BorderThickness="0,1,0,0" Padding="18,14,18,28">
@@ -601,7 +601,7 @@
     </Panel>
 
     <Panel IsVisible="{Binding IsWalletSheetOpen}">
-      <Button Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+      <Button AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
               Command="{Binding ToggleWalletSheetCommand}"/>
       <Border VerticalAlignment="Bottom" CornerRadius="26,26,0,0" Background="{DynamicResource UmBgAlt}" BorderBrush="{DynamicResource UmBorder2}"
               BorderThickness="0,1,0,0" Padding="18,14,18,28">

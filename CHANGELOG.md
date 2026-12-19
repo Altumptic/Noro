@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
-## [4.10.0-beta.8] — Beta of 10 December 2026 (a GitHub pre-release) — wallet names and private settings encrypted on the device
+## [4.10.0-beta.8] — Beta of 19 December 2026 (a GitHub pre-release) — wallet names and private settings encrypted on the device
 
 ### Security
 
@@ -21,6 +21,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
   set, nothing is sent until you set it again.
 - Security reports can be sent to altumptic@gmail.com, encrypted with the
   [Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt).
+
+### Fixed
+
+- **Light theme:** amounts you hold, the confirmed badge and information text were near-white on white.
+- **Phone:** coin names were cut to a few letters in the list on the home screen.
+
+### Accessibility and policy
+
+- Every button, switch, drop-down and field now has a name a screen reader can say; a test fails if one is
+  added without it.
+- [SECURITY.md](SECURITY.md) states which versions get fixes and for how long, and response targets by
+  severity; [a procedure for reporting to the authorities](SECURITY/COORDINATED_DISCLOSURE.md) under the EU
+  Cyber Resilience Act is written down.
+- [docs/PSB.md](docs/PSB.md) has a first check against Strata 1.1, with the two points not met.
 
 ## [4.10.0-beta.7] — Beta of 10 December 2026 (a GitHub pre-release) — a new look, a key file as second factor, sync between your devices, Zcash ready for NU7
 

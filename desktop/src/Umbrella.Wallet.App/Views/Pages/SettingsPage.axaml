@@ -173,12 +173,12 @@
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBlock Text="{Binding [settings.walletColor], Source={x:Static app:Loc.Instance}}"
                      VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource UmTextDim}"/>
-          <Button Width="24" Height="24" Padding="0" Background="{DynamicResource UmDanger}" Command="{Binding SetWalletColorCommand}" CommandParameter="#E08A8A"/>
-          <Button Width="24" Height="24" Padding="0" Background="{DynamicResource UmWarn}" Command="{Binding SetWalletColorCommand}" CommandParameter="#E7CA83"/>
-          <Button Width="24" Height="24" Padding="0" Background="{DynamicResource UmOk}" Command="{Binding SetWalletColorCommand}" CommandParameter="#8FCB9B"/>
-          <Button Width="24" Height="24" Padding="0" Background="#6EA8FE" Command="{Binding SetWalletColorCommand}" CommandParameter="#6EA8FE"/>
-          <Button Width="24" Height="24" Padding="0" Background="#B99CF0" Command="{Binding SetWalletColorCommand}" CommandParameter="#B99CF0"/>
-          <Button Width="24" Height="24" Padding="0" Background="#5AC8B4" Command="{Binding SetWalletColorCommand}" CommandParameter="#5AC8B4"/>
+          <Button AutomationProperties.Name="{Binding [colour.red], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="{DynamicResource UmDanger}" Command="{Binding SetWalletColorCommand}" CommandParameter="#E08A8A"/>
+          <Button AutomationProperties.Name="{Binding [colour.amber], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="{DynamicResource UmWarn}" Command="{Binding SetWalletColorCommand}" CommandParameter="#E7CA83"/>
+          <Button AutomationProperties.Name="{Binding [colour.green], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="{DynamicResource UmOk}" Command="{Binding SetWalletColorCommand}" CommandParameter="#8FCB9B"/>
+          <Button AutomationProperties.Name="{Binding [colour.blue], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="#6EA8FE" Command="{Binding SetWalletColorCommand}" CommandParameter="#6EA8FE"/>
+          <Button AutomationProperties.Name="{Binding [colour.violet], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="#B99CF0" Command="{Binding SetWalletColorCommand}" CommandParameter="#B99CF0"/>
+          <Button AutomationProperties.Name="{Binding [colour.teal], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="#5AC8B4" Command="{Binding SetWalletColorCommand}" CommandParameter="#5AC8B4"/>
           <Button Classes="chip" Content="✕" Command="{Binding SetWalletColorCommand}" CommandParameter="clear"
                   AutomationProperties.Name="{Binding [common.clear], Source={x:Static app:Loc.Instance}}"/>
         </StackPanel>
@@ -198,7 +198,7 @@
             <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource UmAccentBright}" Text="{Binding DiscoveryStatus}"
                        IsVisible="{Binding DiscoveryStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-            <ToggleSwitch Grid.Row="2" Grid.ColumnSpan="2" Margin="0,6,0,0" IsChecked="{Binding ShowFoundAccounts, Mode=TwoWay}"
+            <ToggleSwitch AutomationProperties.Name="{Binding [found.title], Source={x:Static app:Loc.Instance}}" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,6,0,0" IsChecked="{Binding ShowFoundAccounts, Mode=TwoWay}"
                           OnContent="{Binding [found.show], Source={x:Static app:Loc.Instance}}"
                           OffContent="{Binding [found.show], Source={x:Static app:Loc.Instance}}"/>
           </Grid>
@@ -206,7 +206,7 @@
 
         <!-- Every wallet's balance in the switcher — an extra, off by default: the screen is
              about the wallet that is open. -->
-        <ToggleSwitch IsChecked="{Binding ShowAllWalletTotals, Mode=TwoWay}"
+        <ToggleSwitch AutomationProperties.Name="{Binding [wallets.showTotals], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding ShowAllWalletTotals, Mode=TwoWay}"
                       OnContent="{Binding [wallets.showTotals], Source={x:Static app:Loc.Instance}}"
                       OffContent="{Binding [wallets.showTotals], Source={x:Static app:Loc.Instance}}"/>
 
@@ -292,7 +292,7 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.currency], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.currencyHint], Source={x:Static app:Loc.Instance}}"/>
-        <ComboBox ItemsSource="{Binding Currencies}"
+        <ComboBox AutomationProperties.Name="{Binding [settings.currency], Source={x:Static app:Loc.Instance}}" ItemsSource="{Binding Currencies}"
                   SelectedValue="{Binding CurrencyCode, Mode=TwoWay}"
                   SelectedValueBinding="{Binding Code}"
                   Width="260" HorizontalAlignment="Left">
@@ -342,7 +342,7 @@
         </ComboBox>
         <StackPanel Spacing="10" IsVisible="{Binding !IsPhone}" Margin="0,8,0,0">
           <TextBlock Classes="eyebrow" Text="{Binding [scale.title], Source={x:Static app:Loc.Instance}}"/>
-          <ComboBox ItemsSource="{Binding UiScaleOptions}" SelectedValue="{Binding UiScaleChoice, Mode=TwoWay}"
+          <ComboBox AutomationProperties.Name="{Binding [scale.title], Source={x:Static app:Loc.Instance}}" ItemsSource="{Binding UiScaleOptions}" SelectedValue="{Binding UiScaleChoice, Mode=TwoWay}"
                     Width="260" HorizontalAlignment="Left"/>
         </StackPanel>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsPhone}" Margin="0,8,0,0">
@@ -350,7 +350,7 @@
             <TextBlock Text="{Binding [phone.protect], Source={x:Static app:Loc.Instance}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding [phone.protectHint], Source={x:Static app:Loc.Instance}}" FontSize="12" Foreground="{DynamicResource UmTextDim}" TextWrapping="Wrap"/>
           </StackPanel>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding ProtectPhoneScreen, Mode=TwoWay}" OnContent="" OffContent=""/>
+          <ToggleSwitch AutomationProperties.Name="{Binding [phone.protect], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding ProtectPhoneScreen, Mode=TwoWay}" OnContent="" OffContent=""/>
         </Grid>
       </StackPanel>
     </Border>
@@ -385,7 +385,7 @@
             <TextBlock Text="{Binding [settings.scrollTopHint], Source={x:Static app:Loc.Instance}}" FontSize="11.5"
                        Foreground="{DynamicResource UmTextMuted}" TextWrapping="Wrap"/>
           </StackPanel>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding ScrollToTopEnabled, Mode=TwoWay}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.scrollTop], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding ScrollToTopEnabled, Mode=TwoWay}" OnContent="" OffContent="" VerticalAlignment="Center"/>
         </Grid>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <StackPanel Spacing="2" VerticalAlignment="Center">
@@ -405,32 +405,32 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.motion], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.motionHint], Source={x:Static app:Loc.Instance}}"/>
-        <ToggleSwitch IsChecked="{Binding AnimationsEnabled, Mode=TwoWay}"
+        <ToggleSwitch AutomationProperties.Name="{Binding [settings.motion], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding AnimationsEnabled, Mode=TwoWay}"
                       OnContent="{Binding [settings.animOn], Source={x:Static app:Loc.Instance}}"
                       OffContent="{Binding [settings.animOff], Source={x:Static app:Loc.Instance}}"/>
         <!-- Stickers: shown or left out altogether (off by default — Phobia's look is clean). -->
         <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
           <TextBlock Text="{Binding [settings.stickers], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding StickersEnabled, Mode=TwoWay}" OnContent="" OffContent=""/>
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.stickers], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding StickersEnabled, Mode=TwoWay}" OnContent="" OffContent=""/>
         </Grid>
         <!-- Individual toggles (only meaningful while the master toggle is on). -->
         <!-- The crystal effects belonged to the retired themes; the house style has none. -->
         <StackPanel IsVisible="False" Spacing="6" Margin="0,4,0,0">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{Binding [settings.floating], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding FloatingCrystals, Mode=TwoWay}" OnContent="" OffContent=""/>
+            <ToggleSwitch AutomationProperties.Name="{Binding [settings.floating], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding FloatingCrystals, Mode=TwoWay}" OnContent="" OffContent=""/>
           </Grid>
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{Binding [settings.glints], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding CrystalGlints, Mode=TwoWay}" OnContent="" OffContent=""/>
+            <ToggleSwitch AutomationProperties.Name="{Binding [settings.glints], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding CrystalGlints, Mode=TwoWay}" OnContent="" OffContent=""/>
           </Grid>
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{Binding [settings.shine], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding CardShine, Mode=TwoWay}" OnContent="" OffContent=""/>
+            <ToggleSwitch AutomationProperties.Name="{Binding [settings.shine], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding CardShine, Mode=TwoWay}" OnContent="" OffContent=""/>
           </Grid>
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{Binding [settings.aurora], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AuroraEnabled, Mode=TwoWay}" OnContent="" OffContent=""/>
+            <ToggleSwitch AutomationProperties.Name="{Binding [settings.aurora], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding AuroraEnabled, Mode=TwoWay}" OnContent="" OffContent=""/>
           </Grid>
         </StackPanel>
       </StackPanel>
@@ -464,7 +464,7 @@
         </WrapPanel>
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="{Binding [settings.lockPlain], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding LockScreenPlain, Mode=TwoWay}" OnContent="" OffContent=""/>
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.lockPlain], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding LockScreenPlain, Mode=TwoWay}" OnContent="" OffContent=""/>
         </Grid>
       </StackPanel>
     </Border>
@@ -478,11 +478,11 @@
                    Text="{Binding [settings.updatesHint], Source={x:Static app:Loc.Instance}}"/>
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="{Binding [settings.autoUpdateCheck], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoUpdateCheck, Mode=TwoWay}" OnContent="" OffContent=""/>
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.autoUpdateCheck], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding AutoUpdateCheck, Mode=TwoWay}" OnContent="" OffContent=""/>
         </Grid>
         <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AutoUpdateCheck}">
           <TextBlock Text="{Binding [settings.autoUpdateDownload], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center" FontSize="13"/>
-          <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoUpdateDownload, Mode=TwoWay}" OnContent="" OffContent=""/>
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.autoUpdateDownload], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding AutoUpdateDownload, Mode=TwoWay}" OnContent="" OffContent=""/>
         </Grid>
         <WrapPanel Orientation="Horizontal">
           <Button Classes="primary" Margin="0,0,8,6" Content="{Binding [settings.checkUpdates], Source={x:Static app:Loc.Instance}}" Command="{Binding CheckForUpdatesCommand}"/>
@@ -556,7 +556,7 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.autolock], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.autolockHint], Source={x:Static app:Loc.Instance}}"/>
-        <ComboBox ItemsSource="{Binding AutoLockOptions}" SelectedValue="{Binding AutoLockChoice, Mode=TwoWay}"
+        <ComboBox AutomationProperties.Name="{Binding [settings.autolock], Source={x:Static app:Loc.Instance}}" ItemsSource="{Binding AutoLockOptions}" SelectedValue="{Binding AutoLockChoice, Mode=TwoWay}"
                   MinWidth="220" HorizontalAlignment="Left"/>
         <TextBlock Classes="mono" FontSize="11" Foreground="{DynamicResource UmTextMuted}" Text="{Binding AutoLockLabel}"/>
 
@@ -565,7 +565,7 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.hideBal], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.hideBalHint], Source={x:Static app:Loc.Instance}}"/>
-        <ToggleSwitch IsChecked="{Binding HideBalancesDefault, Mode=TwoWay}"
+        <ToggleSwitch AutomationProperties.Name="{Binding [settings.hideBal], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding HideBalancesDefault, Mode=TwoWay}"
                       OnContent="{Binding [settings.hideBalOn], Source={x:Static app:Loc.Instance}}"
                       OffContent="{Binding [settings.hideBalOff], Source={x:Static app:Loc.Instance}}"/>
       </StackPanel>
@@ -711,7 +711,7 @@
 
         <StackPanel Spacing="6" IsVisible="{Binding HasPsbtResult}">
           <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource UmPos}" Text="{Binding PsbtResultNote}"/>
-          <TextBox Classes="mono" FontSize="11" TextWrapping="Wrap" MaxHeight="120" IsReadOnly="True"
+          <TextBox AutomationProperties.Name="{Binding [psbt.signBtn], Source={x:Static app:Loc.Instance}}" Classes="mono" FontSize="11" TextWrapping="Wrap" MaxHeight="120" IsReadOnly="True"
                    Text="{Binding PsbtResultText, Mode=OneWay}"/>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Classes="ghost" FontSize="11" Padding="9,4" MinHeight="0"
@@ -908,7 +908,7 @@
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.torHint], Source={x:Static app:Loc.Instance}}"/>
         <StackPanel Orientation="Horizontal" Spacing="12">
-          <ToggleSwitch IsChecked="{Binding TorEnabled}"
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.tor], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding TorEnabled}"
                         OnContent="{Binding [settings.torOn], Source={x:Static app:Loc.Instance}}"
                         OffContent="{Binding [settings.torOff], Source={x:Static app:Loc.Instance}}"
                         Command="{Binding ApplyTorCommand}"/>
@@ -924,7 +924,7 @@
               <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="11.5" TextWrapping="Wrap"
                          Text="{Binding [priv.torOnlyDesc], Source={x:Static app:Loc.Instance}}"/>
             </StackPanel>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding TorOnly, Mode=TwoWay}" OnContent="" OffContent="" VerticalAlignment="Top"/>
+            <ToggleSwitch AutomationProperties.Name="{Binding [priv.torOnly], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding TorOnly, Mode=TwoWay}" OnContent="" OffContent="" VerticalAlignment="Top"/>
           </Grid>
           <TextBlock FontSize="11.5" Classes="mono" Foreground="{DynamicResource UmTextMuted}"
                      Text="{Binding TorOnlyStatus}" TextWrapping="Wrap"/>
@@ -939,7 +939,7 @@
               <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="11.5" TextWrapping="Wrap"
                          Text="{Binding [priv.relayDesc], Source={x:Static app:Loc.Instance}}"/>
             </StackPanel>
-            <ToggleSwitch Grid.Column="1" IsChecked="{Binding PrivateRelayEnabled, Mode=TwoWay}" OnContent="" OffContent="" VerticalAlignment="Top"/>
+            <ToggleSwitch AutomationProperties.Name="{Binding [priv.relay], Source={x:Static app:Loc.Instance}}" Grid.Column="1" IsChecked="{Binding PrivateRelayEnabled, Mode=TwoWay}" OnContent="" OffContent="" VerticalAlignment="Top"/>
           </Grid>
         </StackPanel>
 
@@ -960,7 +960,7 @@
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.moneroSvcHint], Source={x:Static app:Loc.Instance}}"/>
         <StackPanel Orientation="Horizontal" Spacing="12">
-          <ToggleSwitch IsChecked="{Binding MoneroEnabled}"
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.moneroSvc], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding MoneroEnabled}"
                         OnContent="{Binding [settings.moneroOn], Source={x:Static app:Loc.Instance}}"
                         OffContent="{Binding [settings.moneroOff], Source={x:Static app:Loc.Instance}}"
                         Command="{Binding EnableMoneroCommand}"/>
@@ -1046,7 +1046,7 @@
           <TextBlock Text="{Binding [endpoint.chain], Source={x:Static app:Loc.Instance}}"
                      VerticalAlignment="Center" FontSize="12"
                      Foreground="{DynamicResource UmTextMuted}"/>
-          <ComboBox MinWidth="130" ItemsSource="{Binding EndpointChains}"
+          <ComboBox AutomationProperties.Name="{Binding [endpoint.chain], Source={x:Static app:Loc.Instance}}" MinWidth="130" ItemsSource="{Binding EndpointChains}"
                     SelectedItem="{Binding SelectedEndpointChain}"/>
         </StackPanel>
 
@@ -1178,7 +1178,7 @@
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.proxyHint], Source={x:Static app:Loc.Instance}}"/>
         <StackPanel Orientation="Horizontal" Spacing="12">
-          <ToggleSwitch IsChecked="{Binding CustomProxyEnabled}"
+          <ToggleSwitch AutomationProperties.Name="{Binding [settings.proxy], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding CustomProxyEnabled}"
                         OnContent="{Binding [settings.proxyOn], Source={x:Static app:Loc.Instance}}"
                         OffContent="{Binding [settings.proxyOff], Source={x:Static app:Loc.Instance}}"/>
         </StackPanel>
@@ -1195,7 +1195,7 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.ipMode], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.ipModeHint], Source={x:Static app:Loc.Instance}}"/>
-        <ComboBox ItemsSource="{Binding IpModeOptions}" SelectedItem="{Binding IpModeChoice}"
+        <ComboBox AutomationProperties.Name="{Binding [settings.ipMode], Source={x:Static app:Loc.Instance}}" ItemsSource="{Binding IpModeOptions}" SelectedItem="{Binding IpModeChoice}"
                   HorizontalAlignment="Stretch"/>
         <TextBlock IsVisible="{Binding HasIpModeWarning}" Text="{Binding IpModeWarning}" FontSize="12"
                    Foreground="{DynamicResource UmDanger}" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -1205,7 +1205,7 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.clipboard], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.clipboardHint], Source={x:Static app:Loc.Instance}}"/>
-        <ComboBox ItemsSource="{Binding ClipboardClearOptions}" SelectedItem="{Binding ClipboardClearChoice}"
+        <ComboBox AutomationProperties.Name="{Binding [settings.clipboard], Source={x:Static app:Loc.Instance}}" ItemsSource="{Binding ClipboardClearOptions}" SelectedItem="{Binding ClipboardClearChoice}"
                   HorizontalAlignment="Stretch"/>
 
         <Border Background="#22FFFFFF" Height="1" Margin="0,10,0,4"/>
@@ -1213,7 +1213,7 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.lockMin], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.lockMinHint], Source={x:Static app:Loc.Instance}}"/>
-        <ToggleSwitch IsChecked="{Binding LockOnMinimize, Mode=TwoWay}"
+        <ToggleSwitch AutomationProperties.Name="{Binding [settings.lockMin], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding LockOnMinimize, Mode=TwoWay}"
                       OnContent="{Binding [settings.lockMinOn], Source={x:Static app:Loc.Instance}}"
                       OffContent="{Binding [settings.lockMinOff], Source={x:Static app:Loc.Instance}}"/>
 
@@ -1224,7 +1224,7 @@
                    Text="{Binding [sec.sendPwOnBody], Source={x:Static app:Loc.Instance}}"/>
         <!-- On at once; off only through the password: whoever sits down at an unlocked wallet is
              exactly who this setting is there to stop. -->
-        <ToggleSwitch IsChecked="{Binding RequirePasswordForSendSwitch, Mode=TwoWay}"
+        <ToggleSwitch AutomationProperties.Name="{Binding [sec.sendPw], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding RequirePasswordForSendSwitch, Mode=TwoWay}"
                       OnContent="{Binding [sec.on], Source={x:Static app:Loc.Instance}}"
                       OffContent="{Binding [sec.off], Source={x:Static app:Loc.Instance}}"/>
         <Border IsVisible="{Binding SendPasswordOffAsked}" Background="{DynamicResource UmCardAlt}"
@@ -1256,7 +1256,7 @@
         <TextBlock Classes="eyebrow" Text="{Binding [settings.richData], Source={x:Static app:Loc.Instance}}"/>
         <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
                    Text="{Binding [settings.richDataHint], Source={x:Static app:Loc.Instance}}"/>
-        <ToggleSwitch IsChecked="{Binding RichMarketData, Mode=TwoWay}"
+        <ToggleSwitch AutomationProperties.Name="{Binding [settings.richData], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding RichMarketData, Mode=TwoWay}"
                       OnContent="{Binding [settings.richOn], Source={x:Static app:Loc.Instance}}"
                       OffContent="{Binding [settings.richOff], Source={x:Static app:Loc.Instance}}"/>
       </StackPanel>

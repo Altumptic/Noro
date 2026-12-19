@@ -1,6 +1,6 @@
 # Controls and standards map
 
-**Status date:** 2026-12-10 · **Owner:** the maintainer · **Review:** every release  
+**Status date:** 2026-12-19 · **Owner:** the maintainer · **Review:** every release  
 **Related:** [PSB.md](PSB.md) · [THREAT_MODEL.md](../THREAT_MODEL.md) · [AUDIT_SCOPE.md](AUDIT_SCOPE.md) ·
 [ROADMAP.md](ROADMAP.md)
 
@@ -27,7 +27,7 @@ Test names are classes in `desktop/tests/Umbrella.Wallet.Core.Tests` (add `Tests
 |---|---|---|---|---|---|---|
 | R1 | A stolen disk or vault file is brute-forced offline | Information disclosure | Argon2id (64 MiB, 4 passes, 2 lanes), AES-256-GCM, fixed-size vault file; optional key file mixed into the key derivation | `EncryptedFileSeedVault`, `DeniableVaultFormat`, `KeyFile` | Tested | A weak password stays weak unless the key file is on. No hardware-bound key (see R3) |
 | R2 | Someone with the unlocked or locked device | Spoofing | Auto-lock on desktop and Android (5 minutes by default), unlock throttle, panic password; on Android the open wallet is kept out of screenshots and recent apps | `UnlockThrottle`, `PanicPassword`, `AppBackgroundLock` | Tested | No biometric unlock. The screen protection has no automated test |
-| R3 | A copied data folder is opened on another machine | Information disclosure | Everything secret is encrypted under the password or the seed | `WalletDataSealing`, `SealedFile` | Partial | No DPAPI/TPM, Secret Service or Android Keystore wrapping. Settings and the wallet list are plain (PSB E-1) |
+| R3 | A copied data folder is opened on another machine | Information disclosure | Everything secret is encrypted under the password or the seed | `WalletDataSealing`, `SealedFile` | Partial | Wallet names and private settings are sealed with DPAPI (Windows) or an Android Keystore key (`LocalSeal`); not on Linux. The vault file itself is not wrapped by the system key (PSB E-1) |
 | R4 | Coercion: made to open the wallet | Information disclosure | Duress decoy in the same file; records kept per secret | `DuressWalletScenario`, `DuressRecords` | Tested | Two snapshots of the file over time can show a second wallet was added |
 | R5 | Memory scraping by malware running as the user | Information disclosure | Key and plaintext buffers zeroed where the code owns them | `SensitiveBytes` | Partial | .NET strings holding the phrase cannot be wiped. Malware running as you is out of scope in the threat model |
 | R6 | A tampered release or update | Tampering | Signed checksum list the updater requires, pinned code-signing certificate, pinned APK key, attestations, SBOM | `ReleaseSignature`, `WindowsSignature`, `UpdateService`, `RepositoryHome` | Tested | The certificate is self-signed. Installers are not byte-reproducible |
@@ -50,7 +50,7 @@ no account with roles.
 | Rule | What it asks that applies here | Where we stand |
 |---|---|---|
 | **GDPR** | Data minimisation, security of processing, access and erasure | No personal data leaves for the project: it runs no server. Data stays on the device, encrypted; one command wipes it (`DataWiper`) and a backup exports it. **Partial:** price, balance and update requests go to third-party servers by default (the update check can be turned off), and there is no per-service consent step before the first price request |
-| **Cyber Resilience Act** | Secure by default, SBOM, vulnerability handling, signed updates, a support period | SBOM (SPDX) on each release, [SECURITY.md](../SECURITY.md) with private reporting, [vulnerability history](../SECURITY/VULNERABILITY_HISTORY.md), signed updates. **Gaps:** no stated support period, no security email (PSB E-2), no process for the 24-hour notification of actively exploited vulnerabilities |
+| **Cyber Resilience Act** | Secure by default, SBOM, vulnerability handling, signed updates, a support period | SBOM (SPDX) on each release, [SECURITY.md](../SECURITY.md) with private reporting, [vulnerability history](../SECURITY/VULNERABILITY_HISTORY.md), signed updates. Support for each line is stated in [SECURITY.md](../SECURITY.md#supported-versions); a security mailbox with a PGP key; a written [reporting procedure](../SECURITY/COORDINATED_DISCLOSURE.md#reporting-to-the-authorities-cyber-resilience-act) for actively exploited vulnerabilities. **Gaps:** no fixed support period with an end date (to be set before 11 December 2027), no conformity assessment or CE marking, the reporting procedure has never been exercised |
 | **MiCA** | Applies to crypto-asset service providers | The wallet is self-custody: the project never holds keys or funds ([TERMS_OF_SERVICE.md](../TERMS_OF_SERVICE.md)). Swaps are made by third parties the user chooses. This is the project's reading, **not legal advice** |
 | **DORA** | Applies to financial entities and their ICT providers | The project is neither. Offline signing (PSBT) and fallback servers exist for the user's own resilience (`Psbt`, `EndpointFailover`) |
 
@@ -63,9 +63,9 @@ no account with roles.
 | ISO/IEC 27001:2022 Annex A | 8.24 cryptography; 8.25–8.29 secure development and testing; 8.8 vulnerabilities; 8.32 change management; 5.23 external services | R1, R6, R7; CI gates; branch rules; [WORKFLOW.md](WORKFLOW.md) | Organisational controls (risk register review, access reviews, incident exercise) do not exist for a one-person project |
 | ISO/IEC 27701 | Privacy by design, minimisation, disclosure of third parties | R13; [PRIVACY.md](../PRIVACY.md) | No records-of-processing document |
 | ISO/IEC 25010 | Performance efficiency, reliability, usability | `UnlockPerformance`; [PRODUCT-QUALITY.md §4](PRODUCT-QUALITY.md) | Cold start and memory have no measured targets in CI |
-| OWASP MASVS (Android) | STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM | Encrypted storage, `allowBackup="false"`, screenshots blocked on secret screens and, by default, whenever the wallet is open (`FLAG_SECURE`), TLS only | **Gaps:** no Android Keystore, no biometric authentication, no tampering checks |
+| OWASP MASVS (Android) | STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM | Encrypted storage, `allowBackup="false"`, screenshots blocked on secret screens and, by default, whenever the wallet is open (`FLAG_SECURE`), TLS only; names and private settings under an Android Keystore key | **Gaps:** the vault is not bound to the Keystore, no biometric authentication, no tampering checks; the Keystore path has not been exercised on a physical phone |
 | OWASP ASVS (desktop, where it applies) | Cryptography, data protection, communications, files | R1, R3, R9; atomic owner-only writes | Not walked requirement by requirement |
-| WCAG 2.2 AA | Contrast, keyboard, screen-reader names | Contrast of every theme and accent is tested (`Theming`, `ServerSet`); keyboard shortcuts and a command palette; interface size up to 125%; animations can be switched off | **Partial:** no screen-reader test; many controls have no accessible name (ROADMAP M.2) |
+| WCAG 2.2 AA | Contrast, keyboard, screen-reader names | Contrast of every theme and accent is tested (`Theming`, `ServerSet`); keyboard shortcuts and a command palette; every button, switch and field has a name (`AccessibleName`); interface size up to 125%; animations can be switched off | **Partial:** no test with a real screen reader and no manual audit, so no conformance claim |
 
 ---
 
@@ -75,9 +75,9 @@ no account with roles.
 |---|---|---|
 | 1 | Wrap the vault key with the OS keystore (DPAPI, Secret Service, Android Keystore), opt-in, with the password still sufficient on its own | R3, MASVS-STORAGE |
 | 2 | A consent step for third-party services on first run, each with an off switch | GDPR row |
-| 3 | A support period and a security email in SECURITY.md | CRA row |
+| 3 | A support period with an end date | CRA row |
 | 4 | Fuzz PSBT, payment links and Zcash parsing | R12 |
-| 5 | Accessible names on the main screens | WCAG row |
+| 5 | A screen-reader pass on Windows (Narrator) and Android (TalkBack) | WCAG row |
 | 6 | Biometric unlock on Android | R2, MASVS-AUTH |
 
 Each of these changes how existing wallets are opened or what the first run shows, so each is its own change

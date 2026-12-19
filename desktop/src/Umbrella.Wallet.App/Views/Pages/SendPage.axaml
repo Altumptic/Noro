@@ -62,7 +62,7 @@
           <TextBlock Text="{Binding WatchPsbtSummary}" FontSize="12.5" TextWrapping="Wrap"/>
           <TextBlock IsVisible="{Binding WatchPsbtNoOrigin}" Foreground="{DynamicResource UmWarn}" FontSize="11.5" TextWrapping="Wrap"
                      Text="{Binding [watch.psbt.noOrigin], Source={x:Static app:Loc.Instance}}"/>
-          <TextBox Classes="mono" Text="{Binding WatchPsbtText}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" FontSize="11"/>
+          <TextBox AutomationProperties.Name="{Binding [watch.psbt.make], Source={x:Static app:Loc.Instance}}" Classes="mono" Text="{Binding WatchPsbtText}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" FontSize="11"/>
           <WrapPanel>
             <Button Classes="ghost" Margin="0,0,8,0" Content="{Binding [common.copy], Source={x:Static app:Loc.Instance}}" Command="{Binding CopyWatchPsbtCommand}"/>
             <Button Classes="ghost" Content="{Binding [psbt.saveBtn], Source={x:Static app:Loc.Instance}}" Command="{Binding SaveWatchPsbtCommand}"/>
@@ -301,7 +301,7 @@
                     <TextBlock FontSize="11" Foreground="{DynamicResource UmTextDim}"
                                Text="{Binding [send.coinControlHint], Source={x:Static app:Loc.Instance}}"/>
                   </StackPanel>
-                  <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" OnContent="" OffContent=""
+                  <ToggleSwitch AutomationProperties.Name="{Binding [send.coinControl], Source={x:Static app:Loc.Instance}}" Grid.Column="1" VerticalAlignment="Center" OnContent="" OffContent=""
                                 IsChecked="{Binding CoinControlOn}"/>
                 </Grid>
 
@@ -327,7 +327,7 @@
                         <DataTemplate x:DataType="vm:CoinControlUtxoVm">
                           <Border Background="{DynamicResource UmCard}" CornerRadius="8" Padding="10,7" Margin="0,0,0,6">
                             <Grid ColumnDefinitions="Auto,*,Auto">
-                              <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}"
+                              <CheckBox AutomationProperties.Name="{Binding [send.coinControl], Source={x:Static app:Loc.Instance}}" Grid.Column="0" IsChecked="{Binding IsSelected}"
                                         VerticalAlignment="Center" Margin="0,0,8,0"/>
                               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Amount}" FontWeight="SemiBold" FontSize="12.5" Classes="mono"/>
@@ -399,7 +399,7 @@
                     <TextBlock Text="{Binding [psend.hint], Source={x:Static app:Loc.Instance}}"
                                FontSize="11" Foreground="{DynamicResource UmTextDim}" TextWrapping="Wrap"/>
                   </StackPanel>
-                  <ToggleSwitch Grid.Column="1" VerticalAlignment="Center" OnContent="" OffContent=""
+                  <ToggleSwitch AutomationProperties.Name="{Binding [psend.title], Source={x:Static app:Loc.Instance}}" Grid.Column="1" VerticalAlignment="Center" OnContent="" OffContent=""
                                 IsChecked="{Binding PrivateSendOn}"/>
                 </Grid>
 

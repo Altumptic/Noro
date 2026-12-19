@@ -682,7 +682,7 @@
       <!-- ===== Mobile "More" sheet: overflow sections that don't fit the 5-slot bottom bar. ===== -->
       <Grid ZIndex="220" IsVisible="{Binding IsMoreSheetOpen}">
         <Border Background="#99000000"/>
-        <Button Classes="backdrop" Command="{Binding CloseMoreSheetCommand}"/>
+        <Button AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Classes="backdrop" Command="{Binding CloseMoreSheetCommand}"/>
         <Border VerticalAlignment="Bottom" Background="{DynamicResource UmBgAlt}"
                 BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,1,0,0"
                 CornerRadius="18,18,0,0" Padding="16,12,16,18">
@@ -765,7 +765,7 @@
         <KeyBinding Gesture="Escape" Command="{Binding CloseCommandPaletteCommand}"/>
       </Border.KeyBindings>
       <Grid>
-        <Button Classes="backdrop" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+        <Button AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Classes="backdrop" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 Command="{Binding CloseCommandPaletteCommand}"/>
         <Border Classes="card" Width="560" VerticalAlignment="Top" Margin="0,110,0,0" HorizontalAlignment="Center"
                 Padding="0" CornerRadius="18" ClipToBounds="True" BorderBrush="{DynamicResource UmAccent}"
@@ -824,7 +824,7 @@
       <Grid>
         <!-- Backdrop click-to-close. Needs the .backdrop class: a plain Button still picks up
              Fluent's hover/pressed brushes, which flashed the scrim white then blue. -->
-        <Button Classes="backdrop" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+        <Button AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Classes="backdrop" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 Command="{Binding CloseQrPopupCommand}"/>
 
         <Border Classes="card" Width="380" HorizontalAlignment="Center" VerticalAlignment="Center"
