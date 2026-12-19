@@ -13,15 +13,16 @@ so, and every exception has an end date ([§12](#12-exceptions)).*
 The baseline is now called **Strata**; version 1.1 has been in force since 10 December 2026
 ([altumptic.com/standards](https://altumptic.com/standards)). The line-by-line assessment below is still the one
 against 1.0. This table covers what 1.1 adds or states more strictly, assessed on 19 December 2026.
-**Phobia does not yet claim "Built to Strata 1.1"**: two points are not met.
+The two points found unmet on 19 December are met from 4.10.0-beta.9. A "Built to Strata 1.1" claim waits
+for the product page on altumptic.com to show the same version.
 
 | Strata 1.1 | Phobia | Where |
 |---|---|---|
 | Checksums, signed checksums, provenance, SBOM on every release | ✅ | [§3](#3-release-authenticity) |
 | Security changes on their own lines in release notes; fixes named with identifier, who is affected, fixed version | ✅ | [VULNERABILITY_HISTORY.md](../SECURITY/VULNERABILITY_HISTORY.md) |
 | Betas are pre-releases, never Latest; releases never changed or deleted | ✅ | release tags are locked by a ruleset |
-| Published by CI from a **signed** tag | ❌ CI builds and signs the files; the tag itself is not signed | E-5 |
-| **One version everywhere**: tag, file names, About screen, README, product page | ❌ the app, the README and the main file names say only "Beta"; numbered copies of the files are attached | E-6 |
+| Published by CI from a **signed** tag | ✅ since 4.10.0-beta.9: the release workflow refuses an unsigned tag | [keys/allowed_signers](../keys/allowed_signers), `release.yml` `guard` |
+| **One version everywhere**: tag, file names, About screen, README, product page | 🟡 the tag, file names, About screen and README since 4.10.0-beta.9; the product page is outside this repository | `check-version-consistency.sh` |
 | Support table with real dates in SECURITY.md | ✅ with one date still to come (4.9.x ends 90 days after 4.10.0) | [SECURITY.md](../SECURITY.md#supported-versions) |
 | Response targets by severity | ✅ | [SECURITY.md](../SECURITY.md#what-to-expect) |
 | Allowed cryptography only; TLS 1.2 or later | ✅ | [§2.1](#21-what-is-used-and-where) |
@@ -252,8 +253,6 @@ Each one has an end date and a compensating control. An exception past its date 
 |---|---|---|---|---|
 | E-1 | The address counters and the settings about look and behaviour are plain text; on Linux, wallet names and private settings are too (§2.3). Narrowed on 2026-12-10: names and private settings are sealed on Windows and Android. | The app needs its look and network switches before any wallet is open, even where the system key is gone. The counters decide how far a wallet is scanned for its money. Linux has no system key that is always present. | 2027-04-30 (review) | No keys, phrases, amounts, transactions or addresses in them; owner-only; *Delete everything* and the panic password remove them; full-disk encryption recommended in [THREAT_MODEL.md](../THREAT_MODEL.md). |
 | E-4 | `monero-wallet-rpc` authenticates its loopback login with HTTP Digest, which uses MD5 (§2.1). | Set by the Monero daemon; it offers no other login. | 2027-04-30 (review) | Loopback only; a fresh random password per start, readable only by this account; Digest never sends the password itself. |
-| E-5 | Release tags are annotated but not signed (Strata 1.1). | Signing needs a maintainer key that does not exist yet. | 2027-04-30 | A ruleset forbids moving or deleting `v*` tags; the build attestation binds every file to the commit; the checksum list is signed |
-| E-6 | A Beta shows no number in the app, the README or the main file names (Strata 1.1, "one version everywhere"). | The maintainer's choice: for people, every Beta is just "Beta". | the first stable release | The tag and Android's versionCode carry the number; numbered copies of the files are attached to the release; a stable release shows its number everywhere |
 
 E-2 (no security email or PGP key) and E-3 (`security.txt` not on a website) were closed on 2026-12-10.
 

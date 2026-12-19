@@ -17,7 +17,7 @@ No account · no email · no KYC · no tracking · no fee on your transfers.
 [![License: MIT](https://img.shields.io/badge/license-MIT-4B3F86)](LICENSE)
 [![Altumptic PSB: class A](https://img.shields.io/badge/Altumptic%20PSB-class%20A-4B3F86)](docs/PSB.md)
 [![Audit: none yet](https://img.shields.io/badge/external%20audit-none%20yet-8A8A8A)](AUDIT_STATUS.md)
-![Version](https://img.shields.io/badge/version-Beta-2F6BEF)
+![Version](https://img.shields.io/badge/version-4.10.0--beta.9-2F6BEF)
 ![Tests](https://img.shields.io/badge/tests-2%2C000%2B%20offline-7DCF8F)
 
 ![Windows](https://img.shields.io/badge/Windows-ready-4B3F86?logo=windows&logoColor=white)
@@ -26,7 +26,7 @@ No account · no email · no KYC · no tracking · no fee on your transfers.
 ![Tor](https://img.shields.io/badge/Tor-bundled-7D4698?logo=torproject&logoColor=white)
 ![Monero](https://img.shields.io/badge/Monero-full%20wallet-F26822?logo=monero&logoColor=white)
 
-**[⬇ Download the Beta](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.8)** ·
+**[⬇ Download 4.10.0-beta.9](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.9)** ·
 [Verify a download](docs/BUILD_VERIFY.md) ·
 [Build from source](#build-from-source) ·
 [Feature tour](docs/FEATURES.md) ·
@@ -173,26 +173,26 @@ not quote that coin when last checked. Per-chain detail: **[docs/12-coins-and-ch
 
 <img src="docs/assets/logo-phobia.png" width="56" align="right" alt="Phobia icon"/>
 
-The current build is the **Beta** of 15 October 2026, a GitHub pre-release; older builds are on the
+The current build is **4.10.0-beta.9** of 19 December 2026, a GitHub pre-release; older builds are on the
 [releases page](https://github.com/Altumptic/Phobia-Wallet/releases). The icon on the right is what you
 will see once it is installed.
 
 | | |
 |---|---|
-| **Windows installer** | [`PhobiaWallet-Setup-Beta.exe`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.8/PhobiaWallet-Setup-Beta.exe) |
-| **Windows portable** | [`PhobiaWallet-Beta-win-x64-portable.exe`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.8/PhobiaWallet-Beta-win-x64-portable.exe) — one file, no install |
-| **Linux** | [`PhobiaWallet-Beta-linux-x64.tar.gz`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.8/PhobiaWallet-Beta-linux-x64.tar.gz) — Tor and Monero included |
-| **Android** | [`PhobiaWallet-Beta-android.apk`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.8/PhobiaWallet-Beta-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
-| **Checksums** | [`SHA256SUMS-Beta.txt`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.8/SHA256SUMS-Beta.txt) |
+| **Windows installer** | [`PhobiaWallet-Setup-4.10.0-beta.9.exe`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.9/PhobiaWallet-Setup-4.10.0-beta.9.exe) |
+| **Windows portable** | [`PhobiaWallet-4.10.0-beta.9-win-x64-portable.exe`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.9/PhobiaWallet-4.10.0-beta.9-win-x64-portable.exe) — one file, no install |
+| **Linux** | [`PhobiaWallet-4.10.0-beta.9-linux-x64.tar.gz`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.9/PhobiaWallet-4.10.0-beta.9-linux-x64.tar.gz) — Tor and Monero included |
+| **Android** | [`PhobiaWallet-4.10.0-beta.9-android.apk`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.9/PhobiaWallet-4.10.0-beta.9-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
+| **Checksums** | [`SHA256SUMS-4.10.0-beta.9.txt`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.9/SHA256SUMS-4.10.0-beta.9.txt) |
 
 **Check before you run anything:**
 
 ```bash
-sha256sum -c SHA256SUMS-Beta.txt --ignore-missing                      # the file is the one published
-gh attestation verify PhobiaWallet-Setup-Beta.exe --repo Altumptic/Phobia-Wallet   # and it was built here
+sha256sum -c SHA256SUMS-4.10.0-beta.9.txt --ignore-missing                      # the file is the one published
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.9.exe --repo Altumptic/Phobia-Wallet   # and it was built here
 ```
 
-The checksum list is signed as well (`SHA256SUMS-Beta.txt.sig`, key in [keys/](keys/README.md)),
+The checksum list is signed as well (`SHA256SUMS-4.10.0-beta.9.txt.sig`, key in [keys/](keys/README.md)),
 and the wallet's own updater refuses a release whose list does not verify.
 
 Every file goes through the same chain before it reaches you, and every link of it can be checked
@@ -214,8 +214,8 @@ flowchart LR
 Windows files and the APK are also signed by the author (Windows thumbprint
 `89C2D871C195D57C14D1911B6C47629DE052C553`, self-signed for now; APK certificate in
 [SECURITY.md](SECURITY.md#verifying-what-you-run)). All the checks, and rebuilding it yourself:
-**[docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md)**. The release page also carries numbered copies
-(`…-Beta-5…`) — the same bytes, for older copies' updaters; you need only the files above.
+**[docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md)**. The release page also carries copies
+named `Beta` and `Beta-9` — the same bytes, for older copies' updaters; you need only the files above.
 
 ## Quick start
 

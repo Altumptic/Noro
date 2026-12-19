@@ -1111,26 +1111,11 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Version shown in the status bar — read from the assembly so it never drifts from the csproj.</summary>
     public string AppVersionLabel => $"Phobia Wallet {VersionDisplay} · Altumptic";
 
-    /// <summary>Just the version, for the sidebar's foot: "Beta" on a beta, "v4.10.0" on a release.</summary>
+    /// <summary>Just the version, for the sidebar's foot.</summary>
     public string AppVersionShort => VersionDisplay;
 
-    /// <summary>"Beta" for any beta (betas are not numbered for people), "v4.10.0" for a full release.</summary>
-    private static string VersionDisplay
-    {
-        get
-        {
-            if (!UpdateService.TryParseVersion(CurrentVersion, out var v) || !v.IsPrerelease) return $"v{CurrentVersion}";
-            var parts = v.Pre.Split('.');
-            var name = parts[0].ToLowerInvariant() switch
-            {
-                "beta" => "Beta",
-                "rc" => "RC",
-                "alpha" => "Alpha",
-                _ => parts[0],
-            };
-            return name == "Beta" || parts.Length == 1 ? name : $"{name} {parts[1]}";
-        }
-    }
+    /// <summary>The version as the tag and the file names carry it: "v4.10.0-beta.9".</summary>
+    private static string VersionDisplay => $"v{CurrentVersion}";
 
     /// <summary>The full version with any pre-release label ("4.10.0-beta.1"), from the informational
     /// version the build stamps (without its "+commit" suffix).</summary>

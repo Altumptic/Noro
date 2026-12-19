@@ -37,16 +37,26 @@ build attestations: the same steps [BUILD_VERIFY.md](BUILD_VERIFY.md) gives ever
 - [ ] An installed copy of the previous Beta finds the update, downloads it and accepts it.
 - [ ] README, docs and the release page name the version and capabilities this release actually has.
 
+## Tagging
+
+The tag is signed, or the release workflow refuses it (public half: [keys/allowed_signers](../keys/allowed_signers)):
+
+```bash
+git -c gpg.format=ssh -c user.signingkey=D:/Phobia-Signing/tag-signing/phobia_tag_ed25519 \
+  tag -s vX.Y.Z <merge commit> -m "Phobia Wallet X.Y.Z"
+git push origin vX.Y.Z
+```
+
 ## Release notes template
 
 ```markdown
-**Phobia Wallet Beta: <date>.** A pre-release: back up your recovery phrase before installing.
+**Phobia Wallet <version>: <date>.** A pre-release: back up your recovery phrase before installing.
 
 ### Download
 (the table of files, as in the previous release)
 
-Check before running: `sha256sum -c SHA256SUMS-Beta.txt --ignore-missing`,
-`openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-Beta.txt.sig SHA256SUMS-Beta.txt`
+Check before running: `sha256sum -c SHA256SUMS-<version>.txt --ignore-missing`,
+`openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-<version>.txt.sig SHA256SUMS-<version>.txt`
 and `gh attestation verify <file> --repo Altumptic/Phobia-Wallet`. Keys and fingerprints:
 [BUILD_VERIFY.md](https://github.com/Altumptic/Phobia-Wallet/blob/main/docs/BUILD_VERIFY.md).
 

@@ -82,13 +82,12 @@ public sealed class UpdateServiceTests
         Assert.True(b10 > b2);      // numbers, not text
         Assert.True(release > b10); // the release supersedes every beta of it
         Assert.True(b1 > older);
-        // Every beta's files are named "Beta" — betas are not numbered for people; the number stays in the
-        // version, where it orders them (above).
-        Assert.Equal("PhobiaWallet-Setup-Beta.exe", UpdateService.AssetNameFor(InstallKind.WindowsInstaller, b1));
-        Assert.Equal("PhobiaWallet-Beta-win-x64-portable.exe", UpdateService.AssetNameFor(InstallKind.WindowsPortable, b10));
-        Assert.Equal("PhobiaWallet-Beta-linux-x64.tar.gz", UpdateService.AssetNameFor(InstallKind.Linux, b2));
-        Assert.Equal("PhobiaWallet-Beta-android.apk", UpdateService.AssetNameFor(InstallKind.Android, b2));
-        Assert.Equal("SHA256SUMS-Beta.txt", UpdateService.SumsNameFor(b1));
+        // Every file is named with the version, the same number the tag and the About screen show.
+        Assert.Equal("PhobiaWallet-Setup-4.10.0-beta.1.exe", UpdateService.AssetNameFor(InstallKind.WindowsInstaller, b1));
+        Assert.Equal("PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe", UpdateService.AssetNameFor(InstallKind.WindowsPortable, b10));
+        Assert.Equal("PhobiaWallet-4.10.0-beta.2-linux-x64.tar.gz", UpdateService.AssetNameFor(InstallKind.Linux, b2));
+        Assert.Equal("PhobiaWallet-4.10.0-beta.2-android.apk", UpdateService.AssetNameFor(InstallKind.Android, b2));
+        Assert.Equal("SHA256SUMS-4.10.0-beta.1.txt", UpdateService.SumsNameFor(b1));
         Assert.Equal("SHA256SUMS-4.10.0.txt", UpdateService.SumsNameFor(release));   // a full release keeps its number
     }
 
@@ -147,8 +146,10 @@ public sealed class UpdateServiceTests
         var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "release.yml"));
 
         Assert.Contains("PhobiaWallet-Setup-${{ steps.v.outputs.label }}.exe", workflow);
-        // The workflow names files by the same label the wallet looks for ("Beta" for every beta).
-        Assert.Contains(@"-beta\.[0-9]+$/Beta/", workflow);
+        // The workflow names files with the version, which is what the wallet looks for.
+        Assert.Contains("L=\"$V\"", workflow);
+        // Copies up to Beta 8 look for files named "Beta" and a signed "SHA256SUMS-Beta.txt".
+        Assert.Contains("SHA256SUMS-Beta.txt.sig", workflow);
         Assert.Contains("-win-x64-portable.exe", workflow);
         Assert.Contains("-linux-x64.tar.gz", workflow);
         Assert.Contains("SHA256SUMS-", workflow);

@@ -6,7 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
-## [Unreleased]
+## [4.10.0-beta.9] — 19 December 2026 (a GitHub pre-release) — a backup holds every wallet
+
+### Changed
+
+- **The version is the same everywhere** (Strata 1.1): the About screen, the sidebar, the file names and the
+  release show `4.10.0-beta.9`, not "Beta". Copies named "Beta" are attached too, for older copies' updaters.
+- **Releases are built only from a signed tag** ([keys/allowed_signers](keys/allowed_signers)).
 
 ### Fixed
 

@@ -21,6 +21,19 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Strata 1.1: a release is built from a signed tag. Who may sign is read from main, which changes
+      # only through a pull request, not from the commit being released.
+      - name: Refuse a tag that is not signed by the project
+        run: |
+          set -euo pipefail
+          git fetch --force --depth=1 origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          git fetch --depth=1 origin main
+          git show FETCH_HEAD:keys/allowed_signers > "${RUNNER_TEMP}/allowed_signers"
+          git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="${RUNNER_TEMP}/allowed_signers" \
+            verify-tag "${GITHUB_REF_NAME}"
+
       - name: Refuse to rebuild a published release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,11 +63,11 @@ jobs:
         shell: bash
         run: |
           V="$(tr -d ' \t\r\n' < VERSION)"
-          # A beta's files are named "Beta" (betas are not numbered for people), a full release's by its version.
-          L="$(echo "$V" | sed -E 's/^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/Beta/')"
+          # Every file carries the version, the number the tag and the About screen show.
+          L="$V"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "label=$L" >> "$GITHUB_OUTPUT"
-          echo "display=${L//-/ }" >> "$GITHUB_OUTPUT"
+          echo "display=$V" >> "$GITHUB_OUTPUT"
 
       - name: Stage bundled Tor + Monero
         shell: pwsh
@@ -91,7 +104,7 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           $ver = (Get-Content VERSION).Trim()
           $label = "${{ steps.v.outputs.label }}"
-          # Shown in Windows as "Phobia Wallet Beta"; the file version stays numeric (4.10.0).
+          # Shown in Windows with the full version; the numeric file version stays 4.10.0.
           & $iscc "/DAppVersion=${{ steps.v.outputs.display }}" "/DAppFileLabel=$label" "/DAppNumericVersion=$($ver.Split('-')[0])" "/DSourceDir=$(Resolve-Path dist/app)" "/DDistDir=$(Resolve-Path dist)" desktop/installer/phobia.iss
           # The README links to a single portable EXE, not an archive. Producing a zip here meant the
           # download link on the front page 404'd on every release until somebody uploaded the exe by
@@ -131,11 +144,11 @@ jobs:
         id: v
         run: |
           V="$(tr -d ' \t\r\n' < VERSION)"
-          # A beta's files are named "Beta" (betas are not numbered for people), a full release's by its version.
-          L="$(echo "$V" | sed -E 's/^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/Beta/')"
+          # Every file carries the version, the number the tag and the About screen show.
+          L="$V"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "label=$L" >> "$GITHUB_OUTPUT"
-          echo "display=${L//-/ }" >> "$GITHUB_OUTPUT"
+          echo "display=$V" >> "$GITHUB_OUTPUT"
 
       - name: Build self-contained Linux tarball
         env:
@@ -183,11 +196,11 @@ jobs:
         id: v
         run: |
           V="$(tr -d ' \t\r\n' < VERSION)"
-          # A beta's files are named "Beta" (betas are not numbered for people), a full release's by its version.
-          L="$(echo "$V" | sed -E 's/^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/Beta/')"
+          # Every file carries the version, the number the tag and the About screen show.
+          L="$V"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "label=$L" >> "$GITHUB_OUTPUT"
-          echo "display=${L//-/ }" >> "$GITHUB_OUTPUT"
+          echo "display=$V" >> "$GITHUB_OUTPUT"
 
       # Android installs an update only when it is signed with the same key as the copy already on the
       # phone. That key lives in two repository secrets. In this repository a release without them fails;
@@ -273,15 +286,15 @@ jobs:
         id: v
         run: |
           V="$(tr -d ' \t\r\n' < VERSION)"
-          # A beta's files are named "Beta" (betas are not numbered for people), a full release's by its version.
-          L="$(echo "$V" | sed -E 's/^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/Beta/')"
+          # Every file carries the version, the number the tag and the About screen show.
+          L="$V"
           # The name a copy from Beta 3 or older looks for ("Beta-4"): those updaters put the beta's
           # number in the file name. Empty for a full release, whose name both old and new agree on.
           C="$(echo "$V" | sed -nE 's/^[0-9]+\.[0-9]+\.[0-9]+-beta\.([0-9]+)$/Beta-\1/p')"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "label=$L" >> "$GITHUB_OUTPUT"
           echo "compat=$C" >> "$GITHUB_OUTPUT"
-          echo "display=${L//-/ }" >> "$GITHUB_OUTPUT"
+          echo "display=$V" >> "$GITHUB_OUTPUT"
 
       # Every build job has finished and attached their artifacts to the release; pull them all
       # back and produce ONE SHA256SUMS.txt so downloaders can verify every file.
@@ -294,7 +307,7 @@ jobs:
             --pattern "PhobiaWallet-*" --dir assets
           # A re-run finds the numbered copies a previous run attached; they are made again below.
           C="${{ steps.v.outputs.compat }}"
-          if [ -n "$C" ]; then rm -f "assets/PhobiaWallet-Setup-${C}.exe" assets/PhobiaWallet-"${C}"-*; fi
+          if [ -n "$C" ]; then rm -f assets/PhobiaWallet-Setup-Beta*.exe assets/PhobiaWallet-Beta*; fi
 
       # Fail closed if the release is incomplete: every platform artifact for THIS version must be
       # present and version-stamped before we publish a checksum manifest — a partial release must
@@ -356,22 +369,24 @@ jobs:
             SHA256SUMS-${{ steps.v.outputs.label }}.txt
             assets/PhobiaWallet-${{ steps.v.outputs.label }}-sbom.spdx.json
 
-      # Copies from Beta 3 and older look for numbered files ("PhobiaWallet-Setup-Beta-4.exe" and
-      # "SHA256SUMS-Beta-4.txt") and would otherwise say "the release has no file to download". The
-      # same bytes under those names, with a manifest of their own, keep their one-click update working.
-      # Betas only: a full release is named by its version, which every updater agrees on.
-      - name: Numbered copies for updaters from Beta 3 and older
+      # Copies already installed look for other names: up to Beta 8 for "PhobiaWallet-Setup-Beta.exe" with a
+      # signed "SHA256SUMS-Beta.txt", Beta 3 and older for "PhobiaWallet-Setup-Beta-4.exe". The same bytes
+      # under those names, each set with a manifest of its own, keep their one-click update working.
+      - name: Copies under the names older updaters look for
         if: steps.v.outputs.compat != ''
         run: |
-          L="${{ steps.v.outputs.label }}"; C="${{ steps.v.outputs.compat }}"
+          L="${{ steps.v.outputs.label }}"
           mkdir compat
-          cp "assets/PhobiaWallet-Setup-${L}.exe"             "compat/PhobiaWallet-Setup-${C}.exe"
-          cp "assets/PhobiaWallet-${L}-win-x64-portable.exe"  "compat/PhobiaWallet-${C}-win-x64-portable.exe"
-          cp "assets/PhobiaWallet-${L}-linux-x64.tar.gz"      "compat/PhobiaWallet-${C}-linux-x64.tar.gz"
-          cp "assets/PhobiaWallet-${L}-android.apk"           "compat/PhobiaWallet-${C}-android.apk"
-          ( cd compat && sha256sum PhobiaWallet-* ) > "SHA256SUMS-${C}.txt"
-          ( cd compat && sha256sum -c "../SHA256SUMS-${C}.txt" )
-          mv "SHA256SUMS-${C}.txt" compat/
+          for C in Beta "${{ steps.v.outputs.compat }}"; do
+            cp "assets/PhobiaWallet-Setup-${L}.exe"             "compat/PhobiaWallet-Setup-${C}.exe"
+            cp "assets/PhobiaWallet-${L}-win-x64-portable.exe"  "compat/PhobiaWallet-${C}-win-x64-portable.exe"
+            cp "assets/PhobiaWallet-${L}-linux-x64.tar.gz"      "compat/PhobiaWallet-${C}-linux-x64.tar.gz"
+            cp "assets/PhobiaWallet-${L}-android.apk"           "compat/PhobiaWallet-${C}-android.apk"
+            ( cd compat && sha256sum "PhobiaWallet-Setup-${C}.exe" "PhobiaWallet-${C}-win-x64-portable.exe" \
+                "PhobiaWallet-${C}-linux-x64.tar.gz" "PhobiaWallet-${C}-android.apk" ) > "SHA256SUMS-${C}.txt"
+            ( cd compat && sha256sum -c "../SHA256SUMS-${C}.txt" )
+            mv "SHA256SUMS-${C}.txt" compat/
+          done
 
       - name: Attach the numbered copies
         if: steps.v.outputs.compat != ''
@@ -411,7 +426,7 @@ jobs:
         if: steps.v.outputs.compat != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: compat/SHA256SUMS-${{ steps.v.outputs.compat }}.txt
+          subject-path: compat/SHA256SUMS-Beta*.txt
 
   # The wallet believes a hash only from a checksum list the project signed (ReleaseSignature.cs), so the
   # list on the release page is signed here: by the key that Authenticode-signs the Windows files, loaded
@@ -433,32 +448,41 @@ jobs:
         shell: bash
         run: |
           V="$(tr -d ' \t\r\n' < VERSION)"
-          L="$(echo "$V" | sed -E 's/^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/Beta/')"
+          L="$V"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "label=$L" >> "$GITHUB_OUTPUT"
 
-      # The list exactly as published - the bytes a reader and the wallet will check.
-      - name: Fetch the published checksum manifest
+      # The lists exactly as published - the bytes a reader and the wallet will check. A beta has a second
+      # one, SHA256SUMS-Beta.txt, which copies up to Beta 8 look for and check the signature of
+      # (SHA256SUMS-Beta.txt.sig).
+      - name: Fetch the published checksum manifests
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
-            --pattern "SHA256SUMS-${{ steps.v.outputs.label }}.txt" --clobber
-          test -s "SHA256SUMS-${{ steps.v.outputs.label }}.txt"
+          set -euo pipefail
+          lists=("SHA256SUMS-${{ steps.v.outputs.label }}.txt")
+          case "${{ steps.v.outputs.version }}" in *-beta.*) lists+=("SHA256SUMS-Beta.txt") ;; esac
+          for f in "${lists[@]}"; do
+            gh release download "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --pattern "$f" --clobber
+            test -s "$f"
+          done
 
-      - name: Sign the checksum manifest
+      - name: Sign the checksum manifests
         shell: pwsh
         env:
           WINDOWS_CERT_PFX_B64: ${{ secrets.WINDOWS_CERT_PFX_B64 }}
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
           # The thumbprint docs/BUILD_VERIFY.md publishes. Changing the certificate means changing this.
           WINDOWS_CERT_THUMBPRINT: 89C2D871C195D57C14D1911B6C47629DE052C553
-        run: ./desktop/scripts/sign-checksums.ps1 -File "SHA256SUMS-${{ steps.v.outputs.label }}.txt" -PublicKey keys/phobia-release-signing.pem
+        run: |
+          foreach ($list in Get-ChildItem SHA256SUMS-*.txt) {
+            ./desktop/scripts/sign-checksums.ps1 -File $list.Name -PublicKey keys/phobia-release-signing.pem
+          }
 
-      - name: Attach the signature
+      - name: Attach the signatures
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           prerelease: ${{ contains(steps.v.outputs.version, '-') }}
           fail_on_unmatched_files: true
-          files: SHA256SUMS-${{ steps.v.outputs.label }}.txt.sig
+          files: SHA256SUMS-*.txt.sig

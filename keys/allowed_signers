@@ -1,0 +1,2 @@
+# Who may sign release tags (git verify-tag, gpg.format=ssh). release.yml reads this file from main.
+108591564+thefear078@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICjP9XMbjOpHTRVlWMUeYXLcoPb8Li5HIvFBoqKbtWeD

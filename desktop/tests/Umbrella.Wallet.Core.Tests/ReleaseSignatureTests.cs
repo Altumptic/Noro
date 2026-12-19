@@ -101,9 +101,13 @@ public sealed class ReleaseSignatureTests
     {
         var workflow = File.ReadAllText(Path.Combine(RepoRoot(), ".github", "workflows", "release.yml"));
 
-        Assert.Contains("sign-checksums.ps1 -File \"SHA256SUMS-${{ steps.v.outputs.label }}.txt\" -PublicKey keys/phobia-release-signing.pem", workflow);
-        Assert.Contains("files: SHA256SUMS-${{ steps.v.outputs.label }}.txt.sig", workflow);
-        Assert.Equal("SHA256SUMS-Beta.txt.sig",
+        // Every list is signed: the one named with the version and, on a beta, the one older copies read.
+        Assert.Contains("foreach ($list in Get-ChildItem SHA256SUMS-*.txt)", workflow);
+        Assert.Contains("sign-checksums.ps1 -File $list.Name -PublicKey keys/phobia-release-signing.pem", workflow);
+        Assert.Contains("lists+=(\"SHA256SUMS-Beta.txt\")", workflow);
+        Assert.Contains("files: SHA256SUMS-*.txt.sig", workflow);
+        Assert.Contains("verify-tag", workflow);
+        Assert.Equal("SHA256SUMS-4.10.0-beta.7.txt.sig",
             ReleaseSignature.NameFor(UpdateService.SumsNameFor(new ReleaseVersion(4, 10, 0, "beta.7"))));
     }
 
