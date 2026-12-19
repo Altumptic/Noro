@@ -46,7 +46,7 @@ public sealed class TextColourTests
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "VERSION"))) dir = dir.Parent;
-        var source = File.ReadAllText(Path.Combine(dir!.FullName, "desktop", "src", "Umbrella.Wallet.App", "ViewModels", file));
+        var source = File.ReadAllText(Path.Combine(dir!.FullName, "desktop", "src", "Umbrella.Wallet.App", "ViewModels", Path.GetFileName(file)));
 
         foreach (var pale in new[] { "#E8E8EE", "#8FB8CB", "#9AB0D6", "#5FA8D3" })
             Assert.DoesNotContain(pale, source);
