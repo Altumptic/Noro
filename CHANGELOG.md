@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+
+- **The backup file now holds every wallet in the list.** It held the first one only, and nothing said so: a
+  backup made with Beta 8 or earlier restores that one wallet. Make a new one. Restoring adds the other wallets
+  and never writes over one that is there; the first wallet is selected afterwards.
+
 ## [4.10.0-beta.8] — Beta of 19 December 2026 (a GitHub pre-release) — wallet names and private settings encrypted on the device
 
 ### Security

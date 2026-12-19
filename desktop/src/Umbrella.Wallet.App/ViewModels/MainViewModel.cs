@@ -5481,6 +5481,7 @@ public partial class MainViewModel : ViewModelBase
             extras.Add(string.Format(Loc.Instance["backup.made"], dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")));
         if (result.HasWatchAddresses) extras.Add(Loc.Instance["backup.hasWatch"]);
         if (result.HasExchanges) extras.Add(Loc.Instance["backup.hasKeys"]);
+        if (result.OtherWallets > 0) extras.Add(string.Format(Loc.Instance["backup.moreWallets"], result.OtherWallets));
         var verdict = BackupMessage(result);
         BackupStatus = extras.Count > 0 ? $"{verdict} · {string.Join(" · ", extras)}" : verdict;
     }
@@ -5511,7 +5512,7 @@ public partial class MainViewModel : ViewModelBase
         var path = await PickFileAsync(VaultBackup.SuggestedFileName(), true, "json");
         if (string.IsNullOrWhiteSpace(path)) return;
 
-        var (ok, message) = await VaultBackup.ExportAsync(path);
+        var (ok, message) = await VaultBackup.ExportAsync(path, registry: _registry);
         if (ok && FinishSaveAsync is not null)
         {
             try { await FinishSaveAsync(path); }
@@ -5529,12 +5530,16 @@ public partial class MainViewModel : ViewModelBase
         var path = await PickFileAsync(string.Empty, false, "json");
         if (string.IsNullOrWhiteSpace(path)) return;
 
-        var (ok, message) = await VaultBackup.RestoreAsync(path);
+        var (ok, message) = await VaultBackup.RestoreAsync(path, registry: _registry);
         if (!ok) { BackupError = message; return; }
 
         // The vault on disk changed underneath us, so drop the unlocked session rather than
         // leaving the UI showing the previous wallet's accounts.
         LockVault();
+        _vault = BuildActiveVault();   // the main wallet, whose password the message asks for
+        HasVault = _vault.Exists;
+        RefreshWalletList();
+        OnPropertyChanged(nameof(ActiveWalletLabel));
         BackupStatus = message;
     }
 
