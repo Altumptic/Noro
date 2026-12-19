@@ -40,6 +40,37 @@ public sealed class WalletRegistry
     private readonly List<WalletEntry> _wallets = [];
     private string? _activeId;
 
+    // Names this device could not open (the list came from another computer), by wallet id. Written back
+    // as they are, so moving the data home brings the names back.
+    private readonly Dictionary<string, string> _unopened = new();
+
+    private const string SealPurpose = "wallet-list";
+    private const string UnnamedWallet = "Wallet";
+
+    private sealed record Private(string? Label, string? Color, List<string>? Coins);
+
+    /// <summary>A wallet's name, colour and coin list as they go to disk: sealed with this device's key
+    /// where there is one, otherwise as they are.</summary>
+    private static (string? Label, string? Color, List<string>? Coins, string? Sealed) Hide(
+        string? label, string? color, List<string>? coins) =>
+        LocalSeal.TrySeal(JsonSerializer.Serialize(new Private(label, color, coins), JsonOptions), SealPurpose) is { } s
+            ? (null, null, null, s)
+            : (label, color, coins, null);
+
+    private static Private? Reveal(string sealedText)
+    {
+        try
+        {
+            return LocalSeal.TryOpen(sealedText, SealPurpose) is { } text
+                ? JsonSerializer.Deserialize<Private>(text, JsonOptions)
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public WalletRegistry()
         : this(AppPaths.WalletsIndexFile, AppPaths.VaultFile, AppPaths.WalletVaultFile)
     {
@@ -142,6 +173,7 @@ public sealed class WalletRegistry
         if (i < 0) return;
         var clean = string.IsNullOrWhiteSpace(label) ? _wallets[i].Label : label.Trim();
         _wallets[i] = _wallets[i] with { Label = clean };
+        _unopened.Remove(id);
         Save();
     }
 
@@ -176,7 +208,7 @@ public sealed class WalletRegistry
                     File.Move(WatchWalletFile.PathFor(path), WatchWalletFile.PathFor(Path.Combine(RemovedDir, key + ".vault.json")));
                 var removed = LoadRemoved();
                 removed.Add(new RemovedRow(key, entry.Id, entry.Label, entry.Color, entry.Coins?.ToList(),
-                    entry.MoneroScanFrom, DateTimeOffset.UtcNow));
+                    entry.MoneroScanFrom, DateTimeOffset.UtcNow, _unopened.GetValueOrDefault(entry.Id)));
                 SaveRemoved(removed);
             }
         }
@@ -189,7 +221,7 @@ public sealed class WalletRegistry
         LoadRemoved()
             .Where(r => File.Exists(Path.Combine(RemovedDir, r.Key + ".vault.json")))
             .OrderByDescending(r => r.RemovedAt)
-            .Select(r => new RemovedWallet(r.Key, r.Label, r.Color, r.RemovedAt))
+            .Select(r => new RemovedWallet(r.Key, r.Label ?? UnnamedWallet, r.Color, r.RemovedAt))
             .ToList();
 
     /// <summary>Puts a removed wallet back in the list, its vault back where wallets live. Its old id is
@@ -208,8 +240,9 @@ public sealed class WalletRegistry
         if (File.Exists(WatchWalletFile.PathFor(source)))
             File.Move(WatchWalletFile.PathFor(source), WatchWalletFile.PathFor(target));
 
-        var entry = new WalletEntry(id, row.Label, IsLegacy: false, row.Color, row.Coins, row.MoneroScanFrom);
+        var entry = new WalletEntry(id, row.Label ?? UnnamedWallet, IsLegacy: false, row.Color, row.Coins, row.MoneroScanFrom);
         _wallets.Add(entry);
+        if (row.Sealed is not null) _unopened[id] = row.Sealed;
         Save();
         removed.Remove(row);
         SaveRemoved(removed);
@@ -225,9 +258,13 @@ public sealed class WalletRegistry
     {
         try
         {
-            return File.Exists(RemovedIndexPath)
+            var rows = File.Exists(RemovedIndexPath)
                 ? JsonSerializer.Deserialize<List<RemovedRow>>(File.ReadAllText(RemovedIndexPath), JsonOptions) ?? []
                 : [];
+            return rows.Select(r => r.Sealed is { } s && Reveal(s) is { } p
+                    ? r with { Label = p.Label, Color = p.Color, Coins = p.Coins, Sealed = null }
+                    : r)
+                .ToList();
         }
         catch
         {
@@ -238,19 +275,27 @@ public sealed class WalletRegistry
     private void SaveRemoved(List<RemovedRow> rows)
     {
         Directory.CreateDirectory(RemovedDir);
-        AtomicFile.WriteAllText(RemovedIndexPath, JsonSerializer.Serialize(rows, JsonOptions));
+        var hidden = rows.Select(r =>
+        {
+            if (r.Sealed is not null) return r with { Label = null, Color = null, Coins = null };
+            var (label, color, coins, s) = Hide(r.Label, r.Color, r.Coins);
+            return r with { Label = label, Color = color, Coins = coins, Sealed = s };
+        }).ToList();
+        AtomicFile.WriteAllText(RemovedIndexPath, JsonSerializer.Serialize(hidden, JsonOptions));
     }
 
     private sealed record RemovedRow(
-        string Key, string Id, string Label, string? Color, List<string>? Coins, ulong? MoneroScanFrom,
-        DateTimeOffset RemovedAt);
+        string Key, string Id, string? Label, string? Color, List<string>? Coins, ulong? MoneroScanFrom,
+        DateTimeOffset RemovedAt, string? Sealed = null);
 
     // --- Persistence ---------------------------------------------------------
 
     private void Load()
     {
         _wallets.Clear();
+        _unopened.Clear();
         _activeId = null;
+        var inTheClear = false;
 
         try
         {
@@ -262,11 +307,21 @@ public sealed class WalletRegistry
                 {
                     foreach (var row in index.Wallets)
                     {
-                        if (!string.IsNullOrWhiteSpace(row.Id))
+                        if (string.IsNullOrWhiteSpace(row.Id)) continue;
+                        var (label, color, coins) = (row.Label, row.Color, row.Coins);
+                        if (row.Sealed is { } s)
                         {
-                            _wallets.Add(new WalletEntry(
-                                row.Id, row.Label ?? "Wallet", row.Legacy, row.Color, row.Coins, row.MoneroScanFrom));
+                            if (Reveal(s) is { } p) (label, color, coins) = (p.Label, p.Color, p.Coins);
+                            else _unopened[row.Id] = s;
                         }
+                        else if (label is not null)
+                        {
+                            inTheClear = true;
+                        }
+
+                        _wallets.Add(new WalletEntry(
+                            row.Id, label ?? (row.Legacy ? "Main wallet" : UnnamedWallet), row.Legacy, color, coins,
+                            row.MoneroScanFrom));
                     }
                     _activeId = index.Active;
                 }
@@ -292,6 +347,14 @@ public sealed class WalletRegistry
         {
             _activeId = _wallets.FirstOrDefault()?.Id;
         }
+
+        // A list written by an older version still shows its names: seal it now rather than at the next
+        // change, which may never come.
+        if (inTheClear && LocalSeal.Device is not null)
+        {
+            Save();
+            if (File.Exists(RemovedIndexPath)) try { SaveRemoved(LoadRemoved()); } catch { /* next change */ }
+        }
     }
 
     private void Save()
@@ -300,8 +363,13 @@ public sealed class WalletRegistry
         {
             var index = new IndexFile(
                 _activeId,
-                _wallets.Select(w => new Row(w.Id, w.Label, w.IsLegacy, w.Color, w.Coins?.ToList(), w.MoneroScanFrom))
-                    .ToList());
+                _wallets.Select(w =>
+                {
+                    if (_unopened.TryGetValue(w.Id, out var kept))
+                        return new Row(w.Id, null, w.IsLegacy, MoneroScanFrom: w.MoneroScanFrom, Sealed: kept);
+                    var (label, color, coins, s) = Hide(w.Label, w.Color, w.Coins?.ToList());
+                    return new Row(w.Id, label, w.IsLegacy, color, coins, w.MoneroScanFrom, s);
+                }).ToList());
 
             var dir = Path.GetDirectoryName(_indexPath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
@@ -322,6 +390,7 @@ public sealed class WalletRegistry
         var i = _wallets.FindIndex(w => w.Id == id);
         if (i < 0) return;
         _wallets[i] = _wallets[i] with { Color = string.IsNullOrWhiteSpace(color) ? null : color };
+        _unopened.Remove(id);
         Save();
     }
 
@@ -332,6 +401,7 @@ public sealed class WalletRegistry
         if (i < 0) return;
         var value = coins is { Count: > 0 } ? coins : null;
         _wallets[i] = _wallets[i] with { Coins = value };
+        _unopened.Remove(id);
         Save();
     }
 
@@ -347,5 +417,5 @@ public sealed class WalletRegistry
     private sealed record IndexFile(string? Active, List<Row> Wallets);
     private sealed record Row(
         string Id, string? Label, bool Legacy, string? Color = null, List<string>? Coins = null,
-        ulong? MoneroScanFrom = null);
+        ulong? MoneroScanFrom = null, string? Sealed = null);
 }

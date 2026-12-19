@@ -118,8 +118,8 @@ public sealed record WalletAccountViewModel(
     public string StatusColor => SupportStatus switch
     {
         "Ready" => Theming.OkHex,        // green — real address, balance tracked
-        "Receive only" => "#8FB8CB", // teal — real address, no balance sync (Monero)
-        "Watch" => "#9AB0D6",        // blue — external watch-only
+        "Receive only" => Theming.InfoHex, // blue-green — real address, no balance sync (Monero)
+        "Watch" => Theming.InfoHex,       // blue — external watch-only
         _ => Theming.MutedHex,               // muted — adapter pending
     };
 
@@ -841,10 +841,10 @@ public sealed record ActivityRowViewModel(
     public string KindColor => Kind switch
     {
         "Sent" => Theming.DangerHex,
-        "Received" => "#5AC8B4",
-        "Connected" => "#5AC8B4",
+        "Received" => Theming.OkHex,
+        "Connected" => Theming.OkHex,
         "Swap" => "#8A5FD6",
-        "Staked" => "#5FA8D3",
+        "Staked" => Theming.InfoHex,
         "Theme" => Theming.WarnHex,
         _ => Theming.MutedHex,
     };
@@ -863,7 +863,7 @@ public sealed record ActivityRowViewModel(
         "Pending" => Theming.WarnHex,
         "Refunded" => Theming.WarnHex,   // the money is back; the swap did not happen
         "Failed" => Theming.DangerHex,
-        _ => "#5AC8B4",
+        _ => Theming.OkHex,
     };
 
     /// <summary>Localized status text for the pill (falls back to English via Loc's missing-key handling).</summary>
@@ -901,7 +901,7 @@ public sealed record NewsItemViewModel(string Tag, string TitleText, string Body
     public string TagColor => Tag switch
     {
         "SECURITY" => Theming.WarnHex,
-        "GUIDE" => "#5AC8B4",
+        "GUIDE" => Theming.OkHex,
         _ => "#8A5FD6",
     };
 }
@@ -956,7 +956,7 @@ public sealed record MarketRowViewModel(
     public string? Held { get; init; }
 
     public string Accepts => Held ?? Umbrella.Wallet.App.Loc.Instance[IsSupported ? "market.canReceive" : "market.notYet"];
-    public string AcceptsColor => Held is not null ? "#E8E8EE" : IsSupported ? Theming.OkHex : Theming.MutedHex;
+    public string AcceptsColor => Held is not null ? Theming.TextHex : IsSupported ? Theming.OkHex : Theming.MutedHex;
 
     /// <summary>Inline sparkline drawn in every row, so no coin is left without a chart.</summary>
     public System.Collections.Generic.List<Avalonia.Point> Spark { get; init; } = new();

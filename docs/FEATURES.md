@@ -121,9 +121,9 @@ Details: [guides/staking.md](guides/staking.md).
 </tr>
 </table>
 
-The default look is **Paper**: a warm light page, white cards and one blue accent, with the crystal in the corner.
-Motion has a switch for each piece. **7 themes** share that design in their own colours (Paper, Snow, Sand, Sage,
-Ink, Graphite, Midnight), every one checked for WCAG AA contrast:
+The default look is **Paper**: a calm light page in the Altumptic style, one accent colour, and the balance
+on its own card. There are **seven themes**, light and dark, and **five accent colours**; each combination is
+checked for WCAG AA contrast. On a computer the interface size goes from 90 to 125 percent.
 
 <table>
 <tr>

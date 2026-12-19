@@ -18,7 +18,8 @@ wallet is a race between the fix and whoever reads it first.
 
 If GitHub advisories are not available to you, contact [t.me/PhobiaStat](https://t.me/PhobiaStat)
 and ask for a private channel. Do not put details in a public chat. The same contacts are in
-[`.well-known/security.txt`](.well-known/security.txt). There is no security email address yet.
+[`.well-known/security.txt`](.well-known/security.txt). By email: [altumptic@gmail.com](mailto:altumptic@gmail.com); encrypt anything sensitive with the
+[Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt), fingerprint `117B A978 F332 80B5 12EE  84B5 D278 3C4F DE43 0CA6`.
 
 ### What to include
 
@@ -34,12 +35,14 @@ and ask for a private channel. Do not put details in a public chat. The same con
 |---|---|
 | Acknowledgement | within **72 hours** |
 | Initial assessment | within **7 days** |
-| Fix for a critical issue | as fast as it can be done correctly: days, not weeks |
+| Critical | a notice with a way to protect yourself within **72 hours**, a fixed release within **7 days** |
+| High | notice within **7 days**, fix within **30 days** |
+| Medium | fix within **90 days** |
 | Credit | yes, by name or handle, unless you prefer otherwise |
 | Disclosure | coordinated. We agree a date with you and do not sit on it indefinitely. |
 
-This is a one-maintainer project. The timelines above are commitments, not an SLA backed by a team; if
-something slips, you will hear why rather than nothing.
+This is a one-maintainer project. The timelines above are targets, not an SLA backed by a team; a missed
+one is stated in the release notes.
 
 ### Safe harbour
 
@@ -90,19 +93,22 @@ There is **no funded bounty programme**, and none is implied:
 
 ## Supported versions
 
-| Version | Supported |
-|---|---|
-| 4.10.0 betas (Phobia **Beta**) | ✅ |
-| 4.9.x | ✅ |
-| 4.8.x | ⚠️ critical fixes only |
-| < 4.8 | ❌ |
+| Line | Gets | For how long |
+|---|---|---|
+| 4.10.0 betas (Phobia **Beta**) | fixes in the next Beta | the newest Beta only; no backports |
+| 4.9.x, the latest stable | every fix | until 4.10.0 ships |
+| 4.9.x, after 4.10.0 ships | security and data-loss fixes | 90 days from that day |
+| 4.8.x and older | nothing: update | ended |
+
+A support period with a fixed end date, as the EU Cyber Resilience Act will ask, is not set yet. It will be
+published here before 11 December 2027.
 
 ## Updates
 
 Always run the latest release. The wallet looks for one shortly after start and then twice a day, and
 offers only a version newer than the one running, only from this project's own release page.
 
-From the next Beta on, before anything is downloaded, the release's checksum list must carry the
+Since the Beta of 10 December 2026, before anything is downloaded, the release's checksum list must carry the
 project's signature, checked against a key built into the wallet ([keys/](keys/README.md)). A release
 page that somebody else filled, with both file and list replaced, is refused on every platform. The
 file must then match that list **and** GitHub's own digest. On Windows it must also carry an intact
@@ -123,7 +129,7 @@ certificates are in **[keys/](keys/README.md)**.
 | What | Signer | Fingerprint |
 |---|---|---|
 | Windows programs (Authenticode) | the fear (thefear078) | SHA-1 `89C2D871C195D57C14D1911B6C47629DE052C553` |
-| Checksum list (`SHA256SUMS-<label>.txt.sig`), from the next Beta | the same RSA-4096 key | [`keys/phobia-release-signing.pem`](keys/phobia-release-signing.pem) |
+| Checksum list (`SHA256SUMS-<label>.txt.sig`), since 4.10.0-beta.7 | the same RSA-4096 key | [`keys/phobia-release-signing.pem`](keys/phobia-release-signing.pem) |
 | Android APK | the fear (thefear078) | SHA-256 `C3:80:0E:C6:34:F3:C1:6C:84:4E:62:0B:BB:92:28:81:B6:34:C0:2B:17:40:68:D4:80:F8:9A:DA:A8:95:72:D1` |
 
 A file signed by anything else is not an official build. The Windows certificate is self-signed until a
@@ -137,7 +143,7 @@ CA-issued one replaces it, so Windows still shows an unknown publisher; the thum
 | Build attestation (Sigstore) over every file **and** the checksum list | 4.8.0 |
 | Authenticode signature on every Windows program; APK signed with one stable key | 8 October 2026 |
 | SBOM (SPDX) `PhobiaWallet-<label>-sbom.spdx.json` | 8 October 2026 |
-| Signed checksum list `SHA256SUMS-<label>.txt.sig` | the next Beta |
+| Signed checksum list `SHA256SUMS-<label>.txt.sig` | 4.10.0-beta.7, 2026-12-10 |
 
 ```bash
 gh attestation verify PhobiaWallet-Setup-Beta.exe --repo Altumptic/Phobia-Wallet
@@ -180,8 +186,9 @@ Process: **[SECURITY/COORDINATED_DISCLOSURE.md](SECURITY/COORDINATED_DISCLOSURE.
 
 | Date | ID | Severity | Fixed in |
 |---|---|---|---|
-| 2026-10-30 | PHB-2026-11: the duress password's decoy listed the real wallet's history | **High** | the next Beta |
-| 2026-10-28 | PHB-2026-10: an update was trusted on hashes from the release page alone | Medium | the next Beta |
+| 2026-12-10 | PHB-2026-12: the Android app never locked itself | **High** | 4.10.0-beta.7 |
+| 2026-10-30 | PHB-2026-11: the duress password's decoy listed the real wallet's history | **High** | 4.10.0-beta.7 |
+| 2026-10-28 | PHB-2026-10: an update was trusted on hashes from the release page alone | Medium | 4.10.0-beta.7 |
 | 2026-10-07 | PHB-2026-01: local Monero service had no login | **High** | 4.10.0-beta.3, 2026-10-07 (#143) |
 | 2026-10-07 | PHB-2026-02: Tor circuit isolation ineffective | Medium | 4.10.0-beta.3, 2026-10-07 (#143) |
 | 2026-10-07 | PHB-2026-03: token ticker impersonation valued | Medium | 4.10.0-beta.3, 2026-10-07 (#143) |

@@ -58,7 +58,7 @@ Pick a result: its tab opens and the page scrolls to the card, which lights up f
 Settings → **Appearance**:
 
 - **Language** (English, Українська, Русский, 中文, Español, Deutsch) and **display currency**.
-- **Theme** — the light Paper look by default, plus Snow, Sand, Sage, Ink, Graphite and Midnight; it switches at once.
+- **Theme** — Paper by default, plus Snow, Sand, Sage, Ink, Graphite and Midnight, and five accent colours; it switches at once.
 - **Interface:**
   - **"Back to top" button** — a round button that fades in at the bottom right once a page is scrolled
     far down; one click glides back up. Turn it off here.

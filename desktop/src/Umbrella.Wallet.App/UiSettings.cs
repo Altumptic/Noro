@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Linq;
 using Umbrella.Wallet.Infrastructure;
 
@@ -169,6 +170,75 @@ public sealed class UiSettings
     /// <summary>When true, the lock screen shows no background image at all (flat).</summary>
     public bool LockScreenPlain { get; set; } = false;
 
+    /// <summary>The private fields (<see cref="PrivateFields"/>), sealed with this device's key. Null where
+    /// there is no such key, and the fields are then in the file as they are.</summary>
+    public string? Sealed { get; set; }
+
+    /// <summary>What says something about the person or their money, and so is not left readable in the
+    /// file: names, the coins watched, own servers and proxy, and where files are kept. The rest is how
+    /// the app looks and behaves, which it must know even when the device key is gone.</summary>
+    private static readonly string[] PrivateFields =
+    [
+        nameof(WalletName), nameof(Watchlist), nameof(CustomProxyUri), nameof(MoneroNode), nameof(ChainEndpoints),
+        nameof(KeyFilePath), nameof(AvatarPath), nameof(BannerPath), nameof(SidebarBackgroundPath),
+        nameof(LockBackgroundPath),
+    ];
+
+    private const string SealPurpose = "ui-settings";
+
+    /// <summary>The file's text: the private fields sealed when this device can do that. A sealed block
+    /// that could not be opened is written back untouched until the user enters something new, so moving
+    /// the data back to where it came from brings it all back.</summary>
+    public string ToFileText()
+    {
+        var all = (JsonObject)JsonSerializer.SerializeToNode(this)!;
+        var secret = new JsonObject();
+        foreach (var name in PrivateFields)
+            if ((string?)all[name] is { Length: > 0 } value) secret[name] = value;
+
+        if (secret.Count == 0) return all.ToJsonString();   // nothing to hide, or the unopened block stays
+
+        if (LocalSeal.TrySeal(secret.ToJsonString(), SealPurpose) is { } sealedText)
+        {
+            foreach (var name in PrivateFields) all[name] = "";
+            all[nameof(Sealed)] = sealedText;
+        }
+        else
+        {
+            all[nameof(Sealed)] = null;
+        }
+
+        return all.ToJsonString();
+    }
+
+    /// <summary>Reads a file's text, opening the sealed fields. <paramref name="needsRewrite"/>: the file
+    /// still holds something in the clear that this device can seal.</summary>
+    public static UiSettings FromFileText(string text, out bool needsRewrite)
+    {
+        needsRewrite = false;
+        var all = JsonNode.Parse(text) as JsonObject ?? new JsonObject();
+        if ((string?)all[nameof(Sealed)] is not { Length: > 0 } sealedText)
+        {
+            needsRewrite = LocalSeal.Device is not null &&
+                           PrivateFields.Any(name => (string?)all[name] is { Length: > 0 });
+            return all.Deserialize<UiSettings>() ?? new UiSettings();
+        }
+
+        if (LocalSeal.TryOpen(sealedText, SealPurpose) is { } opened && JsonNode.Parse(opened) is JsonObject secret)
+        {
+            foreach (var (name, value) in secret) all[name] = value?.DeepClone();
+            var settings = all.Deserialize<UiSettings>() ?? new UiSettings();
+            settings.Sealed = null;
+            return settings;
+        }
+
+        var closed = all.Deserialize<UiSettings>() ?? new UiSettings();
+        // The proxy's address is in the block that did not open. Going on without it would send everything
+        // directly, which is the one thing a person who set a proxy asked never to happen.
+        if (closed.CustomProxyEnabled) closed.TorOnlyMode = true;
+        return closed;
+    }
+
     private static string Path => System.IO.Path.Combine(AppPaths.DataRoot, "ui-settings.json");
 
     /// <summary>
@@ -180,6 +250,7 @@ public sealed class UiSettings
     /// </summary>
     public void ForgetWallet()
     {
+        Sealed = null;
         WalletName = "";
         Watchlist = "";
         AvatarPath = "";
@@ -205,8 +276,8 @@ public sealed class UiSettings
                     BrandVersion = CurrentBrandVersion,
                     Theme = Theming.DefaultTheme,
                 };
-            var settings = JsonSerializer.Deserialize<UiSettings>(File.ReadAllText(Path)) ?? new UiSettings();
-            var changed = MoveToPhobia(settings);
+            var settings = FromFileText(File.ReadAllText(Path), out var plain);
+            var changed = MoveToPhobia(settings) | plain;
             // A theme that was retired (Matrix, Abyss, Kraken, Solarized, Bitcoin, Monero, WhiteBit) falls
             // back to the default on every load — not only during a migration the file may have passed.
             if (!Theming.Themes.Any(x => x.Id == settings.Theme))
@@ -262,7 +333,7 @@ public sealed class UiSettings
             Directory.CreateDirectory(AppPaths.DataRoot);
             // Atomic: a crash or a full disk mid-write used to leave an empty file, and the next start
             // came up with every setting back at its default.
-            AtomicFile.WriteAllText(Path, JsonSerializer.Serialize(this));
+            AtomicFile.WriteAllText(Path, ToFileText());
         }
         catch
         {

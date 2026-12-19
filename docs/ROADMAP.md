@@ -1,8 +1,8 @@
 # Phobia Wallet — roadmap
 
-**Product version:** 4.10.0-beta.7, shown to people as “Beta” (betas are not numbered in the app, the release titles or these documents).  
-**Next Beta:** the code on branch `claude/roadmap-p2`, in pull requests [#167](https://github.com/Altumptic/Phobia-Wallet/pull/167) and [#169](https://github.com/Altumptic/Phobia-Wallet/pull/169) (#169 is stacked on #167).  
-**Status date:** 2026-11-08. Change this line whenever a status in this file changes.  
+**Product version:** 4.10.0-beta.8, shown to people as “Beta” (betas are not numbered in the app, the release titles or these documents).  
+**Public build:** [4.10.0-beta.8](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.8), 2026-12-10.  
+**Status date:** 2026-12-10. Change this line whenever a status in this file changes.  
 **Standard:** Altumptic Product Security Baseline v1.0, class A (custody) — [PSB.md](PSB.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
 
@@ -18,12 +18,11 @@ In order. Each item says why it is here and what finishes it.
 
 | ID | Item | Why now | Next step | Status |
 |---|---|---|---|---|
-| **N.0** | **Zcash NU7 is active.** Block 3,543,405 has passed (the chain was at 3,552,733 on 2026-11-08). NU7 refuses v4 transactions, so **ZEC sends from Beta 6 fail.** | Users cannot send ZEC from the public build. | Merge #167, then #169. Tag the next Beta. | ✅ fixed in 4.10.0-beta.7 (v5, ZIP-244) |
-| **N.1** | Merge pull requests #167 and #169 | Both carry this branch's work. | The maintainer merges (automated merges are blocked for this project). | ⏳ both open; #169 CI 11/11 green |
-| **N.2** | First real run of the `sign-checksums` release job | Tested only locally, against Beta 6's list. | Watch the job on the next tag. Then run `scripts/verify-published-release.sh` on the published files. | ⏳ |
-| **N.3** | Unlock is slow and the window stalls after the password | Measured 2026-12-02 (headless harness, Release, public test phrase, live network). **A freeze was found and fixed on #169:** reading a sealed record blocked the UI thread on its own async read, so unlocking could hang for good (`SealedFileUiThreadTests`); Beta 6 did not have it. The history start (UTXO scripts, kept rows) moved off the UI thread: view-model work after the key 135 → ~35 ms headless. With the window: open in 1.5–3.1 s; the longest UI stretch 0.9 s warm, 2.5 s cold, which is page layout, not wallet code. `UnlockPerformanceTests` holds the view-model part under 2 s. | Next: make the portfolio page cheaper to lay out (virtualised lists), then re-measure on a typical desktop. | 🟡 freeze fixed; layout open |
-| **N.5** | Three open review threads on #169 (one High): legacy plaintext files are taken over by the first secret that opens, watch-only UTXO history is empty, and restore leaves the watch list inconsistent | Fixed on #169 (2026-12-02): plain files are deleted unread (option A), watched UTXO addresses are read, restore sets the old list aside. Tests: `WalletDataSealingTests`, `WatchWalletViewModelTests`, `VaultRestoreWatchListTests`. Threads resolved when CI is green. | 🟡 fixed, awaiting merge |
-| **N.4** | Set the panic password again after updating | The Argon2id check replaced PBKDF2 in the October build. | Put it in the release notes of the next Beta. | ⏳ |
+| **N.0** | Zcash after NU7 | Beta 6 and older cannot send ZEC. | None. | ✅ released in 4.10.0-beta.7 (v5, ZIP-244) |
+| **N.1** | Merge the open work into `main` | #167 and #169, then #187, #189 and #190. | None. | ✅ merged |
+| **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
+| **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
+| **N.5** | Three review findings on #169 (one High) | Fixed with a test each. | None. | ✅ released |
 
 ---
 
@@ -74,7 +73,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | 🟡 Paid as quoted and followed to the end is done. The remaining parts are the refund detail and the retry. |
 | P1.4 | Load older history where a source has a cursor (N.13) | 📅 |
 | P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | 📅 |
-| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | 📅 Review by 2027-04-30. Moving the counters is a change of its own, because they set how far each wallet is scanned for funds. |
+| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | 🟡 Wallet names and private settings sealed on Windows and Android (4.10.0-beta.8). Open: the address counters, and Linux. Review by 2027-04-30. |
 
 ### P2 — privacy and hardware
 
@@ -112,8 +111,8 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | R.4 | Reproducible installers (R.1 in the old numbering) | 📅 Managed assemblies are byte-identical (CI). Installers, the apphost and the APK are not yet. |
 | R.5 | Linux package signing with PGP (L.6) | ⏳ Needed for Flatpak, Snap and distribution repositories. |
 | R.6 | Store compliance (L.4, L.5, L.7) | 📅 L.4 at store submission. L.5 and L.7 after legal review. See §10. |
-| R.7 | Security email address (PSB E-2) | Decision for the maintainer. Due 2026-12-31. The maintainer's personal address is not published anywhere. |
-| R.8 | `security.txt` on a website (PSB E-3) | 📅 Due 2026-12-31. The file exists in the repository. |
+| R.7 | Security email address (PSB E-2) | ✅ altumptic@gmail.com with a PGP key, closed 2026-12-10. |
+| R.8 | `security.txt` on a website (PSB E-3) | ✅ [altumptic.com/.well-known/security.txt](https://altumptic.com/.well-known/security.txt), closed 2026-12-10. |
 | R.9 | MD5 in the Monero daemon's login (PSB E-4) | Upstream behaviour. Review 2027-04-30. |
 
 ---
@@ -171,7 +170,7 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | AVAX | ✅ | ✅ | ✅ | ✅ | |
 | BNB / MATIC | ✅ | ✅ | ✅ | ✅ | history while the wallet holds the coin |
 | FTM / CRO | ✅ | ✅ | ✅ | ❌ | no keyless history source; the explorer key covers it |
-| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; Beta 6 sends are refused after NU7, fixed in #169 (N.0) |
+| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; Beta 6 and older cannot send after NU7, fixed in 4.10.0-beta.7 |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
 | ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |
@@ -203,9 +202,7 @@ Each exception has an end date and a compensating control. An exception past its
 
 | ID | Deviation | Ends | Owner | Status |
 |---|---|---|---|---|
-| E-1 | Settings, the wallet list and the address counters are plain text (owner-only) | 2027-04-30 | maintainer | Narrowed 2026-10-30; history and activity are sealed |
-| E-2 | No dedicated security email address | 2026-12-31 | maintainer | Decision open (R.7) |
-| E-3 | `security.txt` is in the repository, not on a website | 2026-12-31 | maintainer | Open (R.8) |
+| E-1 | Address counters and non-private settings are plain text; on Linux names and private settings too | 2027-04-30 | maintainer | Narrowed 2026-12-10 |
 | E-4 | Monero daemon's HTTP Digest login uses MD5 | 2027-04-30 | upstream | Review |
 
 ---
@@ -224,6 +221,7 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-10-29 | PSB class A assessment; signed checksum list in #169; Zcash v5 ready for NU7 |
 | 2026-10-30 | Records sealed per wallet and secret (PHB-2026-11); build installed on the maintainer's PC |
 | 2026-11-08 | Zcash NU7 active on mainnet; this roadmap and the standard rewritten; N.0–N.4 opened |
+| 2026-12-10 | 4.10.0-beta.7 released: new look, key file second factor, sync between devices, Android locking, Zcash v5 |
 
 ---
 

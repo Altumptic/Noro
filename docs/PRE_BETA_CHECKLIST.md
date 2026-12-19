@@ -1,6 +1,6 @@
 # Public-beta checklist
 
-**Status date:** 2026-11-08 · **Public build:** 4.10.0-beta.6 (“Beta”, 2026-10-15) · **Next Beta:** code in PR [#167](https://github.com/Altumptic/Phobia-Wallet/pull/167) and [#169](https://github.com/Altumptic/Phobia-Wallet/pull/169)  
+**Status date:** 2026-12-10 · **Public build:** 4.10.0-beta.7 (“Beta”, 2026-12-10, [#190](https://github.com/Altumptic/Phobia-Wallet/pull/190))  
 **Repository:** [Altumptic/Phobia-Wallet](https://github.com/Altumptic/Phobia-Wallet)
 
 This is the gate for telling people to download a beta. Each line says what is true today and what proves it.
@@ -10,19 +10,18 @@ The rows use the IDs of [ROADMAP.md](ROADMAP.md). The standard is [PSB.md](PSB.m
 
 ## Verdict
 
-| Layer | State on 2026-11-08 |
+| Layer | State on 2026-12-10 |
 |---|---|
 | Documents, legal text, GitHub hardening | ✅ ready |
 | First-run statements, age gate, terms acceptance | ✅ in the app |
 | Fund-safety code (P0.0–P0.8) | ✅ in the public build |
-| Zcash sends | ❌ **the public Beta 6 cannot send ZEC.** NU7 is active; the fix is in #169 and needs a release (N.0) |
-| Unlock responsiveness | ❌ **slow and stalls after the password** on the maintainer's PC. Not measured yet (N.3) |
+| Zcash sends | ✅ v5 transactions in the public build |
+| Unlock responsiveness | 🟡 about 1.5 s headless; page layout after unlock still slow (N.3) |
 | Release artifacts | ✅ for the GitHub channel: checksums, attestations, SBOM. The Windows signature is self-signed |
-| Signed checksum list | 🟡 in #169; the first run of the signing job happens on the next tag (N.2) |
+| Signed checksum list | ✅ on the release of 2026-12-10, verified from the published files |
 | Store submission | ❌ not yet: no legal entity, no certificate from a certificate authority, no store listing copy |
 
-**GitHub beta, for testers who accept experimental risk:** usable for everything except ZEC sends, until the
-next Beta is released. Testers keep only what they can afford to lose, and report anything that touches funds
+**GitHub beta, for testers who accept experimental risk:** usable. Testers keep only what they can afford to lose, and report anything that touches funds
 through [SECURITY.md](../SECURITY.md).
 
 ---
@@ -65,7 +64,7 @@ through [SECURITY.md](../SECURITY.md).
 
 | Platform | Documents | Still needed |
 |---|---|---|
-| GitHub Releases (primary) | ✅ | a signed checksum list on every release (#169, N.2) |
+| GitHub Releases (primary) | ✅ | nothing |
 | Apple App Store | ✅ notes | an organisation account and a legal entity; the first-run statements are done (R.1, R.6) |
 | Google Play | ✅ notes | business verification; listing copy at submission (R.6, L.4) |
 | Microsoft Store | ✅ notes | a certificate from a certificate authority, or EV (R.1, R.2) |
@@ -82,9 +81,9 @@ through [SECURITY.md](../SECURITY.md).
 | L.1, L.2, L.3, L.8 | First-run statements, age gate, terms acceptance | ✅ in the app, six languages |
 | Tor circuits per purpose | Each purpose on its own circuit, names resolved by Tor | ✅ 2026-10-07 |
 | Monero service | Behind a random login the account alone can read | ✅ 2026-10-07 (`MoneroRpcLoginTests`) |
-| Offline tests | Green on every pull request | ✅ 2,211 offline tests on 2026-11-08 |
-| **N.0** | Zcash sends work after NU7 | ❌ in the public build; ✅ in #169 (needs merge and release) |
-| **N.3** | Unlock responsive | ❌ not measured yet |
+| Offline tests | Green on every pull request | ✅ 2,264 offline tests on 2026-12-10 |
+| **N.0** | Zcash sends work after NU7 | ✅ released 2026-12-10 |
+| **N.3** | Unlock responsive | 🟡 measured 1.5 s; page layout open |
 
 ## F. Release artifacts
 
@@ -92,7 +91,7 @@ through [SECURITY.md](../SECURITY.md).
 |---|---|
 | Windows installer, portable exe, Linux tarball, Android APK, `SHA256SUMS-<label>.txt` | ✅ on every release since 2026-10-02 |
 | Build attestations and SBOM | ✅ since 2026-10-07 |
-| Checksum list signed with the project key (`.sig`) | 🟡 in #169; first run on the next tag (R.10, N.2) |
+| Checksum list signed with the project key (`.sig`) | ✅ since 4.10.0-beta.7 |
 | Android APK signed with one stable key | ✅ since 2026-10-07 (see [BUILD_VERIFY.md](BUILD_VERIFY.md)) |
 | Windows certificate | 🟡 self-signed since 2026-10-07; SmartScreen warns until a certificate authority issues one (R.1) |
 | Tags point at the commit each release was built from | ✅ tags are immutable; the release workflow refuses to add files to a published release |
@@ -101,10 +100,8 @@ through [SECURITY.md](../SECURITY.md).
 
 | Task | ID | Note |
 |---|---|---|
-| Merge #167, then #169 | N.1 | automated merges are not used for this project |
 | Order a certificate from a certificate authority | R.1 | at least 60 days before any Store or SmartScreen goal |
 | Legal entity, if Apple is to be submitted as an organisation | R.6 | required by Apple 3.1.5 (i) |
-| Security email address | R.7 | decision; due 2026-12-31 (PSB E-2) |
 | External audit | R.3 | after beta stability; [AUDIT_STATUS.md](../AUDIT_STATUS.md) stays honest until then |
 
 ---

@@ -6,6 +6,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [4.10.0-beta.8] — Beta of 19 December 2026 (a GitHub pre-release) — wallet names and private settings encrypted on the device
+
+### Security
+
+- **Wallet names are no longer readable in the data folder.** Names, colours and coin lists in the wallet
+  list, and the private settings (wallet display name, watchlist, your own servers and proxy, the key file's
+  path, picture paths) are encrypted with the system's own key: DPAPI on Windows, the Android Keystore on a
+  phone. There is no new password; existing files are converted at the first start. This does not protect
+  against a program already running under your account, and on Linux these fields stay as they were
+  (readable by your user only).
+- **If you move the data folder to another computer** or reinstall the system, the wallets are all there and
+  open with their passwords, but their names and those settings are blank until entered again. If a proxy was
+  set, nothing is sent until you set it again.
+- Security reports can be sent to altumptic@gmail.com, encrypted with the
+  [Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt).
+
+### Fixed
+
+- **Light theme:** amounts you hold, the confirmed badge and information text were near-white on white.
+- **Phone:** coin names were cut to a few letters in the list on the home screen.
+
+### Accessibility and policy
+
+- Every button, switch, drop-down and field now has a name a screen reader can say; a test fails if one is
+  added without it.
+- [SECURITY.md](SECURITY.md) states which versions get fixes and for how long, and response targets by
+  severity; [a procedure for reporting to the authorities](SECURITY/COORDINATED_DISCLOSURE.md) under the EU
+  Cyber Resilience Act is written down.
+- [docs/PSB.md](docs/PSB.md) has a first check against Strata 1.1, with the two points not met.
+
 ## [4.10.0-beta.7] — Beta of 10 December 2026 (a GitHub pre-release) — a new look, a key file as second factor, sync between your devices, Zcash ready for NU7
 
 ### Android: locking and backups

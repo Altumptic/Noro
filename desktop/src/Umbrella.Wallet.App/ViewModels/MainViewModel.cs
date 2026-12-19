@@ -241,7 +241,7 @@ public partial class MainViewModel : ViewModelBase
         (ConnectionChipLabel, ConnectionChipColor) = state.Route switch
         {
             Umbrella.Wallet.Core.Safety.ConnectionRoute.Tor => (L["conn.tor"], Theming.OkHex),
-            Umbrella.Wallet.Core.Safety.ConnectionRoute.CustomProxy => (L["conn.proxy"], warn ? Theming.WarnHex : "#8FB8CB"),
+            Umbrella.Wallet.Core.Safety.ConnectionRoute.CustomProxy => (L["conn.proxy"], warn ? Theming.WarnHex : Theming.InfoHex),
             Umbrella.Wallet.Core.Safety.ConnectionRoute.Blocked => (L["conn.blocked"], Theming.DangerHex),
             _ => (L["conn.direct"], warn ? Theming.WarnHex : Theming.MutedHex),
         };
@@ -2495,7 +2495,7 @@ public partial class MainViewModel : ViewModelBase
                 {
                     SendSafetyTitle = Loc.Instance["send.firstTitle"];
                     SendSafetyText = Loc.Instance["send.firstBody"];
-                    SendSafetyColor = "#8FB8CB"; // teal — informational, not a warning
+                    SendSafetyColor = Theming.InfoHex; // informational, not a warning
                     SendSafetyShown = true;
                 }
                 break;

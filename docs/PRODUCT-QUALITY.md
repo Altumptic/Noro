@@ -26,8 +26,8 @@ releases must meet. Every claim here has a proof or is marked as open. Items ref
 
 | Rank | Observation | Roadmap | State on 2026-11-14 |
 |---|---|---|---|
-| 1 | Unlock is slow, and the window stalls after the password. | N.3 | Measured 2026-12-02. A freeze on #169 (a blocking sealed-file read on the UI thread) is fixed. The window opens in 1.5–3.1 s; the longest UI stretch is 0.9 s warm and 2.5 s cold, mostly page layout. |
-| 2 | ZEC sends fail on the public build. | N.0 | Fixed in PR #169 (v5 transactions, NU7 branch id). No release yet. |
+| 1 | Unlock is slow, and the window stalls after the password. | N.3 | The freeze is fixed and unlock is about 1.5 s (headless, 2026-12-10). Page layout after unlock is still the slow part. |
+| 2 | ZEC sends fail on the public build. | N.0 | ✅ Fixed in 4.10.0-beta.7, released 2026-12-10. |
 | 3 | No hardware wallet. Serious users ask for it first. | P2.1 (H.2) | Not started. Needs physical devices to test on. |
 | 4 | No audit. The wallet says so, which is honest, and it still weighs on trust. | R.3 | `AUDIT:NONE`. The scope for reviewers is written: [AUDIT_SCOPE.md](AUDIT_SCOPE.md). |
 | 5 | Balances come from public servers. When a server is silent, the wallet says "could not be read". | §7 of ROADMAP | Honest behaviour. It is also inconvenient, and it is the first thing a user sees on a bad day. |
@@ -40,8 +40,8 @@ These block the next merge and the next release. They come first in the plan.
 
 | ID | Blocker | Next step | Proof when done |
 |---|---|---|---|
-| Q.1 | Three open review threads on PR #169 (Bugbot): a High finding that legacy plaintext files are taken over by whichever secret opens first, a Medium finding that watch-only UTXO addresses show no history, and a Medium finding that restore leaves the watch list inconsistent. | Done on 2026-12-02: option A (plain files deleted unread, `LegacyRecords`); watched UTXO addresses read; restore sets the old list aside. Full offline suite before merge. | All threads resolved; a test for each finding; PR merged. |
-| Q.2 | ZEC sends fail on the public build. | Merge #169, then tag the next Beta. | The release page lists the new Beta; a live ZEC send is recorded in the release notes with its date. |
+| Q.1 | ✅ Three review findings on #169 (one High). | Done and released in 4.10.0-beta.7. | A test for each finding; merged. |
+| Q.2 | ✅ ZEC sends failed on Beta 6. | Done: released 2026-12-10. A live ZEC send with real funds is still not recorded. | The release page lists the new Beta. |
 | Q.3 | Unlock is measured (2026-12-02). | Done: `UnlockTimings` records each step in memory; the headless harness times UI stretches; the freeze is fixed. Open: page layout. | Targets in §4 met on a typical desktop, measured with the window. |
 
 ---
@@ -56,7 +56,7 @@ product, not only as code.
 | Independent review of cryptography and key handling (PSB §7: a second reviewer for security-sensitive changes; §9: evidence pack) | `AUDIT:NONE` | Scope written 2026-12-02 ([AUDIT_SCOPE.md](AUDIT_SCOPE.md)). Send it to two firms and compare quotes. | R.3 | Sent by 2026-12-31 |
 | Reproducible installers (§3.1, §4.2) | Managed assemblies are byte-identical; installers and the APK are not | Publish which files reproduce, and make the installer reproducible or document why it cannot be. | R.4 | 2027-Q1 |
 | Certificate from a certificate authority for Windows (§3.2) | Self-signed | Order a certificate for an individual developer. | R.1 | Order by 2026-12-15 |
-| Security email and a security.txt on a domain (§8) | Email not decided; security.txt only in the repository | Decide the email. Publish security.txt on a domain the project controls. | R.7, R.8 | 2026-12-31 |
+| Security email and a security.txt on a domain (§8) | ✅ Both public on altumptic.com, with a PGP key | None. | R.7, R.8 | done 2026-12-10 |
 | Limits named next to features (§0 P6) | Done for Privacy Radar, the send report and the first run | Check every new feature against this rule before merge (STANDARDS §2). | ongoing | every change |
 | Monthly documentation review (ROADMAP M.6) | Done on 2026-11-08 | Repeat monthly; record the date at the top of each document. | M.6 | 2026-12-08 |
 | Altumptic site describes Phobia accurately | Site (`OUTR/src/content.ts`) calls the wallet "анонімний". The standard forbids this claim without proof. | Change the wording on the site to match STANDARDS §2 and §10. This is outside this repository. | — | 2026-11-30 |
@@ -163,8 +163,6 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 
 | Item | Owner | Done when |
 |---|---|---|
-| Q.1: resolve the three review threads, fix the two Medium findings, merge #169 | maintainer, with a fix PR | merged; all threads resolved |
-| Q.2: tag the next Beta with ZEC v5 | maintainer | the release page lists it; notes carry a Security section |
 | Q.3 / N.3: measure unlock, move synchronous work off the UI thread | maintainer | a table in the PR; targets met or a dated plan |
 | N.4: panic password note in the release notes | maintainer | in the notes |
 | M.6: first monthly documentation review | maintainer | date recorded at the top of each document |
@@ -176,7 +174,6 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 | Q.4: live route line under each send and receive action | built from the send gate's state; test shows they agree |
 | Q.5: recovery drill with a test wallet and no network | scripted; result shown in plain words |
 | Fuzzing for PSBT, BIP21, address decoding and Zcash transactions | fuzz project in CI; Scorecard Fuzzing check no longer 0 |
-| R.7, R.8: security email decided; security.txt on a domain | both public; PSB E-2 and E-3 closed |
 | R.4 first step: which installer files reproduce, and what is missing | published in BUILD_VERIFY |
 
 ### 90 days (to 2027-02-14)

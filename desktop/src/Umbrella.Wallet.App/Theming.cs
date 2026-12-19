@@ -160,7 +160,9 @@ public static class Theming
     public static string WarnHex => IsLightTheme(Current) ? "#7A5200" : "#E7CA83";
     public static string DangerHex => IsLightTheme(Current) ? "#A12622" : "#E09A9A";
     public static string OkHex => IsLightTheme(Current) ? "#1D7347" : "#8FCB9B";
+    public static string InfoHex => IsLightTheme(Current) ? "#1B5E7E" : "#8FB8CB";
     public static string MutedHex => PaletteOf(Current)![Keys[17]];
+    public static string TextHex => PaletteOf(Current)!["UmText"];
 
     /// <summary>Light themes need dark artwork. Decided from the palette's own background.</summary>
     public static bool IsLightTheme(string id) =>

@@ -32,7 +32,9 @@ public class MainActivity : AvaloniaMainActivity<Umbrella.Wallet.App.App>
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
-        UseBundledServices();   // before base.OnCreate: that is where the wallet starts
+        // Both before base.OnCreate: that is where the wallet starts, and it reads its settings first.
+        Umbrella.Wallet.Infrastructure.LocalSeal.Device = new AndroidKeystoreSeal();
+        UseBundledServices();
         MobileShell.SecretOnScreenChanged += ProtectScreen;
         base.OnCreate(savedInstanceState);
         ProtectScreen(MobileShell.IsSecretOnScreen);

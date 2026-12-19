@@ -122,7 +122,7 @@ gh attestation verify PhobiaWallet-Setup-<version>.exe --repo Altumptic/Phobia-W
 That checks against a public transparency log — not against us — that these exact bytes came out of
 this repository's release workflow, at a named commit. The attestation needs no key that could be stolen.
 
-From the next Beta on, the checksum list is also signed with the project's release key, and the wallet's own
+Since the Beta of 10 December 2026, the checksum list is also signed with the project's release key, and the wallet's own
 updater refuses a release whose list is not signed by it. The public key and the commands are in
 [`keys/README.md`](../keys/README.md). Beta 6 and every earlier release have no `.sig` file; check those
 with the attestation.

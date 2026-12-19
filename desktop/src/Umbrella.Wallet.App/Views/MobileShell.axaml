@@ -387,7 +387,7 @@
                       <Button Background="Transparent" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource UmBorder}" CornerRadius="0"
                               Padding="0,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                               Command="{Binding #MobileRoot.((vm:MainViewModel)DataContext).OpenAssetDetailsCommand}" CommandParameter="{Binding Symbol}">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
                           <Border Width="44" Height="44" CornerRadius="22" Background="{Binding BadgeBg}" ClipToBounds="True" VerticalAlignment="Center">
                             <Panel>
                               <TextBlock FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" Text="{Binding BadgeGlyph}" IsVisible="{Binding !HasBadgeLogo}"
@@ -404,7 +404,8 @@
                               </Border>
                             </StackPanel>
                           </StackPanel>
-                          <Viewbox Grid.Column="2" Width="96" Height="30" Stretch="Fill" VerticalAlignment="Center" IsVisible="{Binding HasSpark}">
+                          <!-- Narrow on purpose: at 96 the coin's name was cut to "T..." on a 390 px phone. -->
+                          <Viewbox Grid.Column="2" Width="56" Height="30" Stretch="Fill" VerticalAlignment="Center" IsVisible="{Binding HasSpark}">
                             <Canvas Width="110" Height="30">
                               <Path Data="{Binding Spark, Converter={StaticResource SmoothLine}}" Stroke="{Binding ChangeColor}"
                                     StrokeThickness="5" Opacity="0.16" StrokeLineCap="Round" StrokeJoin="Round"/>
@@ -560,7 +561,7 @@
 
     <!-- Sheets: a dimmed page and a panel rising from the bottom. -->
     <Panel IsVisible="{Binding IsQuickSheetOpen}">
-      <Button Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+      <Button AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
               Command="{Binding ToggleQuickSheetCommand}"/>
       <Border VerticalAlignment="Bottom" CornerRadius="26,26,0,0" Background="{DynamicResource UmBgAlt}" BorderBrush="{DynamicResource UmBorder2}"
               BorderThickness="0,1,0,0" Padding="18,14,18,28">
@@ -600,7 +601,7 @@
     </Panel>
 
     <Panel IsVisible="{Binding IsWalletSheetOpen}">
-      <Button Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+      <Button AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Background="#99000000" BorderThickness="0" CornerRadius="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
               Command="{Binding ToggleWalletSheetCommand}"/>
       <Border VerticalAlignment="Bottom" CornerRadius="26,26,0,0" Background="{DynamicResource UmBgAlt}" BorderBrush="{DynamicResource UmBorder2}"
               BorderThickness="0,1,0,0" Padding="18,14,18,28">

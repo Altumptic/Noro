@@ -131,6 +131,6 @@ Phobia-Wallet/
 
 ---
 
-*Last updated: 2026-12-10 · Wallet version [4.10.0-beta.7](../VERSION) (shown as Phobia Beta)*
+*Last updated: 2026-12-10 · Wallet version [4.10.0-beta.8](../VERSION) (shown as Phobia Beta)*
 
 📖 This page is the documentation hub. Product overview: [README.md](../README.md).

@@ -1,12 +1,32 @@
 # Product Security Baseline — conformance
 
-Phobia Wallet measured against the **Altumptic Product Security Baseline (PSB) v1.0**, the security
+Phobia Wallet measured against the **Altumptic Product Security Baseline (PSB, now Strata) v1.0**, the security
 standard for software under the Altumptic / thefear mark.
 
-*Self-assessed by the maintainer on 29 October 2026, against the code that will ship in the next Beta.
+*Self-assessed by the maintainer on 29 October 2026, against the code that shipped in the Beta of 10 December 2026.
 This is not an independent audit; there has been none ([AUDIT_STATUS.md](../AUDIT_STATUS.md)). Each
 "yes" below links to the file, test or command that proves it. Where Phobia falls short, this page says
 so, and every exception has an end date ([§12](#12-exceptions)).*
+
+## Strata 1.1
+
+The baseline is now called **Strata**; version 1.1 has been in force since 10 December 2026
+([altumptic.com/standards](https://altumptic.com/standards)). The line-by-line assessment below is still the one
+against 1.0. This table covers what 1.1 adds or states more strictly, assessed on 19 December 2026.
+**Phobia does not yet claim "Built to Strata 1.1"**: two points are not met.
+
+| Strata 1.1 | Phobia | Where |
+|---|---|---|
+| Checksums, signed checksums, provenance, SBOM on every release | ✅ | [§3](#3-release-authenticity) |
+| Security changes on their own lines in release notes; fixes named with identifier, who is affected, fixed version | ✅ | [VULNERABILITY_HISTORY.md](../SECURITY/VULNERABILITY_HISTORY.md) |
+| Betas are pre-releases, never Latest; releases never changed or deleted | ✅ | release tags are locked by a ruleset |
+| Published by CI from a **signed** tag | ❌ CI builds and signs the files; the tag itself is not signed | E-5 |
+| **One version everywhere**: tag, file names, About screen, README, product page | ❌ the app, the README and the main file names say only "Beta"; numbered copies of the files are attached | E-6 |
+| Support table with real dates in SECURITY.md | ✅ with one date still to come (4.9.x ends 90 days after 4.10.0) | [SECURITY.md](../SECURITY.md#supported-versions) |
+| Response targets by severity | ✅ | [SECURITY.md](../SECURITY.md#what-to-expect) |
+| Allowed cryptography only; TLS 1.2 or later | ✅ | [§2.1](#21-what-is-used-and-where) |
+| No forbidden marketing words | ✅ | `FirstRunDisclaimerTests`, [STANDARDS.md](STANDARDS.md) |
+| Every label linked to its proof | ✅ | [Labels](#labels) |
 
 ## Labels
 
@@ -92,7 +112,8 @@ Argon2id/HKDF), which quantum computers weaken but do not break the way they bre
 | Recovery phrase (vault) | encrypted (Argon2id → AES-256-GCM) |
 | Notes, exchange API keys, address book, explorer key, watch-only description | encrypted (HKDF → AES-256-GCM) |
 | History, activity log, swaps, cached balances, watched addresses, found accounts | encrypted per wallet and secret (HKDF → AES-256-GCM); plain files from Beta 6 and older are deleted unread at start (`LegacyRecords`), never handed to whichever wallet opens first |
-| Settings, the wallet list, address counters, cached prices and rates | **plain text, owner-only**; see exception [E-1](#12-exceptions) |
+| Wallet names, colours and coin lists; wallet display name, watchlist, own servers and proxy, file paths in the settings | **encrypted with the system's key**: DPAPI on Windows, an AES-256-GCM key in the Android Keystore. Plain, owner-only, on Linux |
+| The other settings, the structure of the wallet list, address counters, cached prices and rates | **plain text, owner-only**; see exception [E-1](#12-exceptions) |
 
 Every store is written whole and owner-only: `0600` in a `0700` folder on Linux, the profile's ACL on
 Windows when the data is under `%APPDATA%` (a folder beside a portable copy takes its drive's
@@ -208,9 +229,10 @@ flowchart LR
 ## 8. Vulnerability disclosure
 
 - Policy: [SECURITY.md](../SECURITY.md); process: [SECURITY/COORDINATED_DISCLOSURE.md](../SECURITY/COORDINATED_DISCLOSURE.md).
-- `security.txt`: [.well-known/security.txt](../.well-known/security.txt).
+- `security.txt`: [on the website](https://altumptic.com/.well-known/security.txt) and [in this repository](../.well-known/security.txt).
 - Contact: [GitHub private security advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)
-  (enabled); acknowledgement within 72 hours; safe harbour for good-faith research.
+  (enabled), or [altumptic@gmail.com](mailto:altumptic@gmail.com) with the [PGP key](https://altumptic.com/.well-known/pgp-key.txt)
+  (`117B A978 F332 80B5 12EE  84B5 D278 3C4F DE43 0CA6`); acknowledgement within 72 hours; safe harbour for good-faith research.
 
 ## 9. Evidence pack
 
@@ -228,10 +250,12 @@ Each one has an end date and a compensating control. An exception past its date 
 
 | ID | Deviation | Why | Until | Compensating control |
 |---|---|---|---|---|
-| E-1 | Settings, the wallet list and the address counters are plain text (§2.3). Narrowed on 2026-10-30: history, activity, swaps, balances, watched addresses and found accounts are now sealed. | Settings and the wallet list are needed before any wallet is open (language, theme, Tor and proxy before the first request; which wallets there are). The counters decide how far a wallet is scanned for its money, and moving them is a change of its own. | 2027-04-30 (review) | No keys, phrases, amounts, transactions or addresses in them; owner-only; *Delete everything* and the panic password remove them; full-disk encryption recommended in [THREAT_MODEL.md](../THREAT_MODEL.md). |
-| E-2 | No dedicated security email or PGP key (§8). | One maintainer; a mailbox nobody watches is worse than none. | 2026-12-31 | GitHub private advisories, enabled and watched; Telegram for a private channel; 72-hour acknowledgement. |
-| E-3 | `security.txt` is in this repository, not served from a website's `/.well-known/` (§8). | The project has had no website since v3.0.1. | 2026-12-31 | The file is published here with a stable URL, and the policy is in SECURITY.md. |
+| E-1 | The address counters and the settings about look and behaviour are plain text; on Linux, wallet names and private settings are too (§2.3). Narrowed on 2026-12-10: names and private settings are sealed on Windows and Android. | The app needs its look and network switches before any wallet is open, even where the system key is gone. The counters decide how far a wallet is scanned for its money. Linux has no system key that is always present. | 2027-04-30 (review) | No keys, phrases, amounts, transactions or addresses in them; owner-only; *Delete everything* and the panic password remove them; full-disk encryption recommended in [THREAT_MODEL.md](../THREAT_MODEL.md). |
 | E-4 | `monero-wallet-rpc` authenticates its loopback login with HTTP Digest, which uses MD5 (§2.1). | Set by the Monero daemon; it offers no other login. | 2027-04-30 (review) | Loopback only; a fresh random password per start, readable only by this account; Digest never sends the password itself. |
+| E-5 | Release tags are annotated but not signed (Strata 1.1). | Signing needs a maintainer key that does not exist yet. | 2027-04-30 | A ruleset forbids moving or deleting `v*` tags; the build attestation binds every file to the commit; the checksum list is signed |
+| E-6 | A Beta shows no number in the app, the README or the main file names (Strata 1.1, "one version everywhere"). | The maintainer's choice: for people, every Beta is just "Beta". | the first stable release | The tag and Android's versionCode carry the number; numbered copies of the files are attached to the release; a stable release shows its number everywhere |
+
+E-2 (no security email or PGP key) and E-3 (`security.txt` not on a website) were closed on 2026-12-10.
 
 ## Known limits
 
@@ -242,7 +266,7 @@ Each one has an end date and a compensating control. An exception past its date 
 - **Tor is off until you switch it on**, and with Tor on and Tor-only off, a failed Tor start leaves the
   wallet direct (it says so).
 - **Transparent chains are public.** Tor hides your IP, not the ledger; Privacy Radar shows what a send reveals.
-- **Releases up to Beta 6** have no signed checksum list; the updater in the next Beta refuses releases without one.
+- **Releases up to Beta 6** have no signed checksum list; the updater since 4.10.0-beta.7 refuses releases without one.
 - **The duress password has limits on disk.** Each password's records are sealed separately, so someone who can
   list the data folder can see that a wallet entry has more than one set. The address counters are kept per
   wallet entry, so the decoy may offer a later receive address than a brand-new wallet would.

@@ -71,7 +71,7 @@ public partial class MainViewModel
         OhlcVolume = c.Volume > 0 ? FormatCompactMoney(c.Volume) : "—";
         var pct = c.Open != 0 ? (c.Close - c.Open) / c.Open * 100 : 0;
         OhlcChange = $"{(pct >= 0 ? "+" : "−")}{Math.Abs(pct).ToString("0.00", Fx.Culture)}%";
-        OhlcColor = c.Close >= c.Open ? "#26A69A" : "#EF5350";
+        OhlcColor = c.Close >= c.Open ? Theming.OkHex : Theming.DangerHex;
     }
 
     /// <summary>Closed polygon under the price line, so the chart reads as an area not a wire.</summary>
@@ -297,7 +297,7 @@ public partial class MainViewModel
         var pct = open0 != 0 ? (closeN - open0) / open0 * 100 : 0;
         var up = pct >= 0;
         ChartIsUp = up;
-        ChartChangeColor = up ? "#26A69A" : "#EF5350";
+        ChartChangeColor = up ? Theming.OkHex : Theming.DangerHex;
         // The price line + area must match the chart window's own direction, not the coin's 24h
         // change — otherwise a green (up-over-window) chart could draw a red line, which is bug #24.
         SelectedMarketChangeColor = ChartChangeColor;
