@@ -8,12 +8,8 @@ name: Device check
 # Screenshots and logs are kept as the run's artifact, so anyone can look at what the device showed.
 
 on:
+  # Every pull request: main requires these checks, and one that never starts would block a merge.
   pull_request:
-    paths:
-      - "desktop/**"
-      - "scripts/android-device-check.sh"
-      - "scripts/linux-desktop-check.sh"
-      - ".github/workflows/device-check.yml"
   workflow_dispatch:
 
 permissions:
