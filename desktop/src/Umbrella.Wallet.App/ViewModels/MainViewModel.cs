@@ -1111,26 +1111,11 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Version shown in the status bar — read from the assembly so it never drifts from the csproj.</summary>
     public string AppVersionLabel => $"Phobia Wallet {VersionDisplay} · Altumptic";
 
-    /// <summary>Just the version, for the sidebar's foot: "Beta" on a beta, "v4.10.0" on a release.</summary>
+    /// <summary>Just the version, for the sidebar's foot.</summary>
     public string AppVersionShort => VersionDisplay;
 
-    /// <summary>"Beta" for any beta (betas are not numbered for people), "v4.10.0" for a full release.</summary>
-    private static string VersionDisplay
-    {
-        get
-        {
-            if (!UpdateService.TryParseVersion(CurrentVersion, out var v) || !v.IsPrerelease) return $"v{CurrentVersion}";
-            var parts = v.Pre.Split('.');
-            var name = parts[0].ToLowerInvariant() switch
-            {
-                "beta" => "Beta",
-                "rc" => "RC",
-                "alpha" => "Alpha",
-                _ => parts[0],
-            };
-            return name == "Beta" || parts.Length == 1 ? name : $"{name} {parts[1]}";
-        }
-    }
+    /// <summary>The version as the tag and the file names carry it: "v4.10.0-beta.9".</summary>
+    private static string VersionDisplay => $"v{CurrentVersion}";
 
     /// <summary>The full version with any pre-release label ("4.10.0-beta.1"), from the informational
     /// version the build stamps (without its "+commit" suffix).</summary>
@@ -5472,6 +5457,7 @@ public partial class MainViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var result = await VaultBackup.VerifyAsync(path, pw);
+        PlatformFiles.DiscardCopy(path);   // a phone hands over a copy; it is not kept
         BackupVerifyPassword = string.Empty; // don't keep the password around after the check
 
         if (!result.Ok) { BackupError = BackupMessage(result); return; }
@@ -5481,6 +5467,7 @@ public partial class MainViewModel : ViewModelBase
             extras.Add(string.Format(Loc.Instance["backup.made"], dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")));
         if (result.HasWatchAddresses) extras.Add(Loc.Instance["backup.hasWatch"]);
         if (result.HasExchanges) extras.Add(Loc.Instance["backup.hasKeys"]);
+        if (result.OtherWallets > 0) extras.Add(string.Format(Loc.Instance["backup.moreWallets"], result.OtherWallets));
         var verdict = BackupMessage(result);
         BackupStatus = extras.Count > 0 ? $"{verdict} · {string.Join(" · ", extras)}" : verdict;
     }
@@ -5511,7 +5498,7 @@ public partial class MainViewModel : ViewModelBase
         var path = await PickFileAsync(VaultBackup.SuggestedFileName(), true, "json");
         if (string.IsNullOrWhiteSpace(path)) return;
 
-        var (ok, message) = await VaultBackup.ExportAsync(path);
+        var (ok, message) = await VaultBackup.ExportAsync(path, registry: _registry);
         if (ok && FinishSaveAsync is not null)
         {
             try { await FinishSaveAsync(path); }
@@ -5529,12 +5516,17 @@ public partial class MainViewModel : ViewModelBase
         var path = await PickFileAsync(string.Empty, false, "json");
         if (string.IsNullOrWhiteSpace(path)) return;
 
-        var (ok, message) = await VaultBackup.RestoreAsync(path);
+        var (ok, message) = await VaultBackup.RestoreAsync(path, registry: _registry);
+        PlatformFiles.DiscardCopy(path);
         if (!ok) { BackupError = message; return; }
 
         // The vault on disk changed underneath us, so drop the unlocked session rather than
         // leaving the UI showing the previous wallet's accounts.
         LockVault();
+        _vault = BuildActiveVault();   // the main wallet, whose password the message asks for
+        HasVault = _vault.Exists;
+        RefreshWalletList();
+        OnPropertyChanged(nameof(ActiveWalletLabel));
         BackupStatus = message;
     }
 

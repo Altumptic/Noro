@@ -1,7 +1,7 @@
 # Phobia Wallet — roadmap
 
-**Product version:** 4.10.0-beta.8, shown to people as “Beta” (betas are not numbered in the app, the release titles or these documents).  
-**Public build:** [4.10.0-beta.8](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.8), 2026-12-10.  
+**Product version:** 4.10.0-beta.9, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.0-beta.9](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.9), 2026-12-10.  
 **Status date:** 2026-12-10. Change this line whenever a status in this file changes.  
 **Standard:** Altumptic Product Security Baseline v1.0, class A (custody) — [PSB.md](PSB.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).

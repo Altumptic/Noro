@@ -38,24 +38,24 @@ Beta**. Новини, релізи й допомога — лише в офіц�
 
 | Система | Файл |
 |---|---|
-| Windows, інсталятор | `PhobiaWallet-Setup-Beta.exe` |
-| Windows, портативна версія | `PhobiaWallet-Beta-win-x64-portable.exe` |
-| Linux | `PhobiaWallet-Beta-linux-x64.tar.gz` |
-| Android | `PhobiaWallet-Beta-android.apk` |
-| Контрольні суми | `SHA256SUMS-Beta.txt` |
+| Windows, інсталятор | `PhobiaWallet-Setup-4.10.0-beta.9.exe` |
+| Windows, портативна версія | `PhobiaWallet-4.10.0-beta.9-win-x64-portable.exe` |
+| Linux | `PhobiaWallet-4.10.0-beta.9-linux-x64.tar.gz` |
+| Android | `PhobiaWallet-4.10.0-beta.9-android.apk` |
+| Контрольні суми | `SHA256SUMS-4.10.0-beta.9.txt` |
 
-Файли з номером у назві (`…-Beta-5…`) — ті самі байти для старіших копій, що оновлюються самі; їх можна не завантажувати.
+Файли з `Beta` чи `Beta-9` у назві — ті самі байти для старіших копій, що оновлюються самі; їх можна не завантажувати.
 
 Перевірте файл перед запуском:
 
 ```powershell
-# Windows PowerShell: порівняйте з рядком у SHA256SUMS-Beta.txt
-Get-FileHash .\PhobiaWallet-Setup-Beta.exe -Algorithm SHA256
+# Windows PowerShell: порівняйте з рядком у SHA256SUMS-4.10.0-beta.9.txt
+Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.9.exe -Algorithm SHA256
 ```
 
 ```bash
 # Linux
-sha256sum -c SHA256SUMS-Beta.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.0-beta.9.txt --ignore-missing
 ```
 
 Кожен файл має ще й атестацію збірки GitHub: `gh attestation verify <файл> --repo Altumptic/Phobia-Wallet`.
@@ -231,8 +231,8 @@ Polygon описано в розділі «Інші мережі» — стей�
 Той самий гаманець на телефоні (бета): ті самі ключі, код підпису, монети й сторінки, лише розкладені
 під телефон. Фраза, створена на телефоні, відновлюється на комп'ютері — і навпаки.
 
-- **Встановлення:** зі сторінки релізу Beta завантажте `PhobiaWallet-Beta-android.apk` (Android 7.0+),
-  звірте SHA256 з `SHA256SUMS-Beta.txt`, відкрийте файл і один раз дозвольте браузеру чи файловому
+- **Встановлення:** зі сторінки релізу Beta завантажте `PhobiaWallet-4.10.0-beta.9-android.apk` (Android 7.0+),
+  звірте SHA256 з `SHA256SUMS-4.10.0-beta.9.txt`, відкрийте файл і один раз дозвольте браузеру чи файловому
   менеджеру встановлювати застосунки.
 - **Головний екран:** загальний баланс зі зміною за 24 год (око ховає суми), графік портфеля
   (1D / 1W / 1M / 1Y — ведіть пальцем), плитки Отримати / Надіслати / Обмін / Купити, ваші активи

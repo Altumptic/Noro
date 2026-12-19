@@ -97,6 +97,9 @@ Settings → **Privacy**:
 
 - Settings → **Backup**: save an encrypted backup file and **check** it with its password; reveal the
   recovery phrase (password required, screen capture blocked while it is shown).
+- **The backup file holds every wallet in your list**, each opening with its own password. Restoring replaces
+  the first wallet (the old one is kept aside) and adds the others; names, colours and coin lists are not in
+  the file, and removed wallets are not either. Keep each wallet's recovery phrase on paper all the same.
 - Settings → **Backup** → **Check the phrase you wrote down**: type the words from your paper and the
   wallet says whether they restore this wallet, or which word positions are wrong — without ever
   showing the phrase.

@@ -70,9 +70,9 @@ if ($SkipInstaller) {
 } else {
   # Pass the version the build actually produced. The .iss used to carry its own literal that had to
   # be updated by hand, and it drifted — a 4.6.0 build shipped as "UmbrellaWallet-Setup-4.5.0.exe".
-  # Betas are not numbered for people: shown as "Beta", named PhobiaWallet-Setup-Beta.exe.
-  $label = if ($version -match '^\d+\.\d+\.\d+-beta\.\d+$') { "Beta" } else { $version }
-  & $Iscc "/DAppVersion=$($label -replace '-', ' ')" "/DAppFileLabel=$label" "/DAppNumericVersion=$($version.Split('-')[0])" $iss
+  # Shown and named with the version, as the tag carries it.
+  $label = $version
+  & $Iscc "/DAppVersion=$label" "/DAppFileLabel=$label" "/DAppNumericVersion=$($version.Split('-')[0])" $iss
   $setup = Join-Path $OutRoot ("PhobiaWallet-Setup-{0}.exe" -f $label)
   if (-not (Test-Path $setup)) {
     throw "Installer was expected at '$setup' but is not there — the .iss version and the build disagree."

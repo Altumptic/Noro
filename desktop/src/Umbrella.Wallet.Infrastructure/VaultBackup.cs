@@ -36,7 +36,8 @@ public sealed record VaultBackupVerification(
     DateTime? ExportedUtc = null,
     bool HasWatchAddresses = false,
     bool HasExchanges = false,
-    VaultBackupReason Reason = VaultBackupReason.Verified);
+    VaultBackupReason Reason = VaultBackupReason.Verified,
+    int OtherWallets = 0);
 
 /// <summary>
 /// Export and restore of the encrypted vault.
@@ -67,6 +68,49 @@ public static class VaultBackup
     /// </summary>
     private const string WatchedKey = "watchedSealed";
 
+    /// <summary>
+    /// Every wallet in the list besides the main one, each as the encrypted vault it is on disk. No names,
+    /// colours or coin lists: those are private and sealed to this device, and the file travels.
+    /// </summary>
+    private const string OtherWalletsKey = "otherWallets";
+
+    /// <summary><paramref name="Watched"/> is the wallet's sealed watched-address files, by the tag in their
+    /// name: the wallet gets a new id where it is restored, and the list opens with its secret, not its id.</summary>
+    private sealed record OtherWallet(
+        string Vault, string? WatchSpec = null, ulong? MoneroScanFrom = null,
+        Dictionary<string, string>? Watched = null);
+
+    /// <summary>The other wallets a bundle carries. An entry that is not a vault is left out.</summary>
+    private static List<(byte[] Vault, byte[]? Spec, ulong? ScanFrom, List<(string Tag, byte[] File)> Watched)> OtherWalletsFrom(
+        IReadOnlyDictionary<string, string?> bundle)
+    {
+        var found = new List<(byte[], byte[]?, ulong?, List<(string, byte[])>)>();
+        if (!bundle.TryGetValue(OtherWalletsKey, out var json) || string.IsNullOrWhiteSpace(json)) return found;
+
+        try
+        {
+            foreach (var row in JsonSerializer.Deserialize<List<OtherWallet?>>(json) ?? [])
+            {
+                if (string.IsNullOrWhiteSpace(row?.Vault)) continue;
+                var vault = Convert.FromBase64String(row.Vault);
+                if (!LooksLikeAVault(vault)) continue;
+                var spec = string.IsNullOrWhiteSpace(row.WatchSpec) ? null : Convert.FromBase64String(row.WatchSpec);
+                // A tag is 16 hex characters and nothing else: a name from a file never becomes a path.
+                var watched = (row.Watched ?? [])
+                    .Where(p => Regex.IsMatch(p.Key, "^[0-9a-f]{16}\\z"))
+                    .Select(p => (p.Key, Convert.FromBase64String(p.Value)))
+                    .ToList();
+                found.Add((vault, spec, row.MoneroScanFrom, watched));
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or FormatException)
+        {
+            // a damaged list: what was read before the damage still comes back
+        }
+
+        return found;
+    }
+
     /// <summary>A sealed watched-address file of the main wallet — the only names a restore writes.</summary>
     public static bool IsMainWatchedFile(string name) => Regex.IsMatch(name, "^main-[0-9a-f]{16}\\.bin\\z");
 
@@ -86,7 +130,7 @@ public static class VaultBackup
 
     /// <summary>Writes a backup bundle. Returns the byte count so the UI can confirm it wrote.</summary>
     public static async Task<(bool Ok, string Message)> ExportAsync(
-        string destinationPath, CancellationToken ct = default)
+        string destinationPath, CancellationToken ct = default, WalletRegistry? registry = null)
     {
         try
         {
@@ -95,12 +139,30 @@ public static class VaultBackup
                 return (false, "There is no vault on this PC to back up yet.");
             }
 
+            registry ??= new WalletRegistry();
+            var others = new List<OtherWallet>();
+            foreach (var wallet in registry.Wallets.Where(w => !w.IsLegacy))
+            {
+                var path = registry.VaultPathFor(wallet);
+                if (!File.Exists(path)) continue;
+                var watched = new Dictionary<string, string>();
+                foreach (var file in WalletDataKey.FilesOf(WatchAddressStore.WatchedFolder, wallet.Id))
+                    watched[Path.GetFileNameWithoutExtension(file)[^16..]] =
+                        Convert.ToBase64String(await File.ReadAllBytesAsync(file, ct));
+                others.Add(new OtherWallet(
+                    Convert.ToBase64String(await File.ReadAllBytesAsync(path, ct)),
+                    await ReadBytesAsBase64Async(WatchWalletFile.PathFor(path), ct),
+                    wallet.MoneroScanFrom,
+                    watched.Count > 0 ? watched : null));
+            }
+
             var bundle = new Dictionary<string, string?>
             {
                 ["magic"] = Magic,
                 ["exportedUtc"] = DateTime.UtcNow.ToString("O"),
                 [VaultBytesKey] = Convert.ToBase64String(
                     await File.ReadAllBytesAsync(AppPaths.VaultFile, ct)),
+                [OtherWalletsKey] = others.Count > 0 ? JsonSerializer.Serialize(others) : null,
                 ["watchAddresses"] = await ReadIfPresentAsync(AppPaths.WatchAddressesFile, ct),
                 [WatchedKey] = await MainWatchedFilesAsync(ct),
                 // A watch-only wallet's description (H.5), sealed by the key its vault holds: without it
@@ -115,7 +177,8 @@ public static class VaultBackup
             await File.WriteAllTextAsync(destinationPath, json, ct);
 
             var size = new FileInfo(destinationPath).Length;
-            return (true, $"Backup written · {size:N0} bytes · still encrypted with your password");
+            var count = others.Count > 0 ? $" · {others.Count + 1} wallets" : "";
+            return (true, $"Backup written · {size:N0} bytes{count} · still encrypted with your password");
         }
         catch (Exception ex)
         {
@@ -166,6 +229,8 @@ public static class VaultBackup
                        (bundle.TryGetValue(WatchedKey, out var sealedWatch) && !string.IsNullOrWhiteSpace(sealedWatch));
         var hasExchanges = bundle.TryGetValue("exchanges", out var e) && !string.IsNullOrWhiteSpace(e);
 
+        var otherWallets = OtherWalletsFrom(bundle).Count;
+
         // Decrypt the embedded vault via the real unlock path, against a throwaway temp copy so the
         // live vault is never touched. The mnemonic is validated and then dropped, never surfaced.
         var tempPath = Path.Combine(Path.GetTempPath(), $"umbrella-verify-{Guid.NewGuid():N}.json");
@@ -195,7 +260,7 @@ public static class VaultBackup
 
                 return new VaultBackupVerification(true,
                     "Backup verified — it decrypts with this password and holds a watch-only wallet.",
-                    exportedUtc, hasWatch, hasExchanges, VaultBackupReason.Verified);
+                    exportedUtc, hasWatch, hasExchanges, VaultBackupReason.Verified, otherWallets);
             }
 
             var check = new Bip39MnemonicService().Validate(mnemonic);
@@ -206,7 +271,7 @@ public static class VaultBackup
 
             return new VaultBackupVerification(true,
                 "Backup verified — it decrypts with this password and holds a valid recovery phrase.",
-                exportedUtc, hasWatch, hasExchanges, VaultBackupReason.Verified);
+                exportedUtc, hasWatch, hasExchanges, VaultBackupReason.Verified, otherWallets);
         }
         catch (UnauthorizedAccessException)
         {
@@ -239,7 +304,7 @@ public static class VaultBackup
     /// rather than deleted, so a mistaken restore is recoverable.
     /// </summary>
     public static async Task<(bool Ok, string Message)> RestoreAsync(
-        string sourcePath, CancellationToken ct = default)
+        string sourcePath, CancellationToken ct = default, WalletRegistry? registry = null)
     {
         try
         {
@@ -324,14 +389,60 @@ public static class VaultBackup
                     Path.Combine(AppPaths.DataRoot, "exchanges.bin"), Convert.FromBase64String(exchanges), ct);
             }
 
-            return (true, plainListLeftOut
-                ? "Backup restored · unlock with the password that made it. Its watched addresses come from an older version and were not restored: add them again."
-                : "Backup restored · unlock with the password that made it");
+            // The other wallets are added, never written over one that is here; the main one, whose password
+            // the message names, is the one selected.
+            registry ??= new WalletRegistry();
+            registry.ReloadFromDisk();
+            var added = await AddOtherWalletsAsync(registry, OtherWalletsFrom(bundle), ct);
+            if (registry.Wallets.FirstOrDefault(w => w.IsLegacy) is { } main) registry.SetActive(main.Id);
+
+            var done = "Backup restored · unlock with the password that made it";
+            if (added > 0) done += $". {added} more wallets were added to the list; each opens with its own password";
+            if (plainListLeftOut)
+                done += ". Its watched addresses come from an older version and were not restored: add them again.";
+            return (true, done);
         }
         catch (Exception ex)
         {
             return (false, $"Restore failed: {ex.Message}");
         }
+    }
+
+    private static async Task<int> AddOtherWalletsAsync(
+        WalletRegistry registry,
+        List<(byte[] Vault, byte[]? Spec, ulong? ScanFrom, List<(string Tag, byte[] File)> Watched)> others,
+        CancellationToken ct)
+    {
+        // A wallet already in the list, byte for byte, is not added a second time.
+        var here = new HashSet<string>();
+        foreach (var wallet in registry.Wallets)
+        {
+            var path = registry.VaultPathFor(wallet);
+            if (File.Exists(path)) here.Add(Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path, ct))));
+        }
+
+        var added = 0;
+        foreach (var (vault, spec, scanFrom, watched) in others)
+        {
+            if (!here.Add(Convert.ToHexString(SHA256.HashData(vault)))) continue;
+
+            var entry = registry.Add($"Wallet {registry.Wallets.Count + 1}");
+            var path = registry.VaultPathFor(entry);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await AtomicFile.WriteAllBytesAsync(path, vault, ct);
+            if (spec is not null) await AtomicFile.WriteAllBytesAsync(WatchWalletFile.PathFor(path), spec, ct);
+            if (scanFrom is not null) registry.SetMoneroScanFrom(entry.Id, scanFrom);
+            foreach (var (tag, file) in watched)
+            {
+                Directory.CreateDirectory(WatchAddressStore.WatchedFolder);
+                await AtomicFile.WriteAllBytesAsync(
+                    Path.Combine(WatchAddressStore.WatchedFolder, $"{WalletDataKey.SafeId(entry.Id)}-{tag}.bin"), file, ct);
+            }
+
+            added++;
+        }
+
+        return added;
     }
 
     /// <summary>True for either vault format: the deniable binary file, or the legacy JSON envelope.</summary>

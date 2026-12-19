@@ -46,11 +46,11 @@ public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, st
     public override string ToString() => IsPrerelease ? $"{Major}.{Minor}.{Patch}-{Pre}" : $"{Major}.{Minor}.{Patch}";
 
     /// <summary>
-    /// What the release's files are named with: "Beta" for every beta - the project's betas are not
-    /// numbered for people (PhobiaWallet-Setup-Beta.exe); the number lives on in the tag and the version,
-    /// where it orders the updates - and the plain version ("4.10.0") for a full release.
+    /// What the release's files are named with: the version, the same number as the tag and the About screen
+    /// ("PhobiaWallet-Setup-4.10.0-beta.9.exe"). Releases also carry copies named "Beta", which is what copies
+    /// up to Beta 8 look for.
     /// </summary>
-    public string FileLabel => IsBeta ? "Beta" : ToString();
+    public string FileLabel => ToString();
 
     /// <summary>A "-beta.N" pre-release.</summary>
     public bool IsBeta => Pre.StartsWith("beta", StringComparison.OrdinalIgnoreCase);

@@ -11,8 +11,8 @@ if [ -z "$VERSION" ]; then
   echo "::error::VERSION file is empty"; exit 1
 fi
 echo "Expected version: $VERSION"
-# A beta's files are named "Beta" (betas are not numbered for people); a full release's, the version.
-LABEL="$(echo "$VERSION" | sed -E 's/^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/Beta/')"
+# Every file carries the version (Strata 1.1: one version everywhere).
+LABEL="$VERSION"
 echo "File label:       $LABEL"
 
 fail=0
@@ -39,7 +39,7 @@ if grep -qE '^#define AppVersion "' desktop/installer/phobia.iss; then
 else
   echo "  ok  installer takes its version from the build (desktop/installer/phobia.iss)"
 fi
-# The badge shows the label ("Beta", or 4.10.0); shields.io escapes a hyphen as "--".
+# The badge shows the version; shields.io escapes a hyphen as "--".
 require "README version badge"      "README.md"                                                   "version-${LABEL//-/--}-"
 # The links carry the tag, so a README left pointing at the previous beta fails here.
 DL="releases/download/v${VERSION}"

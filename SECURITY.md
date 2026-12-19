@@ -146,7 +146,7 @@ CA-issued one replaces it, so Windows still shows an unknown publisher; the thum
 | Signed checksum list `SHA256SUMS-<label>.txt.sig` | 4.10.0-beta.7, 2026-12-10 |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-Beta.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.9.exe --repo Altumptic/Phobia-Wallet
 ```
 
 That checks, against a public transparency log rather than against anything we say, that those exact
@@ -159,12 +159,12 @@ otherwise would defeat the point.
 | | |
 |---|---|
 | Static analysis | **CodeQL** (C#, extended security queries, and the workflows themselves) and **Semgrep** (C#, secrets, GitHub Actions rules) on every push and pull request |
-| Secret scanning | enabled, with push protection; gitleaks over the whole history every week |
+| Secret scanning | GitHub secret scanning with push protection; gitleaks in CI and over the whole history every week |
 | Dependencies | Dependabot security updates; the build fails on a known-vulnerable package; dependency review fails on high severity; lock files |
 | Build supply chain | every GitHub Action pinned to a commit SHA; OpenSSF Scorecard weekly; the wallet's own assemblies rebuild byte for byte |
 | Bundled Tor and Monero | pinned versions, checked against the projects' signed hashes on every pull request |
-| Branch protection | `main` requires every check green; no force-push, no deletion |
-| Release tags | immutable: a ruleset forbids moving or deleting `v*` tags; a published release is never rebuilt |
+| Branch protection | `main` requires a pull request with every build, test and security check green; no force-push, no deletion |
+| Release tags | signed (SSH, [keys/allowed_signers](keys/allowed_signers)); the release workflow refuses an unsigned one; a ruleset forbids moving or deleting `v*` tags; a published release is never rebuilt |
 | Tests | about 2,210 offline tests plus rendered-screen tests, required before merge, including fail-closed and tampering cases; coverage published weekly ([docs/testing.md](docs/testing.md)) |
 | Self-review from an attacker's side | secrets in logs, memory, files at rest, local services: **[docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md)** |
 
