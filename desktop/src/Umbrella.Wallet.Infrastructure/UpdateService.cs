@@ -49,6 +49,10 @@ public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, st
     /// What the release's files are named with: the version, the same number as the tag and the About screen
     /// ("PhobiaWallet-Setup-4.10.0-beta.9.exe"). Releases also carry copies named "Beta", which is what copies
     /// up to Beta 8 look for.
+    ///
+    /// Security (PHB-2026-13): this is what ties a signed checksum list to its release. The version comes from
+    /// the tag, which is not signed; the file names inside the list are. A list from an older release, put
+    /// under a newer tag, does not name the newer file and is refused. Never drop the version from this.
     /// </summary>
     public string FileLabel => ToString();
 
@@ -431,8 +435,9 @@ public static class UpdateService
     /// </summary>
     public static async Task<(VerifiedUpdate? Update, string? Error)> DownloadAsync(
         ReleaseInfo release, InstallKind kind, string directory,
-        IProgress<double>? progress = null, CancellationToken ct = default)
+        IProgress<double>? progress = null, CancellationToken ct = default, HttpClient? client = null)
     {
+        var http = client ?? Http;   // a test stands in for the release page
         var fileName = AssetNameFor(kind, release.Version);
         var asset = release.Assets.FirstOrDefault(a => a.Name == fileName);
         if (asset is null && release.Assets.FirstOrDefault(a => a.Name == LegacyAssetNameFor(kind, release.Version)) is { } legacy)
@@ -451,14 +456,14 @@ public static class UpdateService
         try
         {
             var sumsName = SumsNameFor(release.Version);
-            using var res = await Http.GetAsync(DownloadUrl(release, sumsName), ct);
+            using var res = await http.GetAsync(DownloadUrl(release, sumsName), ct);
             if (!res.IsSuccessStatusCode || !IsTrustedDownload(res.RequestMessage?.RequestUri))
                 return (null, $"Could not read the release's checksum list ({(int)res.StatusCode}).");
             if (res.Content.Headers.ContentLength > MaxSumsBytes)
                 return (null, "The release's checksum list is far larger than any real one. Nothing was downloaded.");
             sumsBytes = await res.Content.ReadAsByteArrayAsync(ct);
 
-            using var sig = await Http.GetAsync(DownloadUrl(release, ReleaseSignature.NameFor(sumsName)), ct);
+            using var sig = await http.GetAsync(DownloadUrl(release, ReleaseSignature.NameFor(sumsName)), ct);
             sumsSignature = sig.IsSuccessStatusCode && IsTrustedDownload(sig.RequestMessage?.RequestUri) &&
                             sig.Content.Headers.ContentLength is null or <= ReleaseSignature.MaxSignatureBytes
                 ? await sig.Content.ReadAsByteArrayAsync(ct)
@@ -483,7 +488,7 @@ public static class UpdateService
 
         try
         {
-            using var res = await Http.GetAsync(DownloadUrl(release, fileName), HttpCompletionOption.ResponseHeadersRead, ct);
+            using var res = await http.GetAsync(DownloadUrl(release, fileName), HttpCompletionOption.ResponseHeadersRead, ct);
             if (!res.IsSuccessStatusCode) return (null, $"The download failed ({(int)res.StatusCode}).");
             if (!IsTrustedDownload(res.RequestMessage?.RequestUri))
                 return (null, "The download was redirected somewhere this project does not publish from. Nothing was saved.");
