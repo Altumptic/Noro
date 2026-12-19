@@ -125,6 +125,21 @@ The default look is **Paper**: a calm light page in the Altumptic style, one acc
 on its own card. There are **seven themes**, light and dark, and **five accent colours**; each combination is
 checked for WCAG AA contrast. On a computer the interface size goes from 90 to 125 percent.
 
+<table>
+<tr>
+<td align="center"><img src="assets/theme-ink-v410.png" alt="Ink"/><br/><sub>Ink · the dark one</sub></td>
+<td align="center"><img src="assets/theme-midnight-v410.png" alt="Midnight"/><br/><sub>Midnight · deep blue-violet</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/theme-sand-v410.png" alt="Sand"/><br/><sub>Sand · warm paper</sub></td>
+<td align="center"><img src="assets/theme-sage-v410.png" alt="Sage"/><br/><sub>Sage · soft green</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/theme-snow-v410.png" alt="Snow"/><br/><sub>Snow · clean white</sub></td>
+<td align="center"><img src="assets/theme-graphite-v410.png" alt="Graphite"/><br/><sub>Graphite · neutral grey</sub></td>
+</tr>
+</table>
+
 Six languages: English, Українська, Русский, 中文, Español, Deutsch — a test fails the build if one is
 missing a string. Adding a language: [localization.md](localization.md); a theme: [theming.md](theming.md).
 

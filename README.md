@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/readme-banner-v411.png" width="100%" alt="Phobia Wallet — crypto wallet"/>
+<img src="docs/assets/readme-banner-v412.png" width="100%" alt="Phobia Wallet — crypto wallet"/>
 
 # Phobia Wallet
 
