@@ -360,7 +360,7 @@ Each row says when it was measured. Re-run them yourself with the commands in
 | Linux desktop: the build reaches check.torproject.org through its own Tor (every pull request) | ✅ passed |
 | Windows signatures of the published Beta (29 Oct) | ✅ thumbprint `89C2…C553`, timestamped, and accepted by the wallet's own update check |
 | Decred send: a wrong-key payment from a real coin (9–14 Oct) | ✅ refused by mainnet **only** at the signature |
-| Dependabot · secret scanning alerts (29 Oct) | ✅ **0** open · ✅ **0** open |
+| Dependabot alerts (19 Dec) | ✅ **0** open |
 | OpenSSF Scorecard (26 Oct) | **7.2 / 10**. Its four open findings need a second reviewer, fuzzing, the OpenSSF best-practices badge and required approvals on `main`: things a one-maintainer project does not have yet ([live score](https://scorecard.dev/viewer/?uri=github.com/Altumptic/Phobia-Wallet)) |
 | External security audit | ❌ none yet — [AUDIT_STATUS.md](AUDIT_STATUS.md) |
 

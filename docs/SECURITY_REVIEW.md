@@ -99,7 +99,7 @@ themselves — [PRIVACY.md](../PRIVACY.md).
 
 CodeQL (C#, and the workflows) and Semgrep on every push and pull request; Dependabot alerts and security
 updates; dependency review on pull requests; the build fails on a known-vulnerable package; secret scanning
-with push protection plus gitleaks over the whole history; every GitHub Action pinned to a commit; OpenSSF
+by gitleaks over the whole history (GitHub's own scanning was off on 2026-12-19); every GitHub Action pinned to a commit; OpenSSF
 Scorecard. Tor and Monero are fetched at pinned versions and checked against the projects' signed hash
 lists. Releases are signed, attested (keyless, Sigstore) and carry an SBOM; tags cannot be moved —
 [BUILD_VERIFY.md](BUILD_VERIFY.md).

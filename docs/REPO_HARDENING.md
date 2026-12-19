@@ -16,7 +16,7 @@ are **present**. Code licence is **MIT**; brand protection is [TRADEMARK_POLICY.
 - [x] `.github/CODEOWNERS`
 - [x] `.github/dependabot.yml` (NuGet `/desktop` + GitHub Actions; no Docker — none in repo)
 - [x] Dependabot security updates enabled
-- [x] Secret scanning + push protection enabled
+- [ ] Secret scanning + push protection enabled (found switched off on 2026-12-19)
 - [x] CodeQL workflow active
 - [x] Private vulnerability reporting enabled
 
@@ -89,7 +89,7 @@ are **present**. Code licence is **MIT**; brand protection is [TRADEMARK_POLICY.
 | Required checks | ✅ | `desktop`, `gitleaks`, `dotnet-vulnerable`, `dependency-review`, `analyze (csharp)` |
 | Approvals required | ⚠️ Solo | Count = **0** (PR still required; self-approve blocked if count≥1) |
 | Signed commits required | ⚠️ Off | Enable when signing is routine |
-| Dependabot / secret scanning / push protection | ✅ | Enabled |
+| Dependabot / secret scanning / push protection | 🟡 | Dependabot enabled; GitHub secret scanning and push protection off on 2026-12-19, gitleaks covers CI |
 | CodeQL + Security workflows | ✅ | Active |
 
 ### Deliberate non-goals

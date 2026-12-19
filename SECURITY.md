@@ -159,11 +159,11 @@ otherwise would defeat the point.
 | | |
 |---|---|
 | Static analysis | **CodeQL** (C#, extended security queries, and the workflows themselves) and **Semgrep** (C#, secrets, GitHub Actions rules) on every push and pull request |
-| Secret scanning | enabled, with push protection; gitleaks over the whole history every week |
+| Secret scanning | gitleaks in CI and over the whole history every week. GitHub's own secret scanning is not switched on |
 | Dependencies | Dependabot security updates; the build fails on a known-vulnerable package; dependency review fails on high severity; lock files |
 | Build supply chain | every GitHub Action pinned to a commit SHA; OpenSSF Scorecard weekly; the wallet's own assemblies rebuild byte for byte |
 | Bundled Tor and Monero | pinned versions, checked against the projects' signed hashes on every pull request |
-| Branch protection | `main` requires every check green; no force-push, no deletion |
+| Branch protection | `main` requires a pull request and the build-and-test, gitleaks, vulnerable-package, dependency-review and CodeQL checks; no force-push, no deletion |
 | Release tags | immutable: a ruleset forbids moving or deleting `v*` tags; a published release is never rebuilt |
 | Tests | about 2,210 offline tests plus rendered-screen tests, required before merge, including fail-closed and tampering cases; coverage published weekly ([docs/testing.md](docs/testing.md)) |
 | Self-review from an attacker's side | secrets in logs, memory, files at rest, local services: **[docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md)** |
