@@ -5472,6 +5472,7 @@ public partial class MainViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var result = await VaultBackup.VerifyAsync(path, pw);
+        PlatformFiles.DiscardCopy(path);   // a phone hands over a copy; it is not kept
         BackupVerifyPassword = string.Empty; // don't keep the password around after the check
 
         if (!result.Ok) { BackupError = BackupMessage(result); return; }
@@ -5531,6 +5532,7 @@ public partial class MainViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(path)) return;
 
         var (ok, message) = await VaultBackup.RestoreAsync(path, registry: _registry);
+        PlatformFiles.DiscardCopy(path);
         if (!ok) { BackupError = message; return; }
 
         // The vault on disk changed underneath us, so drop the unlocked session rather than
