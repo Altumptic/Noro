@@ -74,13 +74,17 @@ public static class VaultBackup
     /// </summary>
     private const string OtherWalletsKey = "otherWallets";
 
-    private sealed record OtherWallet(string Vault, string? WatchSpec = null, ulong? MoneroScanFrom = null);
+    /// <summary><paramref name="Watched"/> is the wallet's sealed watched-address files, by the tag in their
+    /// name: the wallet gets a new id where it is restored, and the list opens with its secret, not its id.</summary>
+    private sealed record OtherWallet(
+        string Vault, string? WatchSpec = null, ulong? MoneroScanFrom = null,
+        Dictionary<string, string>? Watched = null);
 
     /// <summary>The other wallets a bundle carries. An entry that is not a vault is left out.</summary>
-    private static List<(byte[] Vault, byte[]? Spec, ulong? ScanFrom)> OtherWalletsFrom(
+    private static List<(byte[] Vault, byte[]? Spec, ulong? ScanFrom, List<(string Tag, byte[] File)> Watched)> OtherWalletsFrom(
         IReadOnlyDictionary<string, string?> bundle)
     {
-        var found = new List<(byte[], byte[]?, ulong?)>();
+        var found = new List<(byte[], byte[]?, ulong?, List<(string, byte[])>)>();
         if (!bundle.TryGetValue(OtherWalletsKey, out var json) || string.IsNullOrWhiteSpace(json)) return found;
 
         try
@@ -91,7 +95,12 @@ public static class VaultBackup
                 var vault = Convert.FromBase64String(row.Vault);
                 if (!LooksLikeAVault(vault)) continue;
                 var spec = string.IsNullOrWhiteSpace(row.WatchSpec) ? null : Convert.FromBase64String(row.WatchSpec);
-                found.Add((vault, spec, row.MoneroScanFrom));
+                // A tag is 16 hex characters and nothing else: a name from a file never becomes a path.
+                var watched = (row.Watched ?? [])
+                    .Where(p => Regex.IsMatch(p.Key, "^[0-9a-f]{16}\\z"))
+                    .Select(p => (p.Key, Convert.FromBase64String(p.Value)))
+                    .ToList();
+                found.Add((vault, spec, row.MoneroScanFrom, watched));
             }
         }
         catch (Exception ex) when (ex is JsonException or FormatException)
@@ -136,10 +145,15 @@ public static class VaultBackup
             {
                 var path = registry.VaultPathFor(wallet);
                 if (!File.Exists(path)) continue;
+                var watched = new Dictionary<string, string>();
+                foreach (var file in WalletDataKey.FilesOf(WatchAddressStore.WatchedFolder, wallet.Id))
+                    watched[Path.GetFileNameWithoutExtension(file)[^16..]] =
+                        Convert.ToBase64String(await File.ReadAllBytesAsync(file, ct));
                 others.Add(new OtherWallet(
                     Convert.ToBase64String(await File.ReadAllBytesAsync(path, ct)),
                     await ReadBytesAsBase64Async(WatchWalletFile.PathFor(path), ct),
-                    wallet.MoneroScanFrom));
+                    wallet.MoneroScanFrom,
+                    watched.Count > 0 ? watched : null));
             }
 
             var bundle = new Dictionary<string, string?>
@@ -395,7 +409,9 @@ public static class VaultBackup
     }
 
     private static async Task<int> AddOtherWalletsAsync(
-        WalletRegistry registry, List<(byte[] Vault, byte[]? Spec, ulong? ScanFrom)> others, CancellationToken ct)
+        WalletRegistry registry,
+        List<(byte[] Vault, byte[]? Spec, ulong? ScanFrom, List<(string Tag, byte[] File)> Watched)> others,
+        CancellationToken ct)
     {
         // A wallet already in the list, byte for byte, is not added a second time.
         var here = new HashSet<string>();
@@ -406,7 +422,7 @@ public static class VaultBackup
         }
 
         var added = 0;
-        foreach (var (vault, spec, scanFrom) in others)
+        foreach (var (vault, spec, scanFrom, watched) in others)
         {
             if (!here.Add(Convert.ToHexString(SHA256.HashData(vault)))) continue;
 
@@ -416,6 +432,13 @@ public static class VaultBackup
             await AtomicFile.WriteAllBytesAsync(path, vault, ct);
             if (spec is not null) await AtomicFile.WriteAllBytesAsync(WatchWalletFile.PathFor(path), spec, ct);
             if (scanFrom is not null) registry.SetMoneroScanFrom(entry.Id, scanFrom);
+            foreach (var (tag, file) in watched)
+            {
+                Directory.CreateDirectory(WatchAddressStore.WatchedFolder);
+                await AtomicFile.WriteAllBytesAsync(
+                    Path.Combine(WatchAddressStore.WatchedFolder, $"{WalletDataKey.SafeId(entry.Id)}-{tag}.bin"), file, ct);
+            }
+
             added++;
         }
 

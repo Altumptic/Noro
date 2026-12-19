@@ -1,4 +1,5 @@
 using Umbrella.Wallet.Infrastructure;
+using Umbrella.Wallet.Infrastructure.Network;
 using Xunit;
 
 namespace Umbrella.Wallet.Core.Tests;
@@ -28,6 +29,25 @@ public sealed class BackupAllWalletsTests : IDisposable
         try { File.Delete(AppPaths.VaultFile); } catch { /* not there */ }
         try { File.Delete(AppPaths.WalletsIndexFile); } catch { /* not there */ }
         try { Directory.Delete(AppPaths.WalletsDir, recursive: true); } catch { /* not there */ }
+        try { Directory.Delete(WatchAddressStore.WatchedFolder, recursive: true); } catch { /* not there */ }
+    }
+
+    [Fact]
+    public async Task Another_wallets_watched_addresses_come_back_under_its_new_id()
+    {
+        var registry = await TwoWalletsAsync();
+        var other = registry.Wallets.Single(w => !w.IsLegacy);
+        var store = new WatchAddressStore();
+        await store.SaveAsync(WalletDataKey.For(other.Id, Second), [new WatchAddress("BTC", "bc1qwatched", "Cold")]);
+        Assert.True((await VaultBackup.ExportAsync(_backup, registry: registry)).Ok);
+
+        Reset();
+        var fresh = new WalletRegistry();
+        Assert.True((await VaultBackup.RestoreAsync(_backup, registry: fresh)).Ok);
+
+        var restored = fresh.Wallets.Single(w => !w.IsLegacy);
+        var rows = await store.LoadAsync(WalletDataKey.For(restored.Id, Second));
+        Assert.Equal("bc1qwatched", Assert.Single(rows).Address);
     }
 
     private static async Task<WalletRegistry> TwoWalletsAsync()
