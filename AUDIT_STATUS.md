@@ -39,7 +39,7 @@ A report from a researcher is not an audit: it covers what the researcher looked
 
 | Date | From | Scope | Result |
 |---|---|---|---|
-| 2026-12-20 | Mohamad pahrulroji | The beta update path, on 4.10.0-beta.8 | One Medium, confirmed (PHB-2026-13): an older signed beta could be offered as a newer one. Already closed in 4.10.0-beta.9; regression test added — [SECURITY/VULNERABILITY_HISTORY.md](SECURITY/VULNERABILITY_HISTORY.md) |
+| 2026-12-20 | Mohamad Pahrulroji | The beta update path, on 4.10.0-beta.8 | One Medium, confirmed (PHB-2026-13): an older signed beta could be offered as a newer one. Already closed in 4.10.0-beta.9; regression test added — [SECURITY/VULNERABILITY_HISTORY.md](SECURITY/VULNERABILITY_HISTORY.md) |
 
 ## Internal reviews
 
