@@ -1,6 +1,6 @@
 # Audit status
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-20
 
 ## External security audit
 
@@ -32,6 +32,14 @@ Until then, do **not** describe Phobia as “audited” in README, store listing
 | Public threat model & privacy docs | [THREAT_MODEL.md](THREAT_MODEL.md), [PRIVACY.md](PRIVACY.md) |
 | Self-assessment against the Altumptic Product Security Baseline | [docs/PSB.md](docs/PSB.md) |
 | Coordinated vulnerability disclosure | [SECURITY.md](SECURITY.md) |
+
+## Reports from outside
+
+A report from a researcher is not an audit: it covers what the researcher looked at, and nothing else.
+
+| Date | From | Scope | Result |
+|---|---|---|---|
+| 2026-12-20 | Mohamad pahrulroji | The beta update path, on 4.10.0-beta.8 | One Medium, confirmed (PHB-2026-13): an older signed beta could be offered as a newer one. Already closed in 4.10.0-beta.9; regression test added — [SECURITY/VULNERABILITY_HISTORY.md](SECURITY/VULNERABILITY_HISTORY.md) |
 
 ## Internal reviews
 
