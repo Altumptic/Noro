@@ -27,7 +27,7 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $env:WINDOWS_CERT_PFX_B64) {
     # An official release is never unsigned; a fork's or a local build may be.
-    if ($env:GITHUB_REPOSITORY -eq 'Altumptic/Phobia-Wallet') {
+    if ($env:GITHUB_REPOSITORY -eq 'Altumptic/Noro') {
         throw "WINDOWS_CERT_PFX_B64 is not set - an official release must be signed."
     }
     Write-Host "::warning::WINDOWS_CERT_PFX_B64 is not set - these executables are left unsigned."

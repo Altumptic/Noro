@@ -9,7 +9,9 @@ namespace Umbrella.Wallet.Core.Tests;
 /// </summary>
 public sealed class RepositoryHomeTests
 {
-    private const string Home = "Altumptic/Phobia-Wallet";
+    // The repository is Altumptic/Noro now; the old name redirects, which is why the updater keeps reading it.
+    private const string Home = "Altumptic/Noro";
+    private const string UpdaterHome = "Altumptic/Phobia-Wallet";
 
     private static string Read(string relative)
     {
@@ -22,7 +24,7 @@ public sealed class RepositoryHomeTests
     [Fact]
     public void The_release_pipelines_official_build_checks_name_the_repository_the_updater_reads()
     {
-        Assert.Equal($"https://github.com/{Home}/releases", UpdateService.ReleasesUrl);
+        Assert.Equal($"https://github.com/{UpdaterHome}/releases", UpdateService.ReleasesUrl);
 
         var workflow = Read(".github/workflows/release.yml");
         var compared = System.Text.RegularExpressions.Regex.Matches(workflow, "\"\\$GITHUB_REPOSITORY\" = \"([^\"]+)\"")

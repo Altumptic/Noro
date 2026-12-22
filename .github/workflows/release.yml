@@ -216,7 +216,7 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$KS"
             PASS="$KEYSTORE_PASSWORD"
             ALIAS="${KEY_ALIAS:-phobia}"
-          elif [ "$GITHUB_REPOSITORY" = "Altumptic/Phobia-Wallet" ]; then
+          elif [ "$GITHUB_REPOSITORY" = "Altumptic/Noro" ]; then
             echo "::error::ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD are not set - an official APK must carry the project's key."
             exit 1
           else
@@ -254,7 +254,7 @@ jobs:
           APKSIGNER="$(ls -d "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose --print-certs "PhobiaWallet-${{ steps.v.outputs.label }}-android.apk" | tee apksigner.txt
           if grep -q "CN=Android Debug" apksigner.txt; then echo "::error::APK is signed with the debug key"; exit 1; fi
-          if [ "$GITHUB_REPOSITORY" = "Altumptic/Phobia-Wallet" ]; then
+          if [ "$GITHUB_REPOSITORY" = "Altumptic/Noro" ]; then
             # "Signer #1 certificate SHA-256 digest:" from older apksigner, "V3.0 Signer: certificate SHA-256
             # digest:" from newer - the first signer's certificate either way.
             got="$(grep -m1 -E 'certificate SHA-256 digest:' apksigner.txt | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')"
