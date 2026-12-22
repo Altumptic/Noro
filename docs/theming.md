@@ -69,3 +69,9 @@ A theme is one entry in `Theming.Themes` and one palette of 22 colours in the or
 ---
 
 📖 Back to [Documentation Index](INDEX.md)
+
+## Noro (the default theme)
+
+`noro` is the first theme and the default of a fresh install. Its tokens, type and rules are in
+[NORO-DESIGN.md](NORO-DESIGN.md). It is a dark theme with one blue; the other themes stay available and share the
+same layout. `Theming.cs` holds the palette, and `ThemingTests` checks that every text colour reads at 4.5:1.

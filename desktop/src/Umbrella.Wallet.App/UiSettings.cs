@@ -59,10 +59,10 @@ public sealed class UiSettings
     public bool FloatingCrystals { get; set; } = false;
 
     /// <summary>Tiny facets of light that twinkle across the page. On by default; gated by AnimationsEnabled.</summary>
-    public bool CrystalGlints { get; set; } = true;
+    public bool CrystalGlints { get; set; } = false;
 
     /// <summary>A sweep of light across the balance card now and then. On by default; gated by AnimationsEnabled.</summary>
-    public bool CardShine { get; set; } = true;
+    public bool CardShine { get; set; } = false;
 
     /// <summary>Soft drifting "aurora" glow behind the content. Opt-in (off by default) so the default
     /// look stays clean.</summary>
@@ -312,13 +312,22 @@ public sealed class UiSettings
         // Version 4: the older colour themes were retired for the Altumptic set. A saved theme that no
         // longer exists falls back to the default when the settings are read.
         if (!Theming.IsKnown(settings.Theme)) settings.Theme = Theming.DefaultTheme;
+        // Version 5: the Noro redesign. Quiet by default (no glints, no sweep of light). Whoever was still on
+        // the old default paper gets the new look once; a theme somebody chose themselves is kept.
+        if (settings.BrandVersion < 5)
+        {
+            settings.CrystalGlints = false;
+            settings.CardShine = false;
+            if (settings.Theme == "altumptic") settings.Theme = Theming.DefaultTheme;
+        }
+
         settings.BrandVersion = CurrentBrandVersion;
         return true;
     }
 
     /// <summary>1 = the first Phobia build; 2 = its clean look; 3 = floating crystals off; 4 = the
-    /// Altumptic themes.</summary>
-    public const int CurrentBrandVersion = 4;
+    /// Altumptic themes; 5 = Noro.</summary>
+    public const int CurrentBrandVersion = 5;
 
     /// <summary>The OS UI language if Phobia ships a translation for it, otherwise English.</summary>
     // A fresh install always starts in English; the user can switch language in Settings, and that

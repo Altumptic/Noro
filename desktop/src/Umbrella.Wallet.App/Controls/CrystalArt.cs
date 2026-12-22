@@ -158,36 +158,40 @@ public sealed class CrystalLogo : Control
         new([K2, R2, B2], CrystalPalette.Side, CrystalPalette.Shade, P(84, 40), P(74, 58)),
     ];
 
+    // The Noro logo, on the artwork's own 512 grid (noro.svg): a blue tile, two leaves and a crystal.
+    private static readonly Geometry LeftLeaf = Geometry.Parse("M196 104 L232 104 L164 256 L232 408 L196 408 L112 256 Z");
+    private static readonly Geometry RightLeaf = Geometry.Parse("M316 104 L280 104 L348 256 L280 408 L316 408 L400 256 Z");
+    private static readonly Geometry Crystal = Geometry.Parse("M256 200 L290 256 L256 312 L222 256 Z");
+    private static readonly Geometry CrystalFacet = Geometry.Parse("M256 200 L290 256 L256 312 Z");
+
     public override void Render(DrawingContext context)
     {
         var size = Math.Min(Bounds.Width, Bounds.Height);
         if (size <= 0) return;
 
-        var scale = size / 96.0;
+        var scale = size / 512.0;
         var offset = new Point((Bounds.Width - size) / 2, (Bounds.Height - size) / 2);
         using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(offset.X, offset.Y));
 
-        // The silhouette underneath in the middle blue, so no background shows through the seams where
-        // two facets meet; its tips softly rounded, like the artwork's, and the facets cut to it.
-        var under = new SolidColorBrush(CrystalPalette.Tinted(CrystalPalette.Shade, Tint));
-        var outline = new GeometryGroup
+        var tile = new LinearGradientBrush
         {
-            Children = { Rounded(LeftOutline, 1.8), Rounded(RightOutline, 1.6) },
-        };
-        context.DrawGeometry(under, null, outline);
-        using var clip = context.PushGeometryClip(outline);
-
-        foreach (var facet in Facets)
-        {
-            var brush = new LinearGradientBrush
+            StartPoint = new RelativePoint(0.15, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.85, 1, RelativeUnit.Relative),
+            GradientStops =
             {
-                StartPoint = new RelativePoint(facet.Start, RelativeUnit.Absolute),
-                EndPoint = new RelativePoint(facet.End, RelativeUnit.Absolute),
-            };
-            brush.GradientStops.Add(new GradientStop(CrystalPalette.Tinted(facet.From, Tint), 0));
-            brush.GradientStops.Add(new GradientStop(CrystalPalette.Tinted(facet.To, Tint), 1));
-            context.DrawGeometry(brush, null, Polygon(facet.Points));
-        }
+                new GradientStop(Color.Parse("#2563FF"), 0),
+                new GradientStop(Color.Parse("#3B7BFF"), 0.6),
+                new GradientStop(Color.Parse("#7FB0FF"), 1),
+            },
+        };
+        context.DrawRectangle(tile, null, new RoundedRect(new Rect(0, 0, 512, 512), 116));
+        // Round-joined 20-unit edges, as the artwork draws them.
+        var white = new Pen(Brushes.White, 20, lineJoin: PenLineJoin.Round);
+        context.DrawGeometry(Brushes.White, white, LeftLeaf);
+        context.DrawGeometry(Brushes.White, white, RightLeaf);
+        context.DrawGeometry(Brushes.White, white, Crystal);
+        var facet = new SolidColorBrush(Color.Parse("#D6E4FF"));
+        context.DrawGeometry(facet, new Pen(facet, 20, lineJoin: PenLineJoin.Round), CrystalFacet);
     }
 
     /// <summary>A polygon whose corners are rounded by <paramref name="radius"/> (quadratic joins).</summary>

@@ -9,9 +9,9 @@
   <PropertyGroup>
     <Company>Altumptic</Company>
     <Authors>the fear (thefear078)</Authors>
-    <Copyright>Copyright © 2026 the fear (thefear078). All rights reserved.</Copyright>
-    <Product>Phobia Wallet</Product>
-    <Description>Phobia Wallet — non-custodial desktop crypto wallet by Altumptic. Open source under the MIT licence.</Description>
+    <Copyright>Copyright © 2026 Altumptic. All rights reserved.</Copyright>
+    <Product>Noro</Product>
+    <Description>Noro (formerly Phobia Wallet) — non-custodial desktop crypto wallet by Altumptic. Open source under the MIT licence.</Description>
   </PropertyGroup>
 
   <!--

@@ -1,6 +1,6 @@
 # Development workflow
 
-How to change Phobia Wallet without losing the roadmap, the limits or the security baseline.
+How to change Noro without losing the roadmap, the limits or the security baseline.
 
 Hub: [INDEX.md](INDEX.md) · Backlog: [ROADMAP.md](ROADMAP.md) · Writing rules: [STANDARDS.md](STANDARDS.md) ·
 Release: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) · Public-beta gate: [PRE_BETA_CHECKLIST.md](PRE_BETA_CHECKLIST.md)

@@ -61,7 +61,7 @@ user switches it on, so not `TOR-DEFAULT`), `FAIL-CLOSED`, `LOCAL-FIRST`, `AUDIT
   a user reads.
 - Version numbers in the same release match everywhere: `VERSION`, the tag, the installer, the README and the
   CHANGELOG heading. [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) checks them.
-- The product is **Phobia Wallet**. “Umbrella” appears only in the history and in legacy file names that old
+- The product is **Noro**. “Umbrella” appears only in the history and in legacy file names that old
   updaters look for.
 
 ## 6. Status rows

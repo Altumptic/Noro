@@ -92,7 +92,7 @@
              rather than replacing the identity. -->
         <!-- The lockup: the main logo, the name large, and one spaced line in the accent. -->
         <controls:BrandMark Kind="Mark" Width="104" Height="104" HorizontalAlignment="Center" Margin="0,8,0,0"/>
-        <TextBlock Text="Phobia" FontSize="52" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0"
+        <TextBlock Text="Noro" FontSize="52" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0"
                    FontFamily="{StaticResource UmSerif}"/>
         <TextBlock Text="{Binding [brand.line], Source={x:Static app:Loc.Instance}}" FontSize="14" FontWeight="SemiBold" LetterSpacing="6"
                    Foreground="{DynamicResource UmAccentHover}" HorizontalAlignment="Center" Margin="0,2,0,0"/>

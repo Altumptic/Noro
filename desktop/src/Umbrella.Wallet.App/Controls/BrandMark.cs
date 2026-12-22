@@ -12,7 +12,7 @@ public enum BrandKind
     /// <summary>The two crystals — the app icon's own artwork.</summary>
     Mark,
 
-    /// <summary>The crystals with the PHOBIA name under them.</summary>
+    /// <summary>The logo with the Noro name under it.</summary>
     Wordmark,
 
     /// <summary>The crystals on their own (kept for layouts that asked for the old umbrella glyph).</summary>
@@ -75,10 +75,11 @@ public sealed class BrandMark : Panel
         // The name set under the crystals, scaled with them as one piece.
         var name = new TextBlock
         {
-            Text = "PHOBIA",
-            FontSize = 17,
+            Text = "Noro",
+            FontSize = 22,
             FontWeight = FontWeight.SemiBold,
-            LetterSpacing = 5,
+            FontFamily = new FontFamily("avares://Umbrella.Wallet.App/Assets/fonts#Source Serif 4, Georgia"),
+            LetterSpacing = 0,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(5, 8, 0, 0),
         };

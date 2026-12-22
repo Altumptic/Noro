@@ -9,21 +9,28 @@
              x:CompileBindings="True"
              IsVisible="{Binding IsSendSheetOpen}">
   <UserControl.Styles>
-    <!-- Confirm and Cancel side by side, unless the card is a phone's width: there the confirm button
-         was left too little room and read "Підтвердити й надіс.". -->
-    <Style Selector="Button.reviewCancel">
-      <Setter Property="Grid.Column" Value="1"/>
-      <Setter Property="Margin" Value="10,0,0,0"/>
+    <!-- The check card: green when clean, amber when something needs a look. -->
+    <Style Selector="Border.checkcard">
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="Background" Value="{DynamicResource UmOkBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource UmOkEdge}"/>
+      <Setter Property="BorderThickness" Value="1"/>
     </Style>
-    <ContainerQuery Name="reviewFace" Query="max-width:380">
-      <Style Selector="Button.reviewCancel">
-        <Setter Property="Grid.Column" Value="0"/>
-        <Setter Property="Grid.Row" Value="1"/>
-        <Setter Property="Margin" Value="0,8,0,0"/>
-        <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-      </Style>
-    </ContainerQuery>
+    <Style Selector="Border.checkcard.warn">
+      <Setter Property="Background" Value="{DynamicResource UmWarnBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource UmWarnEdge}"/>
+    </Style>
+    <Style Selector="Border.checkcard Path.checkicon"><Setter Property="Stroke" Value="{DynamicResource UmOk}"/></Style>
+    <Style Selector="Border.checkcard.warn Path.checkicon"><Setter Property="Stroke" Value="{DynamicResource UmWarn}"/></Style>
+    <Style Selector="Border.checkcard TextBlock.checktitle"><Setter Property="Foreground" Value="{DynamicResource UmOk}"/></Style>
+    <Style Selector="Border.checkcard.warn TextBlock.checktitle"><Setter Property="Foreground" Value="{DynamicResource UmWarn}"/></Style>
+    <Style Selector="TextBlock.checkmark"><Setter Property="Foreground" Value="{DynamicResource UmOk}"/></Style>
+    <Style Selector="TextBlock.checkmark.bad"><Setter Property="Foreground" Value="{DynamicResource UmWarn}"/></Style>
+    <Style Selector="TextBlock.out"><Setter Property="Foreground" Value="{DynamicResource UmDanger}"/></Style>
+    <Style Selector="Button.pill">
+      <Setter Property="CornerRadius" Value="27"/>
+      <Setter Property="MinHeight" Value="54"/>
+    </Style>
   </UserControl.Styles>
   <!-- The send sheet: over the whole window from the moment there is something to confirm until the
        receipt is closed. One card, three faces - review, in flight, receipt - so a send is read in one
@@ -32,84 +39,97 @@
   <Grid>
     <Border Background="#D907060D"/>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <Border Classes="card" MaxWidth="460" Margin="16,28" Padding="0" CornerRadius="22" ClipToBounds="True"
+      <Border Classes="card" MaxWidth="460" Margin="16,28" Padding="0" CornerRadius="24" ClipToBounds="True"
               HorizontalAlignment="Center" VerticalAlignment="Center"
-              BorderBrush="{DynamicResource UmAccent}" BoxShadow="0 24 64 -18 #B3000000">
+              BorderBrush="{DynamicResource UmBorder}" BoxShadow="0 24 64 -18 #B3000000">
         <Panel>
 
           <!-- ============================== REVIEW ============================== -->
-          <StackPanel IsVisible="{Binding IsSendReviewShown}" Spacing="14" Margin="22,20,22,20"
-                      Container.Name="reviewFace" Container.Sizing="Width">
+          <!-- Noro's review: what leaves, what changes in the balance, what Noro checked, then Cancel and
+               Confirm side by side. No money moves without this screen. -->
+          <StackPanel IsVisible="{Binding IsSendReviewShown}" Spacing="14" Margin="20,18,20,20">
             <StackPanel.KeyBindings>
               <KeyBinding Gesture="Escape" Command="{Binding CancelSendQuoteCommand}"/>
             </StackPanel.KeyBindings>
-            <TextBlock Classes="serif" FontSize="21" HorizontalAlignment="Center"
-                       Text="{Binding [review.title], Source={x:Static app:Loc.Instance}}"/>
+            <TextBlock FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"
+                       Text="{Binding [noro.check], Source={x:Static app:Loc.Instance}}"/>
 
-            <!-- What leaves, large: the one number nobody should have to look for. -->
-            <StackPanel Spacing="2" HorizontalAlignment="Center">
-              <TextBlock Classes="eyebrow" HorizontalAlignment="Center" Foreground="{DynamicResource UmTextMuted}"
-                         Text="{Binding [review.youSend], Source={x:Static app:Loc.Instance}}"/>
-              <SelectableTextBlock FontSize="27" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center"
-                                   TextWrapping="Wrap" Text="{Binding SendReviewAmount}"/>
-              <TextBlock FontSize="13" HorizontalAlignment="Center" Foreground="{DynamicResource UmTextDim}"
+            <!-- What leaves, large, on the token's own mark. -->
+            <StackPanel Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,4">
+              <Border Width="48" Height="48" CornerRadius="24" HorizontalAlignment="Center"
+                      Background="{Binding SendReviewSymbol, Converter={x:Static app:TokenMonogram.Background}}">
+                <TextBlock Text="{Binding SendReviewSymbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="12" FontWeight="Bold"
+                           Foreground="{Binding SendReviewSymbol, Converter={x:Static app:TokenMonogram.Foreground}}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <SelectableTextBlock Classes="serif" FontSize="34" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="{Binding SendReviewAmount, StringFormat='−{0}'}"/>
+              <TextBlock FontSize="13.5" HorizontalAlignment="Center" Foreground="{DynamicResource UmTextDim}"
                          IsVisible="{Binding SendReviewFiat, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                          Text="{Binding SendReviewFiat}"/>
             </StackPanel>
 
-            <!-- Anything worth stopping for comes BEFORE the button, in amber - not under ten other lines. -->
-            <Border IsVisible="{Binding HasSendReviewWarnings}" Background="{DynamicResource UmWarnBg}" BorderBrush="{DynamicResource UmWarnEdge}"
-                    BorderThickness="1" CornerRadius="10" Padding="12,9">
-              <ItemsControl ItemsSource="{Binding SendSimulationWarnings}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <Grid ColumnDefinitions="Auto,*" Margin="0,2">
-                      <TextBlock Text="⚠" Foreground="{DynamicResource UmWarn}" VerticalAlignment="Top" Margin="0,0,8,0"/>
-                      <TextBlock Grid.Column="1" Text="{Binding}" Foreground="{DynamicResource UmWarn}" FontSize="12" TextWrapping="Wrap"/>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </Border>
-
-            <!-- The whole destination, never shortened: every character is the recipient. -->
-            <StackPanel Spacing="4">
-              <TextBlock Classes="eyebrow" Foreground="{DynamicResource UmTextMuted}"
-                         Text="{Binding [review.to], Source={x:Static app:Loc.Instance}}"/>
-              <Border Background="{DynamicResource UmCardAlt}" BorderBrush="{DynamicResource UmBorder2}" BorderThickness="1"
-                      CornerRadius="10" Padding="12,9">
-                <SelectableTextBlock Classes="mono" FontSize="12.5" TextWrapping="Wrap"
-                                     Foreground="{DynamicResource UmText}" Text="{Binding SendReviewTo}"/>
-              </Border>
-              <StackPanel Spacing="2" IsVisible="{Binding HasSendReviewMemo}" Margin="0,4,0,0">
-                <TextBlock Classes="eyebrow" Foreground="{DynamicResource UmTextMuted}" Text="{Binding SendReviewMemoCaption}"/>
-                <SelectableTextBlock Classes="mono" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource UmWarn}" Text="{Binding SendReviewMemo}"/>
+            <!-- What changes in the balance. Outflows in red; the whole destination below, never shortened:
+                 every character of it is the recipient. -->
+            <Border Classes="mcard2" Padding="16,14">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding [noro.changes], Source={x:Static app:Loc.Instance}}" FontSize="13" Foreground="{DynamicResource UmTextDim}"/>
+                <ItemsControl ItemsSource="{Binding SendSimulationRows}" IsVisible="{Binding HasSendSimulation}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SendSimulationRow">
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,4" ColumnSpacing="12">
+                        <StackPanel Spacing="1" VerticalAlignment="Center">
+                          <TextBlock FontSize="14" Text="{Binding Label}"/>
+                          <TextBlock FontSize="11.5" IsVisible="{Binding HasHint}" Text="{Binding Hint}"
+                                     Foreground="{DynamicResource UmTextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Classes="serif" FontSize="15" VerticalAlignment="Center" Text="{Binding Amount}"
+                                   Classes.out="{Binding Outflow}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <!-- Chains with no itemised simulation still say what the fee is. -->
+                <TextBlock IsVisible="{Binding !HasSendSimulation}" Classes="mono" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource UmTextDim}" Text="{Binding SendQuoteFee}"/>
+                <Border Height="1" Background="{DynamicResource UmBorder}" Margin="0,2"/>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                  <TextBlock Text="{Binding [review.to], Source={x:Static app:Loc.Instance}}" FontSize="13" Foreground="{DynamicResource UmTextDim}" VerticalAlignment="Top"/>
+                  <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12.5" TextWrapping="Wrap" TextAlignment="Right"
+                                       Text="{Binding SendReviewTo}"/>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" IsVisible="{Binding SendReviewNetwork, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding [noro.network], Source={x:Static app:Loc.Instance}}" FontSize="13" Foreground="{DynamicResource UmTextDim}"/>
+                  <TextBlock Grid.Column="1" FontSize="13.5" TextAlignment="Right" TextWrapping="Wrap" Text="{Binding SendReviewNetwork}"/>
+                </Grid>
+                <StackPanel Spacing="2" IsVisible="{Binding HasSendReviewMemo}">
+                  <TextBlock FontSize="13" Foreground="{DynamicResource UmTextDim}" Text="{Binding SendReviewMemoCaption}"/>
+                  <SelectableTextBlock Classes="mono" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource UmWarn}" Text="{Binding SendReviewMemo}"/>
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-
-            <!-- The arithmetic: recipient, fee, total, what is left. -->
-            <Border IsVisible="{Binding HasSendSimulation}" Background="{DynamicResource UmCardAlt}"
-                    BorderBrush="{DynamicResource UmBorder2}" BorderThickness="1" CornerRadius="10" Padding="12,8">
-              <ItemsControl ItemsSource="{Binding SendSimulationRows}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:SendSimulationRow">
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,3">
-                      <StackPanel Spacing="1" VerticalAlignment="Center">
-                        <TextBlock FontSize="12" Text="{Binding Label}" Foreground="{DynamicResource UmTextDim}"/>
-                        <TextBlock FontSize="10.5" IsVisible="{Binding HasHint}" Text="{Binding Hint}"
-                                   Foreground="{DynamicResource UmTextMuted}" TextWrapping="Wrap"/>
-                      </StackPanel>
-                      <TextBlock Grid.Column="1" Classes="mono" FontSize="12" VerticalAlignment="Center"
-                                 Text="{Binding Amount}" Foreground="{DynamicResource UmText}"
-                                 FontWeight="{Binding Emphasis, Converter={StaticResource BoolToWeight}}"/>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
             </Border>
-            <!-- Chains with no itemised simulation still say what the fee is. -->
-            <TextBlock IsVisible="{Binding !HasSendSimulation}" Classes="mono" FontSize="11.5" TextWrapping="Wrap"
-                       Foreground="{DynamicResource UmTextDim}" Text="{Binding SendQuoteFee}"/>
+
+            <!-- What Noro checked: green when everything passed, amber when something needs a look. Each line
+                 comes from a check the wallet really ran. -->
+            <Border Classes="checkcard" Classes.warn="{Binding !SendChecksClear}" Padding="14,12">
+              <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Data="M12 3 L19 6 V11 C19 15.5 16 18.8 12 20.5 C8 18.8 5 15.5 5 11 V6 Z" Classes="checkicon"
+                        StrokeThickness="1.8" StrokeJoin="Round" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center"/>
+                  <TextBlock Classes="checktitle" FontSize="14.5" FontWeight="SemiBold" Text="{Binding SendChecksTitle}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding SendChecks}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NoroCheck">
+                      <Grid ColumnDefinitions="Auto,*" Margin="0,2" ColumnSpacing="9">
+                        <TextBlock Text="{Binding Mark}" FontWeight="Bold" Classes="checkmark" Classes.bad="{Binding !Ok}" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource UmTextSoft}"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
 
             <!-- Everything else a careful reader may want, folded: it is all still here. -->
             <Expander Classes="soft" HorizontalAlignment="Stretch"
@@ -168,16 +188,6 @@
               </StackPanel>
             </Expander>
 
-            <!-- Tor off and the kill-switch off: this broadcast would show the node your own address. -->
-            <Border IsVisible="{Binding ShowSendClearnetNote}" CornerRadius="8" Padding="12,9"
-                    Background="#22000000" BorderThickness="1" BorderBrush="{DynamicResource UmWarnEdge}">
-              <Grid ColumnDefinitions="Auto,*">
-                <TextBlock Text="🧅" VerticalAlignment="Top" Margin="0,0,8,0"/>
-                <TextBlock Grid.Column="1" Text="{Binding [send.clearnetNote], Source={x:Static app:Loc.Instance}}"
-                           Foreground="{DynamicResource UmTextDim}" FontSize="11.5" TextWrapping="Wrap"/>
-              </Grid>
-            </Border>
-
             <Border IsVisible="{Binding HasSendError}" Background="{DynamicResource UmDangerBg}" BorderBrush="{DynamicResource UmDangerEdge}"
                     BorderThickness="1" CornerRadius="8" Padding="12,9">
               <SelectableTextBlock Text="{Binding SendErrorShown}" Foreground="{DynamicResource UmDanger}" TextWrapping="Wrap" FontSize="12"/>
@@ -192,14 +202,15 @@
               </TextBox.KeyBindings>
             </TextBox>
 
-            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-              <Button Grid.Column="0" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                      Content="{Binding [send.confirm], Source={x:Static app:Loc.Instance}}" IsEnabled="{Binding !IsBusy}"
+            <!-- Cancel and Confirm, side by side. -->
+            <UniformGrid Columns="2" ColumnSpacing="10">
+              <Button Classes="ghost pill" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      Content="{Binding [common.cancel], Source={x:Static app:Loc.Instance}}" Command="{Binding CancelSendQuoteCommand}"/>
+              <Button Classes="primary pill" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      Content="{Binding [noro.confirm], Source={x:Static app:Loc.Instance}}" IsEnabled="{Binding !IsBusy}"
                       Command="{Binding ConfirmSendCommand}"/>
-              <Button Classes="ghost reviewCancel" Content="{Binding [common.cancel], Source={x:Static app:Loc.Instance}}"
-                      Command="{Binding CancelSendQuoteCommand}"/>
-            </Grid>
-            <TextBlock Foreground="{DynamicResource UmTextMuted}" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"
+            </UniformGrid>
+            <TextBlock Foreground="{DynamicResource UmTextMuted}" FontSize="11.5" TextWrapping="Wrap" TextAlignment="Center"
                        Text="{Binding [review.final], Source={x:Static app:Loc.Instance}}"/>
           </StackPanel>
 
@@ -339,7 +350,7 @@
 
                 <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center" Opacity="0.7">
                   <controls:CrystalLogo Width="16" Height="16" VerticalAlignment="Center"/>
-                  <TextBlock Text="Phobia Wallet" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"
+                  <TextBlock Text="Noro" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"
                              Foreground="{DynamicResource UmTextDim}"/>
                 </StackPanel>
               </StackPanel>

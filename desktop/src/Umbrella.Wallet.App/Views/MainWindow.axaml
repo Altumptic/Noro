@@ -17,7 +17,7 @@
         x:DataType="vm:MainViewModel"
         x:CompileBindings="True"
         x:Name="RootWindow"
-        Title="Phobia Wallet"
+        Title="Noro"
         Icon="avares://Umbrella.Wallet.App/Assets/phobia-appicon.png"
         Width="1240"
         Height="820"
@@ -150,61 +150,85 @@
              and the lock. Docked per the user's choice; tall on the sides, a compact bar on the top or
              bottom. The panel is slightly see-through so the light behind the window reaches it. -->
         <Border DockPanel.Dock="{Binding SidebarDock}" IsVisible="{Binding IsSidebarVertical}"
-                Width="232" BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,0,1,0">
+                Width="248" BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,0,1,0">
           <Grid RowDefinitions="Auto,Auto,*,Auto" ClipToBounds="True">
-            <Border Grid.RowSpan="4" Background="{DynamicResource UmBgAlt}" Opacity="0.82"/>
+            <Border Grid.RowSpan="4" Background="{DynamicResource UmBg}"/>
             <!-- A user-chosen background still works, with a scrim so the names stay readable. -->
             <Image Grid.RowSpan="4" Source="{Binding SidebarBgImage}" Stretch="UniformToFill"
                    IsVisible="{Binding HasSidebarBg}" Opacity="0.30"/>
             <Border Grid.RowSpan="4" Background="#AB000000" IsVisible="{Binding HasSidebarBg}"/>
 
-            <!-- The mark, the name, and which wallet is open. Opens the wallet switcher: every wallet
-                 one click away, without leaving the screen you are on. -->
-            <Button Grid.Row="0" Classes="navitem" Height="64" Margin="12,14,12,6" Padding="8,0"
-                    Flyout="{StaticResource WalletSwitcherFlyout}" ToolTip.Tip="{Binding WalletLabel}"
-                    AutomationProperties.Name="{Binding [settings.tabWallets], Source={x:Static app:Loc.Instance}}">
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <Border Classes="brandTile" Width="44" Height="44" CornerRadius="13">
-                  <controls:BrandMark Margin="8" Glow="False"/>
-                </Border>
-                <StackPanel VerticalAlignment="Center" Spacing="1">
-                  <TextBlock Text="Phobia" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource UmText}"/>
-                  <TextBlock Text="{Binding ActiveWalletLabel}" FontSize="12" FontWeight="Normal"
-                             Foreground="{DynamicResource UmTextDim}" MaxWidth="128" TextTrimming="CharacterEllipsis"/>
-                </StackPanel>
+            <!-- The logo and the name, and under them the open account: its avatar, name and short address.
+                 Opens the wallet switcher: every wallet one click away, without leaving the screen. -->
+            <StackPanel Grid.Row="0" Margin="16,20,16,6" Spacing="14">
+              <StackPanel Orientation="Horizontal" Spacing="10" Margin="4,0,0,0">
+                <Border Width="32" Height="32" CornerRadius="9" ClipToBounds="True"><controls:CrystalLogo Width="32" Height="32"/></Border>
+                <TextBlock Classes="serif" Text="Noro" FontSize="22" VerticalAlignment="Center"/>
               </StackPanel>
-            </Button>
+              <Button Classes="acct" Flyout="{StaticResource WalletSwitcherFlyout}" ToolTip.Tip="{Binding WalletLabel}"
+                      AutomationProperties.Name="{Binding [settings.tabWallets], Source={x:Static app:Loc.Instance}}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                  <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource UmPrimaryFill}" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ActiveWalletInitial}" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+                    <TextBlock Text="{Binding ActiveWalletLabel}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="mono" Text="{Binding ActiveAddressShort}" FontSize="11" Foreground="{DynamicResource UmTextDim}"
+                               IsVisible="{Binding HasActiveAddress}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <Path Grid.Column="2" Data="M6 9 L12 15 L18 9" Stroke="{DynamicResource UmTextDim}" StrokeThickness="1.8"
+                        StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
+                </Grid>
+              </Button>
+            </StackPanel>
 
-            <!-- The sections (roadmap §6.1); Receive and Send live on the Wallet home. -->
+            <!-- The sections: Wallet, Market, Swap, Collections, History, Settings; Security and Discover
+                 (staking, connections, news) sit quietly under them. Receive and Send live on the Wallet home. -->
             <StackPanel Grid.Row="1" Spacing="3" Margin="12,10,12,0">
               <Button Classes="navitem" Classes.active="{Binding IsWalletGroup}" Command="{Binding SelectSectionCommand}" CommandParameter="Portfolio"
                       AutomationProperties.Name="{Binding [nav.wallet], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
-                  <Path Data="M4 11 L12 4 L20 11 M6 10 V19 H18 V10"/>
+                  <Path Data="M4 8 C4 6.9 4.9 6 6 6 H18 C19.1 6 20 6.9 20 8 V17 C20 18.1 19.1 19 18 19 H6 C4.9 19 4 18.1 4 17 Z M4 10 H20"/>
                   <TextBlock Text="{Binding [nav.wallet], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
-              <Button Classes="navitem" Classes.active="{Binding IsActivityGroup}" Command="{Binding SelectSectionCommand}" CommandParameter="Activity"
-                      AutomationProperties.Name="{Binding [nav.activity], Source={x:Static app:Loc.Instance}}">
+              <Button Classes="navitem" Classes.active="{Binding IsMarket}" Command="{Binding SelectSectionCommand}" CommandParameter="Market"
+                      AutomationProperties.Name="{Binding [nav.market], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
-                  <Path Data="M3 12 H7 L10 5 L14 19 L17 12 H21"/>
-                  <TextBlock Text="{Binding [nav.activity], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
+                  <Path Data="M12 3.5 C16.7 3.5 20.5 7.3 20.5 12 C20.5 16.7 16.7 20.5 12 20.5 C7.3 20.5 3.5 16.7 3.5 12 C3.5 7.3 7.3 3.5 12 3.5 Z M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z"/>
+                  <TextBlock Text="{Binding [nav.market], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
               <Button Classes="navitem" Classes.active="{Binding IsSwap}" Command="{Binding SelectSectionCommand}" CommandParameter="Swap"
                       AutomationProperties.Name="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
-                  <Path Data="M6 8 H17 L14 5 M18 16 H7 L10 19"/>
+                  <Path Data="M7 4 V19 M7 4 L3.5 7.5 M7 4 L10.5 7.5 M17 20 V5 M17 20 L13.5 16.5 M17 20 L20.5 16.5"/>
                   <TextBlock Text="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
-              <Button Classes="navitem" Classes.active="{Binding IsDiscoverGroup}" Command="{Binding SelectSectionCommand}" CommandParameter="Discover"
-                      AutomationProperties.Name="{Binding [nav.discover], Source={x:Static app:Loc.Instance}}">
+              <Button Classes="navitem" Classes.active="{Binding IsNfts}" Command="{Binding SelectSectionCommand}" CommandParameter="Nfts"
+                      AutomationProperties.Name="{Binding [nav.collections], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
                   <Path Data="M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z"/>
-                  <TextBlock Text="{Binding [nav.discover], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding [nav.collections], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
+              <Button Classes="navitem" Classes.active="{Binding IsActivityGroup}" Command="{Binding SelectSectionCommand}" CommandParameter="Activity"
+                      AutomationProperties.Name="{Binding [nav.history], Source={x:Static app:Loc.Instance}}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Path Data="M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z M12 8 V12 L15 14"/>
+                  <TextBlock Text="{Binding [nav.history], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="navitem" Classes.active="{Binding IsSettings}" Command="{Binding SelectSectionCommand}" CommandParameter="Settings"
+                      AutomationProperties.Name="{Binding [nav.settings], Source={x:Static app:Loc.Instance}}">
+                <StackPanel Orientation="Horizontal" Spacing="13">
+                  <Path Data="M4 7 H14 M18 7 H20 M4 17 H6 M10 17 H20 M16 4.5 V9.5 M8 14.5 V19.5"/>
+                  <TextBlock Text="{Binding [nav.settings], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Border Height="1" Background="{DynamicResource UmBorder}" Margin="8,10,8,6"/>
               <Button Classes="navitem" Classes.active="{Binding IsSecurity}" Command="{Binding SelectSectionCommand}" CommandParameter="Security"
                       AutomationProperties.Name="{Binding [nav.security], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
@@ -212,11 +236,11 @@
                   <TextBlock Text="{Binding [nav.security], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
-              <Button Classes="navitem" Classes.active="{Binding IsSettings}" Command="{Binding SelectSectionCommand}" CommandParameter="Settings"
-                      AutomationProperties.Name="{Binding [nav.settings], Source={x:Static app:Loc.Instance}}">
+              <Button Classes="navitem" Classes.active="{Binding IsDiscover}" Command="{Binding SelectSectionCommand}" CommandParameter="Discover"
+                      AutomationProperties.Name="{Binding [nav.discover], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Orientation="Horizontal" Spacing="13">
-                  <Path Data="M12 15 A3 3 0 1 0 12 9 A3 3 0 1 0 12 15 M12 3 V5 M12 19 V21 M3 12 H5 M19 12 H21 M6.2 6.2 L7.7 7.7 M16.3 16.3 L17.8 17.8 M17.8 6.2 L16.3 7.7 M7.7 16.3 L6.2 17.8"/>
-                  <TextBlock Text="{Binding [nav.settings], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
+                  <Path Data="M12 3 L14.5 9.5 L21 12 L14.5 14.5 L12 21 L9.5 14.5 L3 12 L9.5 9.5 Z"/>
+                  <TextBlock Text="{Binding [nav.discover], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -236,9 +260,16 @@
                              Foreground="{Binding ConnectionChipColor}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>
+              <StackPanel Spacing="2" Margin="4,0,0,6">
+                <Button Classes="mlink" Padding="0,3" HorizontalAlignment="Left" Command="{Binding OpenUrlCommand}" CommandParameter="{Binding TermsUrl}"
+                        Content="{Binding [first.readTermsShort], Source={x:Static app:Loc.Instance}}" FontSize="12" FontWeight="Normal" Foreground="{DynamicResource UmTextDim}"/>
+                <Button Classes="mlink" Padding="0,3" HorizontalAlignment="Left" Command="{Binding OpenUrlCommand}" CommandParameter="{Binding PrivacyPolicyUrl}"
+                        Content="{Binding [first.readPrivacyShort], Source={x:Static app:Loc.Instance}}" FontSize="12" FontWeight="Normal" Foreground="{DynamicResource UmTextDim}"/>
+                <TextBlock Text="© 2026 Altumptic" FontSize="11.5" Foreground="{DynamicResource UmTextMuted}" Margin="0,4,0,0"/>
+              </StackPanel>
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="0" Margin="4,0,0,0">
-                  <TextBlock Text="Phobia Wallet" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource UmTextSoft}"/>
+                  <TextBlock Text="Noro" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource UmTextSoft}"/>
                   <TextBlock Text="{Binding AppVersionShort}" FontSize="10" Foreground="{DynamicResource UmTextMuted}"/>
                 </StackPanel>
                 <Button Grid.Column="1" Classes="navicon" Width="38" Height="38" VerticalAlignment="Center"
@@ -345,7 +376,7 @@
                  either — it reads as one tidy, balanced column at any size. -->
             <!-- Right margin is a touch wider than the left so the floating vertical scrollbar never
                  sits over a card's right edge (which clipped rows on Activity). -->
-            <StackPanel Spacing="24" Margin="40,24,44,64" MaxWidth="1080" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="24" Margin="40,24,44,64" MaxWidth="{Binding WorkspaceMaxWidth}" HorizontalAlignment="Stretch">
 
               <!-- An update is waiting: found, downloading, or downloaded and verified. Installing it is
                    always the user's click; closing this only hides it for the session. -->
@@ -369,232 +400,166 @@
                 </Grid>
               </Border>
 
-              <!-- Portfolio -->
-              <StackPanel Classes="page" IsVisible="{Binding IsPortfolio}" Spacing="18">
-                <!-- The balance, on the one surface that carries the accent: the figure, its change today,
-                     what you can do with it, and how it moved. -->
-                <Border Classes="balance">
-                  <StackPanel Spacing="10">
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Classes="eyebrow soft" Text="{Binding TotalBalanceCaption}" VerticalAlignment="Center"/>
-                      <Button Grid.Column="1" Classes="onFill small" Content="{Binding HideBalanceLabel}" Command="{Binding ToggleBalanceHiddenCommand}"/>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal">
-                      <TextBlock Classes="serif soft" FontSize="34" Text="{Binding CurrencySymbol}" Margin="0,0,6,10" VerticalAlignment="Bottom"/>
-                      <TextBlock Classes="serif" FontSize="64" Text="{Binding BalanceDisplayMain}" VerticalAlignment="Bottom" LineHeight="70"/>
-                      <TextBlock Classes="serif soft" FontSize="34" Text="{Binding BalanceDisplayCents}" VerticalAlignment="Bottom" Margin="1,0,0,10"/>
+              <!-- Portfolio (Noro): search and the balance with its four actions, the tokens as cards, and on
+                   a wide window a Market panel beside them. -->
+              <Grid Classes="page" IsVisible="{Binding IsPortfolio}" ColumnDefinitions="*,Auto" ColumnSpacing="32">
+                <StackPanel Spacing="22" MinWidth="0">
+                  <!-- Search opens the command palette (Ctrl+K): tokens, pages, settings. -->
+                  <Button Classes="searchbox" Command="{Binding OpenCommandPaletteCommand}" HorizontalAlignment="Stretch" MaxWidth="560"
+                          AutomationProperties.Name="{Binding [noro.search], Source={x:Static app:Loc.Instance}}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <Path Data="M10.5 4 A6.5 6.5 0 1 1 10.5 17 A6.5 6.5 0 1 1 10.5 4 M15.5 15.5 L20 20" Stroke="{DynamicResource UmTextDim}"
+                            StrokeThickness="1.8" StrokeLineCap="Round" Width="16" Height="16" Stretch="Uniform"/>
+                      <TextBlock Text="{Binding [noro.search], Source={x:Static app:Loc.Instance}}" Foreground="{DynamicResource UmTextDim}" FontWeight="Normal"/>
                     </StackPanel>
-                    <Border Classes="change">
-                      <TextBlock Text="{Binding Change24hLabel}" Foreground="{Binding PortfolioChangeColor}" FontSize="13" FontWeight="SemiBold"/>
-                    </Border>
-                    <!-- A total that is missing an asset says so. Silently summing what could be
-                         read produces a wrong number indistinguishable from a right one (P0.6). -->
-                    <TextBlock IsVisible="{Binding IsTotalIncomplete}" Text="{Binding TotalIncompleteLabel}" Classes="soft"
-                               FontSize="12.5" TextWrapping="Wrap" HorizontalAlignment="Left" MaxWidth="520"/>
+                  </Button>
 
-                    <!-- What today's holdings have been worth across the chosen window. Not a history of past
-                         balances; the note under it says so. It takes no room until there is something to draw. -->
-                    <StackPanel IsVisible="{Binding HasPortfolioSeries}" Spacing="8" Margin="0,6,0,0">
-                      <controls:GlowChart Height="120" Values="{Binding PortfolioSeries}" LineColor="#FFFFFF"
-                                          PointLabels="{Binding PortfolioPointLabels}" PointCaptions="{Binding PortfolioPointCaptions}"
-                                          MinSpanFraction="0.01"
-                                          EndLabel="{Binding HeroEndLabel}" EndCaption="{Binding [chart.now], Source={x:Static app:Loc.Instance}}"
-                                          LabelBackground="{DynamicResource UmCard}" LabelBorder="{DynamicResource UmBorder2}"
-                                          LabelForeground="{DynamicResource UmText}" CaptionForeground="{DynamicResource UmTextMuted}"/>
-                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Text="{Binding PortfolioChartNoteShort}" ToolTip.Tip="{Binding PortfolioChartNote}" Classes="soft"
-                                   FontSize="11" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                          <Button Classes="onFill small" Content="1D" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1D"
-                                  Classes.main="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1D}"/>
-                          <Button Classes="onFill small" Content="1W" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1W"
-                                  Classes.main="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1W}"/>
-                          <Button Classes="onFill small" Content="1M" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1M"
-                                  Classes.main="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1M}"/>
-                          <Button Classes="onFill small" Content="1Y" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1Y"
-                                  Classes.main="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1Y}"/>
-                        </StackPanel>
-                      </Grid>
-                    </StackPanel>
-
-                    <WrapPanel Margin="0,10,0,-8">
-                    <Button Classes="onFill main" Margin="0,0,10,8" Command="{Binding SelectSectionCommand}" CommandParameter="Send"
-                            AutomationProperties.Name="{Binding [nav.send], Source={x:Static app:Loc.Instance}}" Content="{Binding [nav.send], Source={x:Static app:Loc.Instance}}"/>
-                    <Button Classes="onFill main" Margin="0,0,10,8" Command="{Binding SelectSectionCommand}" CommandParameter="Receive"
-                            AutomationProperties.Name="{Binding [nav.receive], Source={x:Static app:Loc.Instance}}" Content="{Binding [nav.receive], Source={x:Static app:Loc.Instance}}"/>
-                    <Button Classes="onFill" Margin="0,0,10,8" Command="{Binding SelectSectionCommand}" CommandParameter="Swap"
-                            AutomationProperties.Name="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}" Content="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}"/>
-                    <Button Classes="onFill" Margin="0,0,10,8" Command="{Binding SelectSectionCommand}" CommandParameter="Buy"
-                            AutomationProperties.Name="{Binding [section.buyCrypto], Source={x:Static app:Loc.Instance}}" Content="{Binding [section.buyCrypto], Source={x:Static app:Loc.Instance}}"/>
-                    </WrapPanel>
-                  </StackPanel>
-                </Border>
-
-                <!-- Your assets beside recent transactions when the window has room, stacked when it does not. -->
-                <UniformGrid Columns="{Binding HomeColumns}" ColumnSpacing="24" RowSpacing="28" Margin="0,16,0,0">
-                  <StackPanel Spacing="10">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="serif" FontSize="22" Text="{Binding [home.yourAssets], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
-                    <Border Grid.Column="1" Classes="hairline" Padding="4">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                    <StackPanel Spacing="8" VerticalAlignment="Center">
                       <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="chip" Content="{Binding [filter.all], Source={x:Static app:Loc.Instance}}" Command="{Binding SetChainFilterCommand}" CommandParameter="All"
-                                Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=All}"/>
-                        <Button Classes="chip" Content="Bitcoin" Command="{Binding SetChainFilterCommand}" CommandParameter="Bitcoin"
-                                Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=Bitcoin}"/>
-                        <Button Classes="chip" Content="Ethereum" Command="{Binding SetChainFilterCommand}" CommandParameter="Ethereum"
-                                Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=Ethereum}"/>
-                        <Button Classes="chip" Content="Solana" Command="{Binding SetChainFilterCommand}" CommandParameter="Solana"
-                                Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=Solana}"/>
+                        <TextBlock Classes="serif" FontSize="40" Text="{Binding CurrencySymbol}" VerticalAlignment="Bottom"/>
+                        <TextBlock Classes="serif" FontSize="56" Text="{Binding BalanceDisplayMain}" VerticalAlignment="Bottom"/>
+                        <TextBlock Classes="serif" FontSize="32" Text="{Binding BalanceDisplayCents}" Foreground="{DynamicResource UmTextDim}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+                        <Button Classes="mlink" Padding="10" VerticalAlignment="Center" Margin="6,0,0,0" Command="{Binding ToggleBalanceHiddenCommand}"
+                                AutomationProperties.Name="{Binding HideBalanceLabel}">
+                          <Path Data="M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z M12 9.5 C13.4 9.5 14.5 10.6 14.5 12 C14.5 13.4 13.4 14.5 12 14.5 C10.6 14.5 9.5 13.4 9.5 12 C9.5 10.6 10.6 9.5 12 9.5 Z"
+                                Stroke="{DynamicResource UmTextDim}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform"/>
+                        </Button>
                       </StackPanel>
-                    </Border>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Change24hDelta}" Foreground="{Binding PortfolioChangeColor}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Border Background="{Binding PortfolioChangeColor, Converter={StaticResource ChangeWash}}" CornerRadius="999" Padding="8,2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding PortfolioChangePercent}" Foreground="{Binding PortfolioChangeColor}" FontSize="13" FontWeight="SemiBold"/>
+                        </Border>
+                      </StackPanel>
+                      <!-- A total that is missing an asset says so: a silent partial sum looks exactly like a right one. -->
+                      <TextBlock IsVisible="{Binding IsTotalIncomplete}" Text="{Binding TotalIncompleteLabel}" FontSize="12.5"
+                                 Foreground="{DynamicResource UmWarn}" TextWrapping="Wrap" MaxWidth="460"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                      <Button Classes="dtile" Command="{Binding SelectSectionCommand}" CommandParameter="Receive">
+                        <StackPanel Spacing="8"><Border Classes="mdisc"><Path Data="M12 4 V15 M12 15 L7.5 10.5 M12 15 L16.5 10.5 M5.5 20 H18.5"/></Border>
+                          <TextBlock Text="{Binding [nav.receive], Source={x:Static app:Loc.Instance}}"/></StackPanel>
+                      </Button>
+                      <Button Classes="dtile" Command="{Binding SelectSectionCommand}" CommandParameter="Send">
+                        <StackPanel Spacing="8"><Border Classes="mdisc main"><Path Data="M12 20 V9 M12 9 L7.5 13.5 M12 9 L16.5 13.5 M5.5 4 H18.5"/></Border>
+                          <TextBlock Text="{Binding [nav.send], Source={x:Static app:Loc.Instance}}"/></StackPanel>
+                      </Button>
+                      <Button Classes="dtile" Command="{Binding SelectSectionCommand}" CommandParameter="Swap">
+                        <StackPanel Spacing="8"><Border Classes="mdisc"><Path Data="M7 4 V19 M7 4 L3.5 7.5 M7 4 L10.5 7.5 M17 20 V5 M17 20 L13.5 16.5 M17 20 L20.5 16.5"/></Border>
+                          <TextBlock Text="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}"/></StackPanel>
+                      </Button>
+                      <Button Classes="dtile" Command="{Binding SelectSectionCommand}" CommandParameter="Buy">
+                        <StackPanel Spacing="8"><Border Classes="mdisc"><Path Data="M12 5 V19 M5 12 H19"/></Border>
+                          <TextBlock Text="{Binding [mobile.buy], Source={x:Static app:Loc.Instance}}"/></StackPanel>
+                      </Button>
+                    </StackPanel>
                   </Grid>
 
-                  <!-- Sort the holdings: biggest value, best 24h mover, or by ticker. Clicking the active
-                       chip returns the list to its catalog order. -->
-                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,2,0,0">
-                    <TextBlock Classes="eyebrow" VerticalAlignment="Center" Margin="0,0,4,0"
-                               Text="{Binding [sort.label], Source={x:Static app:Loc.Instance}}"/>
-                    <Button Classes="chip" Content="{Binding [sort.value], Source={x:Static app:Loc.Instance}}"
-                            Command="{Binding SetHoldingsSortCommand}" CommandParameter="Value"
-                            Classes.active="{Binding HoldingsSort, Converter={StaticResource StringEquals}, ConverterParameter=Value}"/>
-                    <Button Classes="chip" Content="{Binding [sort.change], Source={x:Static app:Loc.Instance}}"
-                            Command="{Binding SetHoldingsSortCommand}" CommandParameter="Change"
-                            Classes.active="{Binding HoldingsSort, Converter={StaticResource StringEquals}, ConverterParameter=Change}"/>
-                    <Button Classes="chip" Content="{Binding [sort.name], Source={x:Static app:Loc.Instance}}"
-                            Command="{Binding SetHoldingsSortCommand}" CommandParameter="Name"
-                            Classes.active="{Binding HoldingsSort, Converter={StaticResource StringEquals}, ConverterParameter=Name}"/>
-                  </StackPanel>
-
-                  <!-- Suspected spam airdrops. They are folded away, never deleted, and the count is
-                       always visible — a wallet must not quietly decide that something you hold does not
-                       exist. The warning explains WHY they are hidden, because the name is the attack. -->
-                  <Border IsVisible="{Binding HasSpamTokens}" Margin="0,2,0,0"
-                          Background="{DynamicResource UmCardAlt}" BorderBrush="{DynamicResource UmWarnEdge}" BorderThickness="1"
-                          CornerRadius="10" Padding="12,9">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                      <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding SpamTokenNotice}"/>
-                        <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}"
-                                   Text="{Binding [spam.warn], Source={x:Static app:Loc.Instance}}"/>
-                      </StackPanel>
-                      <Button Grid.Column="1" Classes="ghost" MinHeight="0" Padding="10,5" FontSize="11"
-                              VerticalAlignment="Center"
-                              Content="{Binding SpamToggleLabel}" Command="{Binding ToggleSpamTokensCommand}"/>
-                    </Grid>
-                  </Border>
-
-                  <!-- Holdings as clean rows (no column-header table): coin mark + name/ticker on the left,
-                       fiat value over the coin amount on the right, and a tinted 24h pill. The whole row
-                       opens that coin's asset page. Coins at zero fold behind the button under the list, so
-                       the page scrolls with the money first — a fixed-height box with a hidden scroll bar
-                       cut the list at five rows and hid what was below. -->
-                  <Border Classes="card" Padding="6">
-                    <StackPanel>
-                      <ItemsControl ItemsSource="{Binding Holdings}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:HoldingRowViewModel">
-                            <Button Classes="row" CornerRadius="14" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                    Command="{Binding #RootWindow.((vm:MainViewModel)DataContext).OpenAssetDetailsCommand}"
-                                    CommandParameter="{Binding Symbol}"
-                                    AutomationProperties.Name="{Binding Name}">
-                              <Grid ColumnDefinitions="Auto,*,Auto,Auto" Height="68" Margin="14,0">
-                                <!-- Coin mark -->
-                                <Border Width="42" Height="42" CornerRadius="21" Background="{Binding BadgeBg}"
-                                        BoxShadow="{Binding BadgeShadow}" ClipToBounds="True" VerticalAlignment="Center">
-                                  <Panel>
-                                    <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" FontSize="19" FontWeight="Bold"
-                                               Foreground="#FFFFFF" Text="{Binding BadgeGlyph}" IsVisible="{Binding !HasBadgeLogo}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                                  </Panel>
-                                </Border>
-                                <!-- Name + network subtitle -->
-                                <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2" ClipToBounds="True">
-                                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis"/>
-                                  <StackPanel Orientation="Horizontal" Spacing="7">
-                                    <TextBlock Text="{Binding SymbolLine}" FontSize="12" Foreground="{DynamicResource UmTextMuted}"
-                                               TextTrimming="CharacterEllipsis" MaxWidth="260"/>
-                                    <Border Background="{Binding ChangeColor, Converter={StaticResource ChangeWash}}"
-                                            CornerRadius="999" Padding="6,1" VerticalAlignment="Center">
-                                      <TextBlock Text="{Binding ChangeLabel}" Foreground="{Binding ChangeColor}" FontSize="10.5" FontWeight="SemiBold"/>
-                                    </Border>
-                                  </StackPanel>
-                                </StackPanel>
-                                <!-- Value over amount -->
-                                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="3">
-                                  <TextBlock Classes="mono" FontSize="14.5" FontWeight="SemiBold" HorizontalAlignment="Right"
-                                             Text="{Binding ValueLabel}"
-                                             IsVisible="{Binding #RootWindow.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
-                                  <TextBlock Classes="mono" FontSize="14.5" FontWeight="SemiBold" HorizontalAlignment="Right" Text="••••"
-                                             IsVisible="{Binding #RootWindow.((vm:MainViewModel)DataContext).IsBalanceHidden}"/>
-                                  <TextBlock Classes="mono" FontSize="11.5" Foreground="{DynamicResource UmTextMuted}" HorizontalAlignment="Right"
-                                             Text="{Binding AmountLabel}" TextTrimming="CharacterEllipsis"
-                                             IsVisible="{Binding #RootWindow.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
-                                  <!-- Why this row shows a dash, or a number that is not current. An
-                                       unanswered explorer must never read as an empty wallet (P0.6). -->
-                                  <TextBlock FontSize="10.5" Foreground="{DynamicResource UmWarn}" HorizontalAlignment="Right"
-                                             Text="{Binding BalanceNote}" TextTrimming="CharacterEllipsis" MaxWidth="240"
-                                             IsVisible="{Binding BalanceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                </StackPanel>
-                              </Grid>
-                            </Button>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                      <Button Classes="ghost" HorizontalAlignment="Center" Margin="0,6,0,4" Padding="14,7" FontSize="12"
-                              Content="{Binding EmptyHoldingsToggleText}" Command="{Binding ToggleEmptyHoldingsCommand}"
-                              IsVisible="{Binding HasEmptyHoldings}"/>
-                    </StackPanel>
-                  </Border>
-                  </StackPanel>
-                  <!-- Recent transactions: the five newest events from the merged feed (local and on-chain). -->
+                  <!-- Tokens: a heading, the count of hidden suspicious ones, then one card per token. Suspected
+                       spam airdrops are folded away, never deleted, and the count is always visible — a wallet
+                       must not quietly decide that something you hold does not exist. -->
                   <StackPanel Spacing="10">
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Classes="serif" FontSize="22" Text="{Binding [home.recentTx], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
-                      <Button Grid.Column="1" Classes="chip" Content="{Binding [common.viewAll], Source={x:Static app:Loc.Instance}}"
-                              Command="{Binding SelectSectionCommand}" CommandParameter="Activity"/>
-                    </Grid>
-                    <Border Classes="card" Padding="8">
-                      <StackPanel>
-                        <TextBlock IsVisible="{Binding !HasRecentActivity}" Text="{Binding [activity.empty], Source={x:Static app:Loc.Instance}}" Margin="10,14"
-                                   FontSize="12" Foreground="{DynamicResource UmTextMuted}"/>
-                        <ItemsControl ItemsSource="{Binding RecentActivity}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ActivityRowViewModel">
-                              <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,7" ColumnSpacing="12">
-                                <Border Width="36" Height="36" CornerRadius="18" VerticalAlignment="Center" BorderThickness="1"
-                                        Background="{Binding IconColor, Converter={StaticResource ThemeBrush}, ConverterParameter=wash}"
-                                        BorderBrush="{Binding IconColor, Converter={StaticResource ThemeBrush}, ConverterParameter=ring}">
-                                  <!-- Drawn in a fixed 24×24 box so every glyph sits dead centre. -->
-                                  <Viewbox Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Canvas Width="24" Height="24">
-                                      <Path Data="{Binding IconGeometry}" StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round"
-                                            Stroke="{Binding IconColor, Converter={StaticResource ThemeBrush}}"/>
-                                    </Canvas>
-                                  </Viewbox>
-                                </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1" ClipToBounds="True">
-                                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                                  <TextBlock Classes="mono" FontSize="11" Foreground="{DynamicResource UmTextMuted}" TextTrimming="CharacterEllipsis"
-                                             Text="{Binding Detail}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="1">
-                                  <TextBlock Classes="mono" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right"
-                                             Foreground="{Binding KindColor}" Text="{Binding AmountShort, Converter={StaticResource ActivityLabel}}"/>
-                                  <TextBlock FontSize="10.5" Foreground="{DynamicResource UmTextMuted}" HorizontalAlignment="Right"
-                                             Text="{Binding FiatLabel}" IsVisible="{Binding HasFiat}"/>
-                                  <TextBlock FontSize="10.5" Foreground="{DynamicResource UmTextMuted}" HorizontalAlignment="Right"
-                                             Text="{Binding When, Converter={StaticResource ActivityLabel}}" IsVisible="{Binding !HasFiat}"/>
-                                </StackPanel>
-                              </Grid>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                      <TextBlock Text="{Binding [noro.tokens], Source={x:Static app:Loc.Instance}}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSpamTokens}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SpamTokenNotice}" FontSize="12.5" Foreground="{DynamicResource UmTextDim}" VerticalAlignment="Center"
+                                   ToolTip.Tip="{Binding [spam.warn], Source={x:Static app:Loc.Instance}}"/>
+                        <Button Classes="mlink" Padding="4,6" Content="{Binding SpamToggleLabel}" Command="{Binding ToggleSpamTokensCommand}"/>
                       </StackPanel>
-                    </Border>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Holdings}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="8"/></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HoldingRowViewModel">
+                          <Button Classes="drow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  Command="{Binding #RootWindow.((vm:MainViewModel)DataContext).OpenAssetDetailsCommand}"
+                                  CommandParameter="{Binding Symbol}" AutomationProperties.Name="{Binding Name}">
+                            <Grid ColumnDefinitions="Auto,*,150,130,90" Height="48" ColumnSpacing="12">
+                              <Border Width="40" Height="40" CornerRadius="20" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="11" FontWeight="Bold"
+                                           Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1" MinWidth="0">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Networks}" FontSize="12" Foreground="{DynamicResource UmTextDim}" TextTrimming="CharacterEllipsis"/>
+                              </StackPanel>
+                              <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding AmountLabel}" FontSize="13" Foreground="{DynamicResource UmTextSoft}" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding #RootWindow.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
+                              </StackPanel>
+                              <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <TextBlock Classes="serif" FontSize="16" Text="{Binding ValueLabel}" TextAlignment="Right"
+                                           IsVisible="{Binding #RootWindow.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
+                                <TextBlock Classes="serif" FontSize="16" Text="••••" TextAlignment="Right"
+                                           IsVisible="{Binding #RootWindow.((vm:MainViewModel)DataContext).IsBalanceHidden}"/>
+                              </StackPanel>
+                              <TextBlock Grid.Column="4" Text="{Binding ChangeLabel}" Foreground="{Binding ChangeColor}" FontSize="13" FontWeight="SemiBold"
+                                         VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <!-- Why a row shows a dash is told under it, never left to read as an empty wallet. -->
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="ghost" HorizontalAlignment="Center" Margin="0,2,0,0" Padding="14,7" FontSize="12.5"
+                            Content="{Binding EmptyHoldingsToggleText}" Command="{Binding ToggleEmptyHoldingsCommand}"
+                            IsVisible="{Binding HasEmptyHoldings}"/>
                   </StackPanel>
-                </UniformGrid>
-              </StackPanel>
+                </StackPanel>
+
+                <!-- The Market panel: what is moving, and the safety tip when a protection is really off. -->
+                <StackPanel Grid.Column="1" Width="360" Spacing="18" IsVisible="{Binding ShowHomeRail}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="serif" Text="{Binding [nav.market], Source={x:Static app:Loc.Instance}}" FontSize="22" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Classes="mlink" Content="{Binding [common.viewAll], Source={x:Static app:Loc.Instance}}"
+                            Command="{Binding SelectSectionCommand}" CommandParameter="Market"/>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding RailMarketRows}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Spacing="4"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:MarketRowViewModel">
+                        <Button Classes="railrow" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding #RootWindow.((vm:MainViewModel)DataContext).OpenMarketCoinCommand}" CommandParameter="{Binding}">
+                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Border Width="36" Height="36" CornerRadius="18" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="10" FontWeight="Bold"
+                                         Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="1">
+                              <TextBlock Classes="serif" FontSize="14.5" Text="{Binding PriceLabel}" TextAlignment="Right"/>
+                              <TextBlock Text="{Binding ChangeLabel}" Foreground="{Binding ChangeColor}" FontSize="12" FontWeight="SemiBold" TextAlignment="Right"/>
+                            </StackPanel>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Border Classes="mcard2" Padding="14" IsVisible="{Binding ShowSecurityTip}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                      <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource UmWarnBg}" VerticalAlignment="Top">
+                        <Path Data="M12 3 L19 6 V11 C19 15.5 16 18.8 12 20.5 C8 18.8 5 15.5 5 11 V6 Z M12 9 V13 M12 16 V16.2"
+                              Stroke="{DynamicResource UmWarn}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
+                              Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Text="{Binding [noro.tipTitle], Source={x:Static app:Loc.Instance}}" FontSize="14.5" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding SecurityTipText}" FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}"/>
+                        <Button Classes="mlink" Padding="0,8,0,0" HorizontalAlignment="Left" Command="{Binding SelectSectionCommand}" CommandParameter="Security"
+                                Content="{Binding [noro.review], Source={x:Static app:Loc.Instance}}"/>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </Grid>
 
               <!-- Receive. DockPanel rather than a star Grid on purpose: a 95-char Monero
                    address reports a desired width far wider than any star share, which pushed

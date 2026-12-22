@@ -1,6 +1,6 @@
 # 12 — Coins, Chains & Tokens — Complete User Guide
 
-> This document covers everything about coins, networks and tokens in Phobia Wallet.
+> This document covers everything about coins, networks and tokens in Noro.
 > Written for users of all levels — from first-time crypto users to experienced traders.
 
 ---

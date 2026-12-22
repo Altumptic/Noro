@@ -1,4 +1,4 @@
-# Phobia Wallet over Tor
+# Noro over Tor
 
 How the wallet reaches the network without handing your IP address to every explorer it asks — and
 exactly where that protection ends. The code is `PublicHttp` (`desktop/src/Umbrella.Wallet.Infrastructure/

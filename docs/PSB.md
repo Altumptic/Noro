@@ -1,6 +1,6 @@
 # Product Security Baseline — conformance
 
-Phobia Wallet measured against the **Altumptic Product Security Baseline (PSB, now Strata) v1.0**, the security
+Noro measured against the **Altumptic Product Security Baseline (PSB, now Strata) v1.0**, the security
 standard for software under the Altumptic / thefear mark.
 
 *Self-assessed by the maintainer on 29 October 2026, against the code that shipped in the Beta of 10 December 2026.

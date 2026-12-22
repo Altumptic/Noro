@@ -61,8 +61,8 @@
 
         <!-- Altumptic's type: Outfit for the interface, Newsreader for headings, Syne for the maker's
              name. None of them has Cyrillic or Chinese, so those fall through to the system face. -->
-        <FontFamily x:Key="UmSans">avares://Umbrella.Wallet.App/Assets/fonts#Outfit, Segoe UI Variable, Segoe UI, AvaloniaSans</FontFamily>
-        <FontFamily x:Key="UmSerif">avares://Umbrella.Wallet.App/Assets/fonts#Newsreader, Georgia, Segoe UI, AvaloniaSans</FontFamily>
+        <FontFamily x:Key="UmSans">avares://Umbrella.Wallet.App/Inter, Segoe UI Variable, Segoe UI, AvaloniaSans</FontFamily>
+        <FontFamily x:Key="UmSerif">avares://Umbrella.Wallet.App/Assets/fonts#Source Serif 4, Georgia, Segoe UI, AvaloniaSans</FontFamily>
         <FontFamily x:Key="UmMakerFont">avares://Umbrella.Wallet.App/Assets/fonts#Syne, Segoe UI, AvaloniaSans</FontFamily>
         <SolidColorBrush x:Key="UmWarn" Color="#7A5200"/>
         <SolidColorBrush x:Key="UmWarnEdge" Color="#D3AE55"/>
@@ -717,6 +717,95 @@
             <Setter Property="Stretch" Value="Uniform" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Noro shared pieces: round icon discs, flat cards, links, the sidebar account, desktop rows. -->
+        <Style Selector="Border.mdisc">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Background" Value="{DynamicResource UmNavActiveFill}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.mdisc.main">
+            <Setter Property="Background" Value="{DynamicResource UmPrimaryFill}" />
+        </Style>
+        <Style Selector="Border.mdisc Path">
+            <Setter Property="Stroke" Value="{DynamicResource UmAccentBright}" />
+            <Setter Property="StrokeThickness" Value="1.9" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.mdisc.main Path">
+            <Setter Property="Stroke" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Border.mcard2">
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Background" Value="{DynamicResource UmCard}" />
+        </Style>
+        <Style Selector="Button.mlink">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource UmAccentBright}" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.acct">
+            <Setter Property="Background" Value="{DynamicResource UmCard}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="MinHeight" Value="52" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.searchbox">
+            <Setter Property="Background" Value="{DynamicResource UmCard}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.dtile">
+            <Setter Property="Background" Value="{DynamicResource UmCard}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Width" Value="76" />
+            <Setter Property="MinHeight" Value="76" />
+            <Setter Property="Padding" Value="4,10" />
+        </Style>
+        <Style Selector="Button.dtile TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.drow">
+            <Setter Property="Background" Value="{DynamicResource UmCard}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Foreground" Value="{DynamicResource UmText}" />
+        </Style>
+        <Style Selector="Button.railrow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Foreground" Value="{DynamicResource UmText}" />
+        </Style>
+        <Style Selector="Button.dtile:pointerover /template/ ContentPresenter, Button.drow:pointerover /template/ ContentPresenter, Button.acct:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource UmCardAlt}" />
+        </Style>
+        <Style Selector="Button.railrow:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource UmCard}" />
         </Style>
 
         <!-- Full-width clickable list row (market coins). -->

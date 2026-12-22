@@ -147,9 +147,13 @@ public sealed class ThemingTests
     }
 
     [Fact]
-    public void The_default_is_the_Altumptic_paper()
+    public void The_default_is_the_Noro_dark_and_the_paper_stays_available()
     {
-        Assert.Equal("altumptic", Theming.DefaultTheme);
+        Assert.Equal("noro", Theming.DefaultTheme);
+        Assert.False(Theming.IsLightTheme("noro"));
+        Assert.Equal("#14161B", Theming.PaletteOf("noro")!["UmBg"]);
+        Assert.Equal("#1F2229", Theming.PaletteOf("noro")!["UmCard"]);
+        Assert.Equal("#F3F4F6", Theming.PaletteOf("noro")!["UmText"]);
         Assert.Equal(Theming.DefaultTheme, Theming.Themes[0].Id);
         Assert.True(Theming.IsLightTheme("altumptic"));
         Assert.False(Theming.IsLightTheme("altumptic-dark"));
@@ -207,6 +211,24 @@ public sealed class ThemingTests
         settings.StickersEnabled = true;   // chosen again afterwards: kept
         Assert.False(UiSettings.MoveToPhobia(settings));
         Assert.True(settings.StickersEnabled);
+    }
+
+    [Fact]
+    public void The_old_default_paper_moves_to_Noro_once_and_a_chosen_theme_stays()
+    {
+        var onOldDefault = new UiSettings { Theme = "altumptic", BrandVersion = 4, CrystalGlints = true, CardShine = true };
+        Assert.True(UiSettings.MoveToPhobia(onOldDefault));
+        Assert.Equal("noro", onOldDefault.Theme);
+        Assert.False(onOldDefault.CrystalGlints);
+        Assert.False(onOldDefault.CardShine);
+
+        var chosen = new UiSettings { Theme = "graphite", BrandVersion = 4 };
+        Assert.True(UiSettings.MoveToPhobia(chosen));
+        Assert.Equal("graphite", chosen.Theme);
+
+        onOldDefault.Theme = "altumptic";      // switched back by hand afterwards: kept
+        Assert.False(UiSettings.MoveToPhobia(onOldDefault));
+        Assert.Equal("altumptic", onOldDefault.Theme);
     }
 
     [Fact]

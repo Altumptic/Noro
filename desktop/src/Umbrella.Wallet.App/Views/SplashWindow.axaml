@@ -58,7 +58,7 @@
         <Panel Classes="logo" Width="128" Height="128" HorizontalAlignment="Center">
           <controls:BrandMark Kind="Mark" Width="128" Height="128"/>
         </Panel>
-        <TextBlock Classes="rise" Text="Phobia" FontFamily="{StaticResource UmSerif}" FontSize="46" FontWeight="Medium"
+        <TextBlock Classes="rise" Text="Noro" FontFamily="{StaticResource UmSerif}" FontSize="46" FontWeight="Medium"
                    Foreground="{DynamicResource UmText}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
         <TextBlock Classes="rise" Text="{Binding [splash.tagline], Source={x:Static app:Loc.Instance}}" FontSize="13"
                    Foreground="{DynamicResource UmTextDim}" HorizontalAlignment="Center" Margin="0,2,0,0"/>

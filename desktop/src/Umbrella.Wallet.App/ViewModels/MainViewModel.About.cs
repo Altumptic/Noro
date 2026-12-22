@@ -34,7 +34,7 @@ public partial class MainViewModel
 
     /// <summary>"Phobia Wallet 4.10.0" — the product name and version as the assembly declares them.</summary>
     public string AboutProductLine =>
-        $"{typeof(MainViewModel).Assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? "Phobia Wallet"} {CurrentVersion}";
+        $"{typeof(MainViewModel).Assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? "Noro"} {CurrentVersion}";
 
     /// <summary>"A product by Altumptic" — the maker's mark in words, beside the strata.</summary>
     public string AboutPublisherLine =>

@@ -105,7 +105,7 @@ public sealed record SendReceiptVm(
         var L = Loc.Instance;
         var lines = new System.Collections.Generic.List<string>
         {
-            $"Phobia Wallet — {Title}",
+            $"Noro — {Title}",
             $"{L["receipt.amount"]}: {Amount}{(HasFiat ? $" ({Fiat})" : string.Empty)}",
             $"{L["receipt.to"]}: {To}",
         };

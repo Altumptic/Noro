@@ -3,7 +3,7 @@
   <!-- The default theme's paper, shown while the app starts; after that MainActivity paints the
        system bars in whichever theme the user chose. -->
   <color name="phobia_bg">#ECEAE4</color>
-  <color name="phobia_icon_bg">#141413</color>
+  <color name="phobia_icon_bg">#2F6BFF</color>
   <style name="PhobiaTheme" parent="@style/Theme.AppCompat.Light.NoActionBar">
     <item name="android:windowBackground">@color/phobia_bg</item>
     <item name="android:statusBarColor">@color/phobia_bg</item>

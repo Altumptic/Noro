@@ -3,7 +3,7 @@
 **Status date:** 2026-11-14 · **Owner:** the maintainer · **Review:** monthly, and after every release  
 **Related:** [ROADMAP.md](ROADMAP.md) (the backlog and its IDs) · [PSB.md](PSB.md) (the security baseline) · [STANDARDS.md](STANDARDS.md) (how claims are written)
 
-This document says where Phobia Wallet stands as a product, not only as code. It lists what a person
+This document says where Noro stands as a product, not only as code. It lists what a person
 notices first, what makes the wallet worth choosing over others, and the measurable bar that the next
 releases must meet. Every claim here has a proof or is marked as open. Items refer to roadmap IDs.
 

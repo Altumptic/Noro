@@ -47,7 +47,7 @@ public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, st
 
     /// <summary>
     /// What the release's files are named with: the version, the same number as the tag and the About screen
-    /// ("PhobiaWallet-Setup-4.10.0-beta.9.exe"). Releases also carry copies named "Beta", which is what copies
+    /// ("PhobiaWallet-Setup-4.10.0-beta.10.exe"). Releases also carry copies named "Beta", which is what copies
     /// up to Beta 8 look for.
     ///
     /// Security (PHB-2026-13): this is what ties a signed checksum list to its release. The version comes from

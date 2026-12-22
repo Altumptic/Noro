@@ -1,6 +1,6 @@
 # Phobia documentation
 
-This is the **central index** for all official Phobia Wallet documents.
+This is the **central index** for all official Noro documents.
 
 Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linux**, with an
 **Android** app in beta. There is no web app and no backend that knows who you are.
@@ -131,6 +131,6 @@ Phobia-Wallet/
 
 ---
 
-*Last updated: 2026-12-19 · Wallet version [4.10.0-beta.9](../VERSION)*
+*Last updated: 2026-12-23 · Wallet version [4.10.0-beta.10](../VERSION)*
 
-📖 This page is the documentation hub. Product overview: [README.md](../README.md).
+📖 This page is the documentation hub. The look of the product: [NORO-DESIGN.md](NORO-DESIGN.md). Product overview: [README.md](../README.md).

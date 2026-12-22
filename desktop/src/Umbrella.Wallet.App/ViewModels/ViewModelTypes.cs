@@ -994,7 +994,7 @@ public sealed record MarketRowViewModel(
 /// formatted with its symbol, an optional clarifying hint, and whether it is one of the two
 /// numbers that matter most (what leaves, and what is left).
 /// </summary>
-public sealed record SendSimulationRow(string Label, string Amount, string Hint, bool Emphasis)
+public sealed record SendSimulationRow(string Label, string Amount, string Hint, bool Emphasis, bool Outflow = false)
 {
     public bool HasHint => Hint.Length > 0;
 }
