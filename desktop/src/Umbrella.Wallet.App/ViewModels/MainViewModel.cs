@@ -1780,7 +1780,7 @@ public partial class MainViewModel : ViewModelBase
     /// wallet are kept here — the forty older, English-only ones (Umbrella 2.x, the paused web version …)
     /// are in the CHANGELOG, which the page links to.</summary>
     /// <summary>Official Telegram channel — news, releases and contact.</summary>
-    public string ChannelUrl => "https://t.me/PhobiaStat";
+    public string ChannelUrl => "https://t.me/NoroStat";
 
     public ObservableCollection<NewsItemViewModel> News { get; } =
     [

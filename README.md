@@ -9,7 +9,8 @@
 ### Open-source, non-custodial privacy wallet with Tor built in
 
 **18 blockchains in one encrypted vault — Monero as a full wallet — on Windows, Linux and Android.**<br/>
-No account · no email · no KYC · no tracking · no fee on your transfers.
+No account · no email · no KYC · no tracking · no fee on your transfers.<br/>
+An [Altumptic](https://altumptic.com/products/phobia-wallet) project · [security design notes](https://altumptic.com/research/phobia-wallet-security-design) · [Strata, the security standard](https://altumptic.com/standards)
 
 [![CI](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/codeql.yml/badge.svg)](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/codeql.yml)
@@ -35,7 +36,7 @@ No account · no email · no KYC · no tracking · no fee on your transfers.
 [Security](SECURITY.md) ·
 [Security baseline](docs/PSB.md) ·
 [Docs](docs/INDEX.md) ·
-[Telegram](https://t.me/PhobiaStat)
+[Telegram](https://t.me/NoroStat)
 
 <br/>
 
@@ -325,7 +326,7 @@ The step by step, with what each one prevents: [docs/architecture.md](docs/archi
 
 ### Security baseline
 
-Noro is held to the **Altumptic Product Security Baseline** as a class A (custody) product. Every
+Noro is held to **Strata**, the **Altumptic Product Security Baseline**, as a class A (custody) product. Every
 point is checked against the code with its proof, and what falls short is listed with an end date:
 **[docs/PSB.md](docs/PSB.md)**.
 
@@ -426,23 +427,20 @@ Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 <div align="center">
 
-<img src="docs/assets/logo-thefear-ghost.png" width="112" alt="the fear"/>
+### Altumptic
 
-### the fear
-
-<sub>An independent developer. No company, no investors, no board to answer to —<br/>
+<sub>An independent cybersecurity brand. No investors, no board to answer to —<br/>
 which is exactly why there is no tracking and no cut of your transfers.</sub>
 
 <br/>
 
-<a href="https://t.me/PhobiaStat">
+<a href="https://t.me/NoroStat">
   <img src="docs/assets/logo-telegram-channel.png" width="64" alt="Phobia Wallet on Telegram"/>
 </a>
 
-**[t.me/PhobiaStat](https://t.me/PhobiaStat)** ·
+**[t.me/NoroStat](https://t.me/NoroStat)** ·
 [GitHub](https://github.com/Altumptic/Phobia-Wallet) ·
-[TikTok @thefear078](https://www.tiktok.com/@thefear078) ·
-[Reddit u/Particular_Lime_7004](https://www.reddit.com/user/Particular_Lime_7004)
+[altumptic.com](https://altumptic.com)
 
 <sub>Nobody there will ever ask you for your seed phrase.</sub>
 
@@ -451,6 +449,6 @@ which is exactly why there is no tracking and no cut of your transfers.</sub>
 [Privacy Policy](PRIVACY_POLICY.md) ·
 [Contact](CONTACT.md)
 
-<sub>© 2026 Noro · by <b>the fear</b></sub>
+<sub>© 2026 Altumptic</sub>
 
 </div>
