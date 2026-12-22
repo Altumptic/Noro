@@ -2,7 +2,7 @@
 
 Усе про гаманець українською — від встановлення до стейкінгу. Посібник написано для **Phobia Wallet
 Beta**. Новини, релізи й допомога — лише в офіційному Telegram-каналі
-**[t.me/PhobiaStat](https://t.me/PhobiaStat)**.
+**[t.me/NoroStat](https://t.me/NoroStat)**.
 
 <!-- TOC -->
 - [1. Два головні правила](#1-два-головні-правила)
@@ -224,7 +224,7 @@ Polygon описано в розділі «Інші мережі» — стей�
 | TRON: TRX заморожено, але голос не пройшов | Відкрийте «Застейкати» ще раз — голосування пройде; заморожений TRX ваш. |
 | Зник гаманець зі списку | Налаштування → Гаманці → **Прибрані гаманці → Відновити**. |
 
-Більше — у [Troubleshooting](../troubleshooting.md). Питання — в [t.me/PhobiaStat](https://t.me/PhobiaStat).
+Більше — у [Troubleshooting](../troubleshooting.md). Питання — в [t.me/NoroStat](https://t.me/NoroStat).
 
 ## 16. Phobia на Android
 

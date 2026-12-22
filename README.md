@@ -33,7 +33,7 @@ No account · no email · no KYC · no tracking · no fee on your transfers.
 [Security](SECURITY.md) ·
 [Security baseline](docs/PSB.md) ·
 [Docs](docs/INDEX.md) ·
-[Telegram](https://t.me/PhobiaStat)
+[Telegram](https://t.me/NoroStat)
 
 <br/>
 
@@ -424,23 +424,20 @@ Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 <div align="center">
 
-<img src="docs/assets/logo-thefear-ghost.png" width="112" alt="the fear"/>
+### Altumptic
 
-### the fear
-
-<sub>An independent developer. No company, no investors, no board to answer to —<br/>
+<sub>An independent cybersecurity brand. No investors, no board to answer to —<br/>
 which is exactly why there is no tracking and no cut of your transfers.</sub>
 
 <br/>
 
-<a href="https://t.me/PhobiaStat">
+<a href="https://t.me/NoroStat">
   <img src="docs/assets/logo-telegram-channel.png" width="64" alt="Phobia Wallet on Telegram"/>
 </a>
 
-**[t.me/PhobiaStat](https://t.me/PhobiaStat)** ·
+**[t.me/NoroStat](https://t.me/NoroStat)** ·
 [GitHub](https://github.com/Altumptic/Phobia-Wallet) ·
-[TikTok @thefear078](https://www.tiktok.com/@thefear078) ·
-[Reddit u/Particular_Lime_7004](https://www.reddit.com/user/Particular_Lime_7004)
+[altumptic.com](https://altumptic.com)
 
 <sub>Nobody there will ever ask you for your seed phrase.</sub>
 
@@ -449,6 +446,6 @@ which is exactly why there is no tracking and no cut of your transfers.</sub>
 [Privacy Policy](PRIVACY_POLICY.md) ·
 [Contact](CONTACT.md)
 
-<sub>© 2026 Phobia Wallet · by <b>the fear</b></sub>
+<sub>© 2026 Altumptic</sub>
 
 </div>

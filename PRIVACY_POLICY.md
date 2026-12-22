@@ -82,7 +82,7 @@ We will update the “Last updated” date when this policy changes. Material ch
 
 | | |
 |---|---|
-| Privacy / product questions | [t.me/PhobiaStat](https://t.me/PhobiaStat) |
+| Privacy / product questions | [t.me/NoroStat](https://t.me/NoroStat) |
 | Security issues (private) | [GitHub Security Advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) |
 | Author contacts | [CONTACT.md](CONTACT.md) |
 

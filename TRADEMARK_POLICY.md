@@ -56,7 +56,7 @@ applicable. Good-faith mistakes fixed promptly after notice are preferred over t
 
 ## Permission requests
 
-Contact via [CONTACT.md](CONTACT.md) or [t.me/PhobiaStat](https://t.me/PhobiaStat).  
+Contact via [CONTACT.md](CONTACT.md) or [t.me/NoroStat](https://t.me/NoroStat).  
 Do not send seed phrases or keys.
 
 ---

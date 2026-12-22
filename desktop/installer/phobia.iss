@@ -35,7 +35,7 @@
   #define AppFileLabel AppVersion
 #endif
 
-#define AppUrl "https://t.me/PhobiaStat"
+#define AppUrl "https://t.me/NoroStat"
 #define AppReleases "https://github.com/Altumptic/Phobia-Wallet/releases"
 
 [Setup]

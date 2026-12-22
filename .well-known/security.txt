@@ -2,7 +2,7 @@
 # Please do not open a public issue for anything that could put funds at risk.
 Contact: https://github.com/Altumptic/Phobia-Wallet/security/advisories/new
 Contact: mailto:altumptic@gmail.com
-Contact: https://t.me/PhobiaStat
+Contact: https://t.me/NoroStat
 Encryption: https://altumptic.com/.well-known/pgp-key.txt
 Encryption: openpgp4fpr:117BA978F33280B512EE84B5D2783C4FDE430CA6
 Expires: 2027-04-30T00:00:00.000Z

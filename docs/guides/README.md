@@ -20,7 +20,7 @@ Two rules hold in every guide:
    backup check. Anyone who asks you to type it anywhere else is stealing.
 2. **Blockchain transfers are final.** Send a small amount first whenever the destination is new.
 
-News, releases and help: the official Telegram channel **[t.me/PhobiaStat](https://t.me/PhobiaStat)** —
+News, releases and help: the official Telegram channel **[t.me/NoroStat](https://t.me/NoroStat)** —
 the only official channel.
 
 ---

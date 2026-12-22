@@ -105,7 +105,7 @@ Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Li
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | Community standards |
 | [GEO_BLOCKING.md](../GEO_BLOCKING.md) | Restricted jurisdictions (store policy) |
 | [APP_STORE_NOTES.md](../APP_STORE_NOTES.md) | Approved store wording |
-| [CONTACT.md](../CONTACT.md) | GitHub, Telegram, TikTok, Reddit |
+| [CONTACT.md](../CONTACT.md) | GitHub, Telegram, email |
 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | Tor, Monero, and other components |
 
 ## Machine-readable map

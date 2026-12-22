@@ -77,7 +77,7 @@ every NuGet package by hash, so a dependency change shows up in review.
 
 ## Questions
 
-[t.me/PhobiaStat](https://t.me/PhobiaStat) · [CONTACT.md](CONTACT.md) · [Sponsor](https://github.com/sponsors/thefear078)
+[t.me/NoroStat](https://t.me/NoroStat) · [CONTACT.md](CONTACT.md) · [Sponsor](https://github.com/sponsors/thefear078)
 
 ---
 

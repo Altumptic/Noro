@@ -168,7 +168,7 @@ Include at least one frame where:
 
 ## 9. Support URL for stores
 
-- Community: https://t.me/PhobiaStat  
+- Community: https://t.me/NoroStat  
 - Source / releases: https://github.com/Altumptic/Phobia-Wallet  
 - Security: https://github.com/Altumptic/Phobia-Wallet/security/advisories/new  
 - Trademark / brand: [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md)  

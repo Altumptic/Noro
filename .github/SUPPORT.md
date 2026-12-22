@@ -6,7 +6,7 @@ Phobia Wallet is an independent, best-effort project. There is no SLA and **no k
 
 | Need | Where |
 |---|---|
-| Product questions, releases | [t.me/PhobiaStat](https://t.me/PhobiaStat) |
+| Product questions, releases | [t.me/NoroStat](https://t.me/NoroStat) |
 | Bugs (non-security) | [GitHub Issues](https://github.com/Altumptic/Phobia-Wallet/issues) |
 | Security vulnerabilities | [Private advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) — **not** public issues |
 | Docs map | [docs/INDEX.md](../docs/INDEX.md) |

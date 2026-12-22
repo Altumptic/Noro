@@ -176,7 +176,7 @@ explicit culture in assertions rather than relying on the machine's.
 ## Still stuck
 
 - [Open an issue](https://github.com/Altumptic/Phobia-Wallet/issues)
-- [Telegram](https://t.me/PhobiaStat)
+- [Telegram](https://t.me/NoroStat)
 - **Security problems: [report privately](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)**, not in a public issue.
 
 Never post your seed phrase, a private key, or a screenshot containing either. No one legitimate will

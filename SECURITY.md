@@ -16,7 +16,7 @@ specific rather than reassuring.
 Please do **not** open a public issue for anything that could put funds at risk. A public report on a
 wallet is a race between the fix and whoever reads it first.
 
-If GitHub advisories are not available to you, contact [t.me/PhobiaStat](https://t.me/PhobiaStat)
+If GitHub advisories are not available to you, contact [t.me/NoroStat](https://t.me/NoroStat)
 and ask for a private channel. Do not put details in a public chat. The same contacts are in
 [`.well-known/security.txt`](.well-known/security.txt). By email: [altumptic@gmail.com](mailto:altumptic@gmail.com); encrypt anything sensitive with the
 [Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt), fingerprint `117B A978 F332 80B5 12EE  84B5 D278 3C4F DE43 0CA6`.
