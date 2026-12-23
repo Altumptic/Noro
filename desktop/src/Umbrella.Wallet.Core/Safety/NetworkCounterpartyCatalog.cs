@@ -47,8 +47,9 @@ public static class NetworkCounterpartyCatalog
         new("sandbox-api.3xpl.com", "3xpl", CounterpartyPurpose.Balances,
             CounterpartyContact.Automatic, Chain,
             "ZEC (when Blockchair refuses); history of ETH on Base, Arbitrum and Linea, BNB and MATIC while the wallet holds them; ETH history when Blockscout does not answer"),
+        // Zcash payments are handed to Blockchair to broadcast, not only read from it.
         new("api.blockchair.com", "Blockchair", CounterpartyPurpose.Balances,
-            CounterpartyContact.Automatic, Chain, "BCH, ZEC"),
+            CounterpartyContact.Automatic, ChainAndBroadcast, "BCH, ZEC"),
         new("api.trongrid.io", "TronGrid (Tron Foundation)", CounterpartyPurpose.Balances,
             CounterpartyContact.Automatic, ChainAndBroadcast, "TRX, USDT"),
         new("apilist.tronscanapi.com", "TronScan", CounterpartyPurpose.Balances,
@@ -169,9 +170,9 @@ public static class NetworkCounterpartyCatalog
         new("linea.drpc.org", "dRPC", CounterpartyPurpose.Balances,
             CounterpartyContact.Automatic, ChainAndBroadcast, "ETH on Linea"),
         new("mainnet.era.zksync.io", "Matter Labs", CounterpartyPurpose.Balances,
-            CounterpartyContact.Automatic, Chain, "ETH on zkSync Era"),
+            CounterpartyContact.Automatic, ChainAndBroadcast, "ETH on zkSync Era"),
         new("zksync.drpc.org", "dRPC", CounterpartyPurpose.Balances,
-            CounterpartyContact.Automatic, Chain, "ETH on zkSync Era"),
+            CounterpartyContact.Automatic, ChainAndBroadcast, "ETH on zkSync Era"),
 
         // --- Prices. No addresses here. The price list and the balance chart's history are one fixed list,
         // the same for every wallet; a chart you open is asked for the coin it shows. ------------------
