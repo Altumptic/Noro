@@ -41,6 +41,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
   blue buttons were below the 4.5:1 contrast that WCAG 2.2 AA asks for. A test now measures every text on nine screens
   in all eight themes, and checks that Tab reaches every control.
 
+- **A Bitcoin PSBT made from a watch-only wallet carries the transactions its coins came from.** The signer can check
+  every amount without a network, and old-style (1…) accounts can now be signed for at all. The wallet checks them
+  against its own reading first and makes no PSBT when they disagree. Not yet tried with a real hardware wallet.
+
 ### Security
 
 - **A Polkadot server can no longer crash the wallet** with a made-up description of its data. A false length asked

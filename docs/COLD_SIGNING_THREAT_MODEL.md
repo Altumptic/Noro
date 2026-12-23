@@ -1,6 +1,6 @@
 # Threat model: cold signing with a phone
 
-**Status:** design, 2026-12-23. Roadmap P2.6. No code exists yet, and nothing here is a feature you can use today.
+**Status:** design, 2026-12-23. Roadmap P2.6. Steps 1 and 2 of the work are code without a screen; nothing here is a feature you can use today.
 **Audience:** whoever writes P2.6, and whoever reviews it. Each requirement (C-…) must have its test before the
 feature leaves its flag.
 
@@ -27,8 +27,8 @@ against the published certificate).
 
 | Part | Today | Gap for a cold phone |
 |---|---|---|
-| Building the PSBT | `WatchPsbt` builds it from a watched account, names the key paths | It does not include the previous transactions (C-2) |
-| Review | `PsbtReviewer` refuses anything that differs from the wallet's own scan of the chain | A phone without a network has no scan. A second way to prove values is needed, not a weaker first one |
+| Building the PSBT | `WatchPsbt` builds it from a watched account, names the key paths and, for Bitcoin, includes the previous transactions (`WatchPsbtTests`) | None for the computer's side of C-2 |
+| Review | `PsbtReviewer` refuses anything that differs from the wallet's own scan of the chain | `ColdReviewer` proves values from the previous transactions instead (`ColdReviewerTests`). No screen calls it yet |
 | Signing | `HdUtxoSpender.SignOwnInputs` signs only inputs the scan found, at its values | The same: it needs coins proved another way |
 | Reading a PSBT | `PsbtCodec`: 1,000,000 bytes at most, fuzzed | Parts of a QR sequence are a new parser (C-9) |
 | Phone | Android manifest asks for the network only | The camera is a new permission, asked only when a scan starts |
@@ -96,8 +96,8 @@ verifies every signature, then broadcasts through the same route check as any se
 
 ## Order of work
 
-1. `WatchPsbt` includes previous transactions, with C-2's tests.
-2. `ColdReviewer`: C-2, C-3, C-5 and C-7, offline, next to `PsbtReviewer` and not instead of it.
+1. ✅ `WatchPsbt` includes previous transactions, checked against the scan.
+2. ✅ `ColdReviewer`: C-2, C-3, C-5 and the warnings of C-7, offline, on top of `PsbtReviewer`. Asking twice (C-7) belongs to the screens.
 3. QR sequence, with fuzzing (C-9), then the decoder choice (C-10).
 4. The two screens behind a flag, then C-6, C-8, C-11 and C-12.
 5. A test on two real devices with a small amount. Only then the flag goes and the feature is named anywhere.

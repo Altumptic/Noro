@@ -104,6 +104,9 @@ internal sealed class ElectrumHandler(HttpMessageHandler inner, Func<ElectrumEnd
                 await link.TransactionAsync(id, ct);
                 return (HttpStatusCode.OK, JsonSerializer.Serialize(new { txid = id }));
 
+            case ["tx", var id, "hex"]:
+                return (HttpStatusCode.OK, (await link.CallAsync("blockchain.transaction.get", [id], ct)).GetString()!);
+
             case ["address", var address, .. var rest]:
                 if (ScriptHash(address, link.Network) is not { } script)
                     return (HttpStatusCode.BadRequest, $"The server is on {link.Network.NetworkSet.CryptoCode}, and this address is not.");

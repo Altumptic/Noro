@@ -165,6 +165,15 @@ public sealed class EsploraUtxoExplorer : IUtxoExplorer
             return list;
         }, ct);
 
+    /// <summary>A whole transaction by its id, as bytes. The caller checks that it hashes to that id.</summary>
+    public Task<byte[]> GetTransactionBytesAsync(string txId, CancellationToken ct) =>
+        TryEachAsync(async host =>
+        {
+            using var res = await ExplorerHttp.GetAsync(Http, $"{host}/tx/{Uri.EscapeDataString(txId)}/hex", ct, attempts: 1);
+            res.EnsureSuccessStatusCode();
+            return Convert.FromHexString((await res.Content.ReadAsStringAsync(ct)).Trim());
+        }, ct);
+
     private static int TxCount(JsonElement root, string statsProperty) =>
         root.TryGetProperty(statsProperty, out var stats) && stats.TryGetProperty("tx_count", out var tc)
             ? tc.GetInt32()
