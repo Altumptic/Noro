@@ -114,4 +114,16 @@ public sealed class PolkadotSendTests
         using var key = deriver.DeriveDotKeypair(phrase, passphrase: "");
         Assert.Equal(deriver.DeriveReceiveAddress(phrase, Chains.ChainId.Dot, passphrase: "").Address, Ss58.Encode(key.PublicKey));
     }
+    [Fact]
+    public void Only_Asset_Hub_gets_a_signature()
+    {
+        // A node names the chain's genesis hash, and a signature is good on the chain it names.
+        var assetHub = Convert.FromHexString("68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f");
+        var relayChain = Convert.FromHexString("91b171bb158e2d3848fa23a9f1c25182fb8e20313b2c1eb49219da7a70ce90c3");
+        DotContext On(byte[] genesis) => new(new byte[32], 0, 1, 1, genesis, 100, new byte[32]);
+
+        Assert.NotEmpty(PolkadotTransactions.Additional(On(assetHub)));
+        Assert.Throws<InvalidOperationException>(() => PolkadotTransactions.Additional(On(relayChain)));
+    }
+
 }

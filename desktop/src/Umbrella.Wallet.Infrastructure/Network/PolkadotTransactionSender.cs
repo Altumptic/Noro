@@ -65,6 +65,8 @@ public sealed class PolkadotTransactionSender
             if (chain is null) continue;   // this node did not answer; try the next
             var (md, spec, txVersion, genesis, head, headNumber) = chain.Value;
 
+            if (!PolkadotTransactions.IsAssetHub(genesis))
+                return (null, $"{host} is not a Polkadot Asset Hub node. Nothing was sent.");
             if (PolkadotTransactions.CheckExtensions(md) is { } changed)
                 return (null, $"Polkadot changed how transactions are built ({changed}). This wallet will not guess — nothing was sent.");
             if (!md.PalletNamed("Balances")!.Constants.TryGetValue("ExistentialDeposit", out var edBytes) || edBytes.Length != 16)
