@@ -81,6 +81,19 @@ jobs:
         env:
           REQUIRE_HELPERS: "1"   # with the Tor and Monero a release carries
 
+  reproducible-windows:
+    name: reproducible-build-windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      # The Windows files before signing, published twice from two folders, compared one by one.
+      - run: pwsh scripts/verify-reproducible-windows.ps1
+
   supply-chain:
     name: supply-chain
     runs-on: windows-latest
