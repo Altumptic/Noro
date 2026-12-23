@@ -56,12 +56,7 @@
 
             <!-- What leaves, large, on the token's own mark. -->
             <StackPanel Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,4">
-              <Border Width="48" Height="48" CornerRadius="24" HorizontalAlignment="Center"
-                      Background="{Binding SendReviewSymbol, Converter={x:Static app:TokenMonogram.Background}}">
-                <TextBlock Text="{Binding SendReviewSymbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="12" FontWeight="Bold"
-                           Foreground="{Binding SendReviewSymbol, Converter={x:Static app:TokenMonogram.Foreground}}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
+              <controls:CoinMark Width="48" Height="48" HorizontalAlignment="Center" Symbol="{Binding SendReviewSymbol}" IsVerified="{Binding SendReviewIsVerified}"/>
               <SelectableTextBlock Classes="serif" FontSize="34" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                                    Text="{Binding SendReviewAmount, StringFormat='−{0}'}"/>
               <TextBlock FontSize="13.5" HorizontalAlignment="Center" Foreground="{DynamicResource UmTextDim}"

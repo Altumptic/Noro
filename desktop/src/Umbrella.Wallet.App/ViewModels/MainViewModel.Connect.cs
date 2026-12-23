@@ -12,11 +12,6 @@ public sealed record ExchangeTile(string Name, string Initials, string Color, bo
 /// <summary>A watched address as Connect lists it: the coin, its name, the address, and what it holds now.</summary>
 public sealed record WatchRowViewModel(Watched Watch, string Symbol, string Label, string ShortAddress, string Network, string Holding)
 {
-    public string BadgeColor => CoinBadge.Color(Symbol);
-    public string BadgeGlyph => CoinGlyphs.For(Symbol);
-    public Avalonia.Media.Imaging.Bitmap? BadgeLogo => CoinBadge.Logo(Symbol);
-    public bool HasBadgeLogo => CoinBadge.HasLogo(Symbol);
-    public string BadgeBg => HasBadgeLogo ? "Transparent" : BadgeColor;
 }
 
 /// <summary>A connected exchange account as Connect lists it.</summary>

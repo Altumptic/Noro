@@ -16,7 +16,7 @@ signature, drawn in ink, never in a colour of its own.
 | Gain and loss | Green and red, used for figures only, never as an accent |
 | Corners | One radius, 10 |
 | Surfaces | Flat. No gradients or glow on controls |
-| Coin icons | One flat style, built by `scripts/make-coin-icons.py` |
+| Coin icons | One flat circle in the coin's own colour with a white mark, built by `scripts/make-coin-icons.py` |
 
 ## Themes
 

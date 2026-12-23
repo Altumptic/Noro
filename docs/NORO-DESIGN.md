@@ -49,10 +49,14 @@ Tap targets are at least 44 px.
 
 ## Logo and token marks
 
-The mark is two leaves and a crystal on blue (`brand/noro*.svg`; blue, dark and indigo variants). It is the account
-avatar and the app icon. Tokens are never shown with another project's logo: each is its ticker on a coloured
-circle (ETH `#2B3557`/`#AFC0FF`, USDC `#1D3A63`/`#7DB6FF`, SOL `#35265A`/`#C7A8FF`, ARB `#1E3A4A`/`#8FD0F2`; any
-other ticker gets one colour pair of the same family, always the same one).
+The mark is two leaves and a crystal on blue (`brand/noro*.svg`; blue, dark and indigo variants). It is the app
+icon, and stands for Noro only: an account has its own avatar (`Controls/WalletAvatar`).
+
+A coin is shown with its logo, in one flat style (`Controls/CoinMark`). A logo says what a thing is, and a token's
+ticker is only text its maker chose, so a token gets a logo, like a price, only when its contract is one the wallet
+knows (`Core/Safety/TokenIdentity`). Everything else is its ticker on a coloured circle (ETH `#2B3557`/`#AFC0FF`,
+USDC `#1D3A63`/`#7DB6FF`, SOL `#35265A`/`#C7A8FF`, ARB `#1E3A4A`/`#8FD0F2`; any other ticker gets one colour pair of
+the same family, always the same one).
 
 ## Rules of the screens
 

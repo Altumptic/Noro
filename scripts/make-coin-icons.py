@@ -2,9 +2,9 @@
 
     python scripts/make-coin-icons.py        (needs Pillow and numpy)
 
-One flat circle, the coin's own hue brought to the same calm strength, and its mark in white at one size.
-The originals were a mix of circles and rounded squares with bevels and rims, each shouting in its own
-way beside the wallet's one blue.
+One flat circle in the coin's own colour, and its mark in white at one size. The originals were a mix of
+circles and rounded squares with bevels and rims. The colour is the one people know the coin by, taken down
+only as far as the white mark needs to stay readable on it: muted further, Bitcoin came out brown.
 """
 import colorsys
 import os
@@ -17,7 +17,7 @@ SOURCE = os.path.join(ROOT, 'brand', 'coin-icons', 'original')
 TARGET = os.path.join(ROOT, 'desktop', 'src', 'Umbrella.Wallet.App', 'Assets', 'coins')
 SIZE = 256
 
-# hue source (the coin's recognised colour), saturation, lightness
+# The colour each coin is recognised by.
 COLOUR = {
     'BTC': '#F7931A', 'ETH': '#627EEA', 'LTC': '#345D9D', 'DOGE': '#C2A633', 'TRX': '#EF0027', 'SOL': '#8B5CF6',
     'TON': '#0098EA', 'ADA': '#2A5ED9', 'XMR': '#F26822', 'USDT': '#26A17B', 'USDC': '#2775CA', 'BNB': '#F3BA2F',
@@ -30,17 +30,23 @@ DARK_MARK = {'DOT'}          # black on white
 BRIGHT_MARK = {'BNB'}         # coloured mark on a near-black plate
 
 
-def calm(hex_colour):
-    r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
-    h, l, s = colorsys.rgb_to_hls(r, g, b)
-    if s < 0.25:                      # the greys and navies stay grey, at a readable depth
-        l, s = 0.27, min(s, 0.18)
-    else:
-        warm_yellow = 0.08 <= h <= 0.19
-        s = min(s, 0.62)
-        l = 0.40 if warm_yellow else 0.44
-        if 0.30 <= h <= 0.52:         # greens look lighter than they are
-            l = 0.36
+MARK_CONTRAST = 2.3   # white on Bitcoin's own orange
+
+
+def contrast_with_white(rgb):
+    """WCAG contrast of white on this colour."""
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+    return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+
+
+def disc_colour(hex_colour):
+    rgb = tuple(int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, l, s = colorsys.rgb_to_hls(*rgb)
+    s = min(s, 0.88)                  # nothing neon beside the wallet's one blue
+    if s < 0.25:                      # the greys and navies, light enough to stand off a dark card
+        l = max(l, 0.32)
+    while contrast_with_white(colorsys.hls_to_rgb(h, l, s)) < MARK_CONTRAST:
+        l -= 0.005
     return tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(h, l, s))
 
 
@@ -98,7 +104,7 @@ def icon(symbol):
     mark = mark.filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: int(np.clip((v - 96) * 2.0 + 64, 0, 255)))
 
     disc = Image.new('RGBA', (canvas, canvas), (0, 0, 0, 0))
-    ImageDraw.Draw(disc).ellipse([0, 0, canvas - 1, canvas - 1], fill=calm(COLOUR[symbol]) + (255,))
+    ImageDraw.Draw(disc).ellipse([0, 0, canvas - 1, canvas - 1], fill=disc_colour(COLOUR[symbol]) + (255,))
     white = Image.new('RGBA', mark.size, (255, 255, 255, 255))
     disc.paste(white, ((canvas - mark.width) // 2, (canvas - mark.height) // 2), mark)
     return disc.resize((SIZE, SIZE), Image.LANCZOS)

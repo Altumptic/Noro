@@ -39,26 +39,12 @@ public sealed record StakingOption(string Symbol, string Name, string Apr, strin
 /// <summary>A coin on/off toggle for restricting which coins a wallet shows.</summary>
 public sealed record CoinToggle(string Symbol, string Name, bool Enabled)
 {
-    public string BadgeColor => CoinBadge.Color(Symbol);
-    public string BadgeGlyph => CoinGlyphs.For(Symbol);
-    public Bitmap? BadgeLogo => CoinBadge.Logo(Symbol);
-    public bool HasBadgeLogo => CoinBadge.HasLogo(Symbol);
-    /// <summary>The disc behind the coin mark: transparent when we have a real round logo (it is
-    /// already a complete brand icon), else the brand colour behind the letter-glyph fallback.</summary>
-    public string BadgeBg => HasBadgeLogo ? "Transparent" : BadgeColor;
 }
 
 /// <summary>A staking row personalised to the user's holdings.</summary>
 public sealed record StakingRowViewModel(
     string Symbol, string Name, string Apr, string Method, string HoldLabel, bool HasHolding)
 {
-    public string BadgeColor => CoinBadge.Color(Symbol);
-    public string BadgeGlyph => CoinGlyphs.For(Symbol);
-    public Bitmap? BadgeLogo => CoinBadge.Logo(Symbol);
-    public bool HasBadgeLogo => CoinBadge.HasLogo(Symbol);
-    /// <summary>The disc behind the coin mark: transparent when we have a real round logo (it is
-    /// already a complete brand icon), else the brand colour behind the letter-glyph fallback.</summary>
-    public string BadgeBg => HasBadgeLogo ? "Transparent" : BadgeColor;
 }
 
 public sealed record WalletAccountViewModel(
@@ -110,6 +96,14 @@ public sealed record WalletAccountViewModel(
     /// decimals that contract reports.</summary>
     public bool IsSpendableToken => Contract.Length > 0 && TokenDecimals >= 0;
 
+    /// <summary>
+    /// True when the row is what its ticker says: a blockchain's own coin, or a token on a contract the
+    /// wallet recognises. Only such a row is priced, shows a logo and joins the coin's row on Home; a
+    /// token that merely calls itself LTC stays on its own, in letters, without a price.
+    /// </summary>
+    public bool IsVerified =>
+        Contract.Length == 0 || Umbrella.Wallet.Core.Safety.TokenIdentity.IsGenuine(Chain, Symbol, Contract);
+
     /// <summary>A jetton can only be sent when the wallet also knows which jetton-wallet contract
     /// holds it — the master cannot receive a transfer.</summary>
     public bool IsSpendableJetton => IsSpendableToken && TokenWallet.Length > 0;
@@ -140,15 +134,6 @@ public sealed record WalletAccountViewModel(
     /// of the most common ways people lose funds, so every row states it explicitly.
     /// </summary>
     public string NetworkLabel => CoinNetworks.For(Symbol, Chain);
-
-    /// <summary>Coin badge (brand-coloured disc + glyph), matching Holdings/Market.</summary>
-    public string BadgeColor => CoinBadge.Color(Symbol);
-    public string BadgeGlyph => CoinGlyphs.For(Symbol);
-    public Bitmap? BadgeLogo => CoinBadge.Logo(Symbol);
-    public bool HasBadgeLogo => CoinBadge.HasLogo(Symbol);
-    /// <summary>The disc behind the coin mark: transparent when we have a real round logo (it is
-    /// already a complete brand icon), else the brand colour behind the letter-glyph fallback.</summary>
-    public string BadgeBg => HasBadgeLogo ? "Transparent" : BadgeColor;
 }
 
 /// <summary>
@@ -393,6 +378,16 @@ public sealed record HoldingRowViewModel(
     /// <summary>The networks this coin is held on, when it is held on more than one ("TRON · Polygon").</summary>
     public string? Networks { get; init; }
 
+    /// <summary>False for a token the wallet could not match to a known contract (see
+    /// <see cref="WalletAccountViewModel.IsVerified"/>): letters instead of a logo, no price, its own row.</summary>
+    public bool IsVerified { get; init; } = true;
+
+    /// <summary>An unsolicited airdrop or a look-alike, shown only because the user asked to see them.</summary>
+    public bool IsSuspectedSpam { get; init; }
+
+    /// <summary>The token's contract; empty for a coin, and for one row standing for several networks.</summary>
+    public string Contract { get; init; } = string.Empty;
+
     public bool HasNetworks => !string.IsNullOrEmpty(Networks);
 
     /// <summary>Under the coin's name: the ticker, and the networks when there are several.</summary>
@@ -400,7 +395,9 @@ public sealed record HoldingRowViewModel(
 
     public string PriceLabel => Fx.Price(Price);
     public string AmountLabel => BalanceReadout.AmountText(Amount, Balance, Symbol);
-    public string ValueLabel => Balance == BalanceRead.Unknown ? "—" : Fx.Money(Value);
+    /// <summary>What it is worth; a dash when the amount was not read, and when something is held that has
+    /// no price — "$0.00" beside a real amount would say it is worthless, which nobody checked.</summary>
+    public string ValueLabel => Balance == BalanceRead.Unknown || (Amount > 0 && Price <= 0) ? "—" : Fx.Money(Value);
 
     /// <summary>No reading at all: the row says so rather than showing a confident zero.</summary>
     public bool IsBalanceUnknown => Balance == BalanceRead.Unknown;
@@ -416,6 +413,14 @@ public sealed record HoldingRowViewModel(
         BalanceRead.Cached => Loc.Instance["balance.stale"],
         _ => string.Empty,
     };
+
+    /// <summary>
+    /// The line under the coin's name: why the amount is a dash or not from now, otherwise the networks it
+    /// sits on. While a refresh runs every row is a last-known one for a moment, so that note waits for it.
+    /// </summary>
+    public string UnderName(bool refreshing) =>
+        IsBalanceUnknown || (IsBalanceStale && !refreshing) ? BalanceNote : Networks ?? string.Empty;
+
     public string ChangeLabel =>
         $"{(Change24h > 0 ? "▲" : Change24h < 0 ? "▼" : "·")} {Math.Abs(Change24h):0.00}%";
     public string ChangeColor =>
@@ -428,62 +433,6 @@ public sealed record HoldingRowViewModel(
 
     /// <summary>The chain this holding sits on — shown under the coin name.</summary>
     public string NetworkLabel => CoinNetworks.For(Symbol, Chain);
-
-    /// <summary>Each coin's own brand colour, so the token badges read at a glance instead of
-    /// being ten identical grey discs. Falls back to the app violet for anything unmapped.</summary>
-    public string BadgeColor => Symbol.ToUpperInvariant() switch
-    {
-        "BTC" => "#F7931A",
-        "ETH" => "#627EEA",
-        "LTC" => "#4C6FB1",
-        "DOGE" => "#C2A633",
-        "TRX" => "#EF0027",
-        "SOL" => "#14A87A",
-        "TON" => "#0098EA",
-        "ADA" => "#2A5ED9",
-        "XMR" => "#F26822",
-        "USDT" => "#26A17B",
-        _ => "#4B5563",
-    };
-
-    /// <summary>No glow: the icons are flat, like the rest of the house style. Typed as
-    /// <see cref="Avalonia.Media.BoxShadows"/> because that is what the badge binds.</summary>
-    public Avalonia.Media.BoxShadows BadgeShadow => default;
-
-    /// <summary>A single recognizable mark for each coin, replacing the 3-letter ticker on the badge.
-    /// Uses each coin's own currency/symbol glyph where one exists (rendered in a symbol-capable
-    /// font); anything unmapped falls back to its initial.</summary>
-    public string BadgeGlyph => CoinGlyphs.For(Symbol);
-    public Bitmap? BadgeLogo => CoinBadge.Logo(Symbol);
-    public bool HasBadgeLogo => CoinBadge.HasLogo(Symbol);
-    /// <summary>The disc behind the coin mark: transparent when we have a real round logo (it is
-    /// already a complete brand icon), else the brand colour behind the letter-glyph fallback.</summary>
-    public string BadgeBg => HasBadgeLogo ? "Transparent" : BadgeColor;
-}
-
-/// <summary>Coin badge marks — the coins' own currency symbols, so the token badges read as logos
-/// rather than tickers, without shipping any external icon set.</summary>
-public static class CoinGlyphs
-{
-    private static readonly Dictionary<string, string> Map = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["BTC"] = "₿",   // ₿
-        ["ETH"] = "Ξ",   // Ξ
-        ["LTC"] = "Ł",   // Ł
-        ["DOGE"] = "Ð",  // Ð
-        ["ADA"] = "₳",   // ₳
-        ["USDT"] = "₮",  // ₮
-        ["XMR"] = "ɱ",   // ɱ
-        ["SOL"] = "◎",   // ◎
-        ["TON"] = "◈",   // ◈
-        ["TRX"] = "▲",   // ▲
-        ["BNB"] = "◆",   // ◆
-        ["MATIC"] = "⬡", // ⬡
-    };
-
-    public static string For(string symbol) =>
-        Map.TryGetValue(symbol ?? "", out var g) ? g
-        : string.IsNullOrEmpty(symbol) ? "?" : symbol[..1].ToUpperInvariant();
 }
 
 /// <summary>Each coin's brand colour for its badge disc, so Market/Receive/Holdings all read the
@@ -536,23 +485,44 @@ public static class CoinBadge
         // construction (Nano and Decred from the pack itself).
         "XLM", "ATOM", "NEAR", "XNO", "DCR",
     };
-    private static readonly Dictionary<string, Bitmap> LogoCache = new(StringComparer.OrdinalIgnoreCase);
+    // Written by the warm-up as well as by the window.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Bitmap> LogoCache =
+        new(StringComparer.OrdinalIgnoreCase);
 
-    public static bool HasLogo(string? symbol) => LogoSymbols.Contains((symbol ?? "").ToUpperInvariant());
+    /// <summary>A coin that trades under more than one ticker, and the file its logo is kept in.</summary>
+    private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["POL"] = "MATIC", ["GRAM"] = "TON",
+    };
+
+    private static string LogoKey(string? symbol)
+    {
+        var key = (symbol ?? "").Trim().ToUpperInvariant();
+        return Aliases.GetValueOrDefault(key, key);
+    }
+
+    /// <summary>The widest a mark is drawn, in pixels: 48 on a phone at three pixels to the unit.</summary>
+    private const int LogoPixels = 144;
+
+    public static bool HasLogo(string? symbol) => LogoSymbols.Contains(LogoKey(symbol));
+
+    /// <summary>Reads every logo into memory, so the first list that shows them does not wait for files.</summary>
+    public static void Preload()
+    {
+        foreach (var symbol in LogoSymbols) Logo(symbol);
+    }
 
     /// <summary>The round logo bitmap for a symbol (cached), or null when there is no bundled logo.</summary>
     public static Bitmap? Logo(string? symbol)
     {
-        var key = (symbol ?? "").ToUpperInvariant();
+        var key = LogoKey(symbol);
         if (!LogoSymbols.Contains(key)) return null;
         if (LogoCache.TryGetValue(key, out var cached)) return cached;
         try
         {
             using var s = Avalonia.Platform.AssetLoader.Open(
                 new Uri($"avares://Umbrella.Wallet.App/Assets/coins/{key}.png"));
-            var bmp = new Bitmap(s);
-            LogoCache[key] = bmp;
-            return bmp;
+            return LogoCache.GetOrAdd(key, Bitmap.DecodeToWidth(s, LogoPixels));
         }
         catch { return null; }
     }
@@ -576,8 +546,9 @@ public static class CoinBadge
 /// </summary>
 public sealed class SendOption : ObservableObject, IEquatable<SendOption>
 {
-    public SendOption(string symbol, string name, string network, string? ticker = null)
+    public SendOption(string symbol, string name, string network, string? ticker = null, bool isVerified = true)
     {
+        IsVerified = isVerified;
         Symbol = symbol;
         _name = name;
         _network = network;
@@ -586,6 +557,10 @@ public sealed class SendOption : ObservableObject, IEquatable<SendOption>
 
     /// <summary>The routing key. Never changes: it is what the option IS.</summary>
     public string Symbol { get; }
+
+    /// <summary>False for a token on a contract the wallet does not know: it is offered, in letters, and
+    /// never under the logo of the coin whose ticker it uses.</summary>
+    public bool IsVerified { get; }
 
     private string _name;
     private string _network;
@@ -980,13 +955,6 @@ public sealed record MarketRowViewModel(
     public bool IsToken => CoinKinds.IsToken(Symbol);
 
     /// <summary>Coin badge (brand-coloured disc + glyph), matching Holdings.</summary>
-    public string BadgeColor => CoinBadge.Color(Symbol);
-    public string BadgeGlyph => CoinGlyphs.For(Symbol);
-    public Bitmap? BadgeLogo => CoinBadge.Logo(Symbol);
-    public bool HasBadgeLogo => CoinBadge.HasLogo(Symbol);
-    /// <summary>The disc behind the coin mark: transparent when we have a real round logo (it is
-    /// already a complete brand icon), else the brand colour behind the letter-glyph fallback.</summary>
-    public string BadgeBg => HasBadgeLogo ? "Transparent" : BadgeColor;
 }
 
 /// <summary>

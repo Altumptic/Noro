@@ -48,11 +48,12 @@ public partial class MainViewModel
     [ObservableProperty] private string _assetStatusColor = Theming.MutedHex;
     [ObservableProperty] private string _assetDerivation = string.Empty;
     [ObservableProperty] private string _assetPrivacyNote = string.Empty;
-    [ObservableProperty] private string _assetBadgeColor = "#5B4BD6";
-    [ObservableProperty] private string _assetBadgeBg = "Transparent";
-    [ObservableProperty] private string _assetBadgeGlyph = string.Empty;
-    [ObservableProperty] private Bitmap? _assetBadgeLogo;
-    [ObservableProperty] private bool _assetHasBadgeLogo;
+    /// <summary>False when the page is about a token the wallet cannot vouch for: letters, no logo.</summary>
+    [ObservableProperty] private bool _assetIsVerified = true;
+    private string _assetContract = string.Empty;
+
+    /// <summary>Why a token has neither price nor logo, with its contract; empty for anything known.</summary>
+    [ObservableProperty] private string _assetUnverifiedNote = string.Empty;
     [ObservableProperty] private bool _assetCanSend;
     [ObservableProperty] private bool _assetCanSwap;
     [ObservableProperty] private bool _assetHasHistory;
@@ -76,11 +77,21 @@ public partial class MainViewModel
     /// actually supported. A coin with no derived account still opens: it shows the honest
     /// "not available in this wallet" status rather than a blank page.
     /// </summary>
+    /// <param name="which">The coin's ticker, or the holdings row that was pressed. A row matters for a
+    /// token the wallet cannot vouch for: its page is about that contract, not about the coin whose
+    /// ticker it uses.</param>
     [RelayCommand]
-    private void OpenAssetDetails(string? symbol)
+    private void OpenAssetDetails(object? which)
     {
+        var row = which as HoldingRowViewModel;
+        var symbol = row?.Symbol ?? which as string;
         if (string.IsNullOrWhiteSpace(symbol)) return;
         var sym = symbol.Trim().ToUpperInvariant();
+        var verified = row?.IsVerified ?? true;
+        var contract = verified ? string.Empty : row!.Contract;
+        bool Matches(string ticker, bool rowVerified, string rowContract) =>
+            string.Equals(ticker, sym, StringComparison.OrdinalIgnoreCase) && rowVerified == verified &&
+            (verified || string.Equals(rowContract, contract, StringComparison.OrdinalIgnoreCase));
 
         // Snapshot collections — market/holdings refresh can mutate ObservableCollections on another
         // thread while we enumerate, which throws InvalidOperationException.
@@ -88,19 +99,22 @@ public partial class MainViewModel
         var accounts = Accounts.ToArray();
         var market = Market.ToArray();
 
-        var holding = holdings.FirstOrDefault(h => string.Equals(h.Symbol, sym, StringComparison.OrdinalIgnoreCase));
-        var account = accounts.FirstOrDefault(a => string.Equals(a.Symbol, sym, StringComparison.OrdinalIgnoreCase));
-        var priceRow = market.FirstOrDefault(m => string.Equals(m.Symbol, sym, StringComparison.OrdinalIgnoreCase));
+        var holding = holdings.FirstOrDefault(h => Matches(h.Symbol, h.IsVerified, h.Contract));
+        var account = accounts.FirstOrDefault(a => Matches(a.Symbol, a.IsVerified, a.Contract));
+        var priceRow = !verified ? null : market.FirstOrDefault(m => string.Equals(m.Symbol, sym, StringComparison.OrdinalIgnoreCase));
 
         AssetSymbol = sym;
+        AssetIsVerified = verified;
+        _assetContract = contract;
+        AssetUnverifiedNote = verified ? string.Empty : string.Format(Loc.Instance["asset.unverified"], contract);
         AssetNetworks.Clear();
-        foreach (var a in accounts.Where(a => string.Equals(a.Symbol, sym, StringComparison.OrdinalIgnoreCase) &&
-                                              a.SupportStatus is "Ready" or "Receive only" && !a.IsSuspectedSpam &&
+        foreach (var a in accounts.Where(a => Matches(a.Symbol, a.IsVerified, a.Contract) &&
+                                              a.SupportStatus is "Ready" or "Receive only" && (!verified || !a.IsSuspectedSpam) &&
                                               a.Amount > 0))
         {
             AssetNetworks.Add(new AssetNetworkRow(a.Chain,
                 BalanceReadout.AmountText(a.Amount, a.Balance, a.Symbol),
-                a.Balance == BalanceRead.Unknown ? "—" : Fx.Money(a.Amount * a.Price)));
+                a.Balance == BalanceRead.Unknown || a.Price <= 0 ? "—" : Fx.Money(a.Amount * a.Price)));
         }
         OnPropertyChanged(nameof(HasAssetNetworks));
         AssetName = holding?.Name ?? account?.Name ?? priceRow?.Name ?? sym;
@@ -115,24 +129,28 @@ public partial class MainViewModel
         AssetStatusLabel = account?.StatusLabel ?? "Not in this wallet";
         AssetStatusColor = account?.StatusColor ?? Theming.MutedHex;
         AssetDerivation = account?.Derivation ?? string.Empty;
-        AssetBadgeColor = CoinBadge.Color(sym);
-        AssetBadgeGlyph = CoinGlyphs.For(sym);
-        AssetBadgeLogo = CoinBadge.Logo(sym);
-        AssetHasBadgeLogo = CoinBadge.HasLogo(sym);
-        AssetBadgeBg = AssetHasBadgeLogo ? "Transparent" : AssetBadgeColor;
 
         // Capabilities and the privacy note come from the catalog, never from this page's own opinion.
-        var chain = ParseChain(sym);
+        var chain = verified ? ParseChain(sym) : null;
         var info = chain is not null ? ChainCatalog.Get(chain.Value) : null;
         // An action is only offered where there is a REAL derived address behind it: while the vault is
         // locked the account rows are placeholders ("Unlock wallet to derive address"), and offering
         // Send from one of those would be a promise the wallet cannot keep.
-        AssetCanSend = info?.CanSend == true && AssetHasAddress;
+        // A token is not in the catalog: what it can do is what the Send picker offers for it.
+        var tokenSend = info is null ? AssetSendOption() : null;
+        AssetCanSend = (info?.CanSend == true || tokenSend is not null) && AssetHasAddress;
         AssetCanSwap = info?.CanSwap == true && AssetHasAddress;
         AssetHasHistory = info?.HasHistory == true;
         AssetPrivacyNote = info?.PrivacyNote ?? string.Empty;
         AssetCapabilityLine = info is null
-            ? Loc.Instance["asset.capNone"]
+            ? account is { Contract.Length: > 0 }
+                ? string.Join(" · ", new[]
+                {
+                    Loc.Instance["asset.capReceive"],
+                    tokenSend is not null ? Loc.Instance["asset.capSend"] : null,
+                    Loc.Instance["asset.capBalance"],
+                }.Where(x => x is not null))
+                : Loc.Instance["asset.capNone"]
             : string.Join(" · ", new[]
             {
                 info.CanReceive ? Loc.Instance["asset.capReceive"] : null,
@@ -165,18 +183,35 @@ public partial class MainViewModel
     private void AssetReceive()
     {
         var account = Accounts.FirstOrDefault(a =>
-            string.Equals(a.Symbol, AssetSymbol, StringComparison.OrdinalIgnoreCase) && IsRealAddress(a.Address));
+            string.Equals(a.Symbol, AssetSymbol, StringComparison.OrdinalIgnoreCase) && IsRealAddress(a.Address) &&
+            (AssetIsVerified ? a.IsVerified : string.Equals(a.Contract, _assetContract, StringComparison.OrdinalIgnoreCase)));
         if (account is null) return;
         SelectSection("Receive");
         SelectReceiveAccountCommand.Execute(account);
+    }
+
+    /// <summary>
+    /// What Send offers for the coin on this page: the coin itself, or the token held on the network that has
+    /// the most of it. A token nobody can vouch for is matched by its contract, never by its ticker.
+    /// </summary>
+    private SendOption? AssetSendOption()
+    {
+        if (!AssetIsVerified)
+            return SendableAssetOptions.FirstOrDefault(o =>
+                string.Equals(ContractFromSendKey(o.Symbol), _assetContract, StringComparison.OrdinalIgnoreCase));
+
+        return SendableAssetOptions
+            .Where(o => o.IsVerified && string.Equals(o.DisplayTicker, AssetSymbol, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(o => ContractFromSendKey(o.Symbol) is null && ParseChain(o.Symbol) is not null)
+            .ThenByDescending(o => AccountForSendKey(o.Symbol)?.Amount ?? 0)
+            .FirstOrDefault();
     }
 
     /// <summary>Send this exact coin — jumps to Send with the asset already picked.</summary>
     [RelayCommand]
     private void AssetSend()
     {
-        var option = SendableAssets.FirstOrDefault(o =>
-            string.Equals(o.Symbol, AssetSymbol, StringComparison.OrdinalIgnoreCase));
+        var option = AssetSendOption();
         SelectSection("Send");
         if (option is not null) SelectedSendAsset = option;
     }

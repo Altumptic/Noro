@@ -64,11 +64,6 @@ public sealed partial class StakeChainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasItems));
     }
 
-    public string BadgeColor => CoinBadge.Color(Symbol);
-    public string BadgeGlyph => CoinGlyphs.For(Symbol);
-    public Avalonia.Media.Imaging.Bitmap? BadgeLogo => CoinBadge.Logo(Symbol);
-    public bool HasBadgeLogo => CoinBadge.HasLogo(Symbol);
-    public string BadgeBg => HasBadgeLogo ? "Transparent" : BadgeColor;
 }
 
 /// <summary>One position inside a coin's staking: what it is, how much, and what can be done with it now.</summary>

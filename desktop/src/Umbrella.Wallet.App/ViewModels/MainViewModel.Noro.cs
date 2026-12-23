@@ -60,6 +60,10 @@ public partial class MainViewModel
 
     // ---------------- the send review: what changes, and what Noro checked ----------------
 
+    /// <summary>False when what is being sent is a token the wallet cannot vouch for: the review then shows
+    /// letters, never the logo of the coin whose ticker it uses.</summary>
+    public bool SendReviewIsVerified => SelectedSendAsset?.IsVerified ?? false;
+
     /// <summary>The ticker being sent, for the review's round mark.</summary>
     public string SendReviewSymbol
     {
@@ -142,6 +146,7 @@ public partial class MainViewModel
                 OnPropertyChanged(nameof(SendChecksClear));
                 OnPropertyChanged(nameof(SendChecksTitle));
                 OnPropertyChanged(nameof(SendReviewSymbol));
+                OnPropertyChanged(nameof(SendReviewIsVerified));
                 OnPropertyChanged(nameof(SendReviewNetwork));
                 break;
             case nameof(SendReviewAmount):

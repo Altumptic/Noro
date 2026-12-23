@@ -222,14 +222,7 @@
                       Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleWalletCoinCommand}"
                       CommandParameter="{Binding Symbol}" Classes.active="{Binding Enabled}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Border Width="16" Height="16" CornerRadius="8" Background="{Binding BadgeBg}" ClipToBounds="True">
-                    <Panel>
-                      <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" Text="{Binding BadgeGlyph}"
-                                 FontSize="9" FontWeight="Bold" Foreground="#FFFFFF" IsVisible="{Binding !HasBadgeLogo}"
-                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                    </Panel>
-                  </Border>
+                  <controls:CoinMark Width="16" Height="16" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
                   <TextBlock Text="{Binding Symbol}" VerticalAlignment="Center"/>
                 </StackPanel>
               </Button>

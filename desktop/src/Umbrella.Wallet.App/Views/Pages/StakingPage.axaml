@@ -98,13 +98,7 @@
           <Border Classes="card" Margin="0,0,0,12" Padding="18,16">
             <StackPanel Spacing="12">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Width="42" Height="42" CornerRadius="21" Background="{Binding BadgeBg}" VerticalAlignment="Center" ClipToBounds="True">
-                  <Panel>
-                    <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" Text="{Binding BadgeGlyph}" FontSize="19" FontWeight="Bold"
-                               Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasBadgeLogo}"/>
-                    <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                  </Panel>
-                </Border>
+                <controls:CoinMark Width="42" Height="42" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
                   <TextBlock FontSize="11.5" Foreground="{DynamicResource UmTextDim}">
@@ -187,13 +181,7 @@
           <DataTemplate x:DataType="vm:StakingRowViewModel">
             <Border BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,1,0,0" Padding="16,12">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <Border Width="34" Height="34" CornerRadius="17" Background="{Binding BadgeBg}" VerticalAlignment="Center" ClipToBounds="True">
-                  <Panel>
-                    <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" Text="{Binding BadgeGlyph}" FontSize="15" FontWeight="Bold"
-                               Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasBadgeLogo}"/>
-                    <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                  </Panel>
-                </Border>
+                <controls:CoinMark Width="34" Height="34" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MinWidth="0">
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                   <TextBlock Text="{Binding Method}" FontSize="11.5" Foreground="{DynamicResource UmTextDim}" TextWrapping="Wrap"/>

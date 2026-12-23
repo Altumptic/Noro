@@ -23,7 +23,6 @@
         <local:ChangeWashConverter x:Key="ChangeWash" />
         <local:ActivityLabelConverter x:Key="ActivityLabel" />
         <local:ThemeBrushConverter x:Key="ThemeBrush" />
-        <local:CoinLogoConverter x:Key="CoinLogo" />
         <local:ChartLinePointConverter x:Key="HLineStart" Kind="HStart" />
         <local:ChartLinePointConverter x:Key="HLineEnd" Kind="HEnd" />
         <local:ChartLinePointConverter x:Key="VLineStart" Kind="VStart" />
@@ -43,14 +42,7 @@
                     Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).SelectMarketCoinCommand}"
                     CommandParameter="{Binding}">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                    <Border Width="26" Height="26" CornerRadius="13" Background="{Binding BadgeBg}" ClipToBounds="True" VerticalAlignment="Center">
-                        <Panel>
-                            <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" FontSize="12.5" FontWeight="Bold"
-                                       Foreground="#FFFFFF" Text="{Binding BadgeGlyph}" IsVisible="{Binding !HasBadgeLogo}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                        </Panel>
-                    </Border>
+                    <controls:CoinMark Width="26" Height="26" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
                     <TextBlock Grid.Column="1" Text="{Binding Symbol}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="2" Classes="mono" FontSize="12" Text="{Binding PriceLabel}" VerticalAlignment="Center"/>
                     <TextBlock Grid.Column="3" Classes="mono" FontSize="11.5" Text="{Binding ChangeLabel}" Foreground="{Binding ChangeColor}"

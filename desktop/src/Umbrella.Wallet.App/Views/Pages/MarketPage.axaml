@@ -57,10 +57,7 @@
                       CommandParameter="{Binding Symbol}">
                 <TextBlock Text="{Binding WatchGlyph}" Foreground="{Binding WatchColor}" FontSize="14"/>
               </Button>
-              <Border Grid.Column="1" Width="36" Height="36" CornerRadius="18" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
-                <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
-              </Border>
+              <controls:CoinMark Grid.Column="1" Width="36" Height="36" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
               <StackPanel Grid.Column="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                 <TextBlock FontSize="10.5" Foreground="{DynamicResource UmTextMuted}" Text="{Binding NetworkLabel}"

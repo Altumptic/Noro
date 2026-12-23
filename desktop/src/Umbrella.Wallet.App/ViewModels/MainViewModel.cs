@@ -4856,7 +4856,8 @@ public partial class MainViewModel : ViewModelBase
     private static WalletAccountViewModel WithPrice(
         WalletAccountViewModel row, IReadOnlyDictionary<string, (decimal, decimal)>? prices)
     {
-        if (prices is null || !prices.TryGetValue(row.Symbol, out var quote) || quote.Item1 <= 0m) return row;
+        // The feed is keyed by ticker, and only a verified row is what its ticker says.
+        if (!row.IsVerified || prices is null || !prices.TryGetValue(row.Symbol, out var quote) || quote.Item1 <= 0m) return row;
         var (usd, change) = ((double)quote.Item1, (double)quote.Item2);
         return row.Price == usd && row.Change24h == change ? row : row with { Price = usd, Change24h = change };
     }
@@ -5256,19 +5257,19 @@ public partial class MainViewModel : ViewModelBase
 
         foreach (var tok in tokens)
         {
-            // A ticker is a string anybody can set: a token copying "USDT" (or the network's own coin)
-            // on any contract but the real one is worth nothing here and folds away — the fake-balance
-            // scam priced a million worthless "USDT" at a million dollars and, being priced, was exempt
-            // from the spam check.
+            // A ticker is a string anybody can set, so a price belongs to a contract, never to a ticker: a
+            // token calling itself "USDT", "LTC" or the network's own coin on any contract but the real one
+            // is worth nothing here and folds away. The fake-balance scam priced a million worthless "USDT"
+            // at a million dollars and, being priced, was exempt from the spam check.
             var identity = Umbrella.Wallet.Core.Safety.TokenIdentity.Judge(chain, tok.Symbol, tok.Contract);
             var impersonation = identity == Umbrella.Wallet.Core.Safety.TokenIdentityVerdict.Impersonation;
 
             // Price known tokens from the live feed; the real stablecoins sit at $1 when the feed has no
             // quote; an unknown token shows its real amount at $0 rather than an invented price.
-            var usd = impersonation ? 0.0
+            var genuine = identity == Umbrella.Wallet.Core.Safety.TokenIdentityVerdict.Genuine;
+            var usd = !genuine ? 0.0
                 : prices.TryGetValue(tok.Symbol, out var pr) && pr.Usd > 0m ? (double)pr.Usd
-                : identity == Umbrella.Wallet.Core.Safety.TokenIdentityVerdict.Genuine
-                  && tok.Symbol is "USDT" or "USDC" or "DAI" ? 1.0
+                : tok.Symbol is "USDT" or "USDC" or "DAI" ? 1.0
                 : 0.0;
 
             // Unsolicited airdrop tokens arrive in every TRON/Ethereum account and their NAME is the
@@ -6348,12 +6349,14 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>
     /// One row per coin, whatever networks it sits on: USDT on TRON, Ethereum and Polygon is one "Tether"
     /// row with the total, the networks named under it; ETH on Ethereum and on the rollups is one ETH row.
-    /// Only this wallet's own accounts are combined — a watched address, an exchange balance or a
-    /// suspected airdrop keeps its own row — and the asset page lists each network separately.
+    /// Only this wallet's own accounts are combined — a watched address, an exchange balance, a suspected
+    /// airdrop or a token the wallet cannot vouch for keeps its own row — and the asset page lists each
+    /// network separately.
     /// </summary>
     public static List<HoldingRowViewModel> AggregateAcrossNetworks(List<HoldingRowViewModel> rows)
     {
-        static bool Own(HoldingRowViewModel h) => h.SupportStatus is "Ready" or "Receive only";
+        static bool Own(HoldingRowViewModel h) =>
+            h.SupportStatus is "Ready" or "Receive only" && h.IsVerified && !h.IsSuspectedSpam;
         var result = new List<HoldingRowViewModel>();
         var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
@@ -6459,14 +6462,17 @@ public partial class MainViewModel : ViewModelBase
         var built = visible.Select(a => new HoldingRowViewModel(
             a.Symbol, a.Name, a.Chain, a.Price, a.Amount,
             a.Balance == BalanceRead.Unknown ? 0 : a.Price * a.Amount,
-            a.Change24h, a.Address, a.SupportStatus, a.Balance, a.UnreadNote));
+            a.Change24h, a.Address, a.SupportStatus, a.Balance, a.UnreadNote)
+        {
+            IsVerified = a.IsVerified, IsSuspectedSpam = a.IsSuspectedSpam, Contract = a.Contract,
+        });
         built = AggregateAcrossNetworks(built.ToList());
 
         var sparks = Market.Where(m => m.HasSpark)
             .GroupBy(m => m.Symbol, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Spark, StringComparer.OrdinalIgnoreCase);
         foreach (var h in HoldingsSorter.Order(built, HoldingsSort))
-            Holdings.Add(sparks.TryGetValue(h.Symbol, out var spark) ? h with { Spark = spark } : h);
+            Holdings.Add(h.IsVerified && sparks.TryGetValue(h.Symbol, out var spark) ? h with { Spark = spark } : h);
         ApplyMarketHoldings();
         OnPropertyChanged(nameof(SwapFromBalanceLabel));   // the Swap screen's "balance" line
         OnPropertyChanged(nameof(SwapWalletLabel));

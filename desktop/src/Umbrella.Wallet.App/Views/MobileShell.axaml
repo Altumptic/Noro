@@ -376,17 +376,22 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:HoldingRowViewModel">
-                  <Button Classes="mtoken" Command="{Binding #MobileRoot.((vm:MainViewModel)DataContext).OpenAssetDetailsCommand}" CommandParameter="{Binding Symbol}">
+                  <Button Classes="mtoken" Command="{Binding #MobileRoot.((vm:MainViewModel)DataContext).OpenAssetDetailsCommand}" CommandParameter="{Binding}">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                      <Border Width="44" Height="44" CornerRadius="22" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="12" FontWeight="Bold"
-                                   Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      </Border>
+                      <controls:CoinMark Width="44" Height="44" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="{Binding IsVerified}"/>
                       <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MinWidth="0">
                         <TextBlock Text="{Binding Name}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding AmountLabel}" FontSize="12.5" Foreground="{DynamicResource UmTextDim}" TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding #MobileRoot.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
+                        <TextBlock x:Name="UnderName" FontSize="11.5" Foreground="{DynamicResource UmTextDim}" TextWrapping="Wrap"
+                                   IsVisible="{Binding #UnderName.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                          <TextBlock.Text>
+                            <MultiBinding Converter="{x:Static app:HoldingUnderNameConverter.Instance}">
+                              <Binding/>
+                              <Binding Path="#MobileRoot.((vm:MainViewModel)DataContext).IsRefreshing"/>
+                            </MultiBinding>
+                          </TextBlock.Text>
+                        </TextBlock>
                       </StackPanel>
                       <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
                         <TextBlock Classes="serif" FontSize="16" HorizontalAlignment="Right" Text="{Binding ValueLabel}"

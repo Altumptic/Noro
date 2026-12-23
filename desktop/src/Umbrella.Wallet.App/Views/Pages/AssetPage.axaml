@@ -17,15 +17,8 @@
     <!-- Identity + price header -->
     <Border Classes="card" Padding="20,16">
       <Grid ColumnDefinitions="Auto,*,Auto">
-        <Border Width="46" Height="46" CornerRadius="23" Background="{Binding AssetBadgeBg}"
-                ClipToBounds="True" VerticalAlignment="Center">
-          <Panel>
-            <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" FontSize="20" FontWeight="Bold"
-                       Foreground="#FFFFFF" Text="{Binding AssetBadgeGlyph}" IsVisible="{Binding !AssetHasBadgeLogo}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            <Image Source="{Binding AssetBadgeLogo}" IsVisible="{Binding AssetHasBadgeLogo}" Stretch="Uniform"/>
-          </Panel>
-        </Border>
+        <controls:CoinMark Width="46" Height="46" VerticalAlignment="Center"
+                           Symbol="{Binding AssetSymbol}" IsVerified="{Binding AssetIsVerified}"/>
         <StackPanel Grid.Column="1" Margin="14,0" Spacing="3" VerticalAlignment="Center">
           <TextBlock Text="{Binding AssetName}" FontSize="20" FontWeight="SemiBold"/>
           <TextBlock Text="{Binding AssetNetwork}" FontSize="11.5" Foreground="{DynamicResource UmTextDim}"
@@ -38,6 +31,12 @@
                      Text="{Binding AssetChangeLabel}" Foreground="{Binding AssetChangeColor}"/>
         </StackPanel>
       </Grid>
+    </Border>
+
+    <!-- A token the wallet cannot vouch for: said before the amount, with the contract to check. -->
+    <Border Classes="card" Padding="16,12" IsVisible="{Binding !AssetIsVerified}">
+      <SelectableTextBlock FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource UmWarn}"
+                           Text="{Binding AssetUnverifiedNote}"/>
     </Border>
 
     <!-- Holding. Follows the same hide-balances rule as the rest of the wallet. -->

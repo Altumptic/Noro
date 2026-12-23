@@ -147,21 +147,6 @@ public sealed class BoolToWeightConverter : IValueConverter
 }
 
 /// <summary>
-/// A coin's logo from its ticker, for a picker row — or nothing, when the wallet ships no logo for it
-/// (the row then shows the ticker alone rather than a made-up mark).
-/// </summary>
-public sealed class CoinLogoConverter : IValueConverter
-{
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is string symbol && Umbrella.Wallet.App.ViewModels.CoinBadge.HasLogo(symbol)
-            ? Umbrella.Wallet.App.ViewModels.CoinBadge.Logo(symbol)
-            : null;
-
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        throw new NotSupportedException();
-}
-
-/// <summary>
 /// A brush from a theme resource key ("UmAccentBright") or a literal colour (Theming.DangerHex); with the
 /// parameter "wash", the same colour faint, for an icon's disc. Lets data pick a THEMED colour.
 /// </summary>
@@ -233,4 +218,14 @@ public sealed class SidebarPositionName : Avalonia.Data.Converters.IValueConvert
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+/// <summary>The line under a holding's name from the row and whether a refresh is running
+/// (<see cref="Umbrella.Wallet.App.ViewModels.HoldingRowViewModel.UnderName"/>).</summary>
+public sealed class HoldingUnderNameConverter : IMultiValueConverter
+{
+    public static readonly HoldingUnderNameConverter Instance = new();
+
+    public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        values is [ViewModels.HoldingRowViewModel row, bool refreshing] ? row.UnderName(refreshing) : string.Empty;
 }

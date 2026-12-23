@@ -97,13 +97,7 @@
             <DataTemplate x:DataType="vm:WatchRowViewModel">
               <Border BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,0,0,1" Padding="16,12">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
-                  <Border Width="38" Height="38" CornerRadius="19" Background="{Binding BadgeBg}" VerticalAlignment="Center" ClipToBounds="True">
-                    <Panel>
-                      <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" Text="{Binding BadgeGlyph}" FontSize="17" FontWeight="Bold"
-                                 Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasBadgeLogo}"/>
-                      <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                    </Panel>
-                  </Border>
+                  <controls:CoinMark Width="38" Height="38" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MinWidth="0">
                     <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock FontSize="11" Foreground="{DynamicResource UmTextMuted}" TextTrimming="CharacterEllipsis">

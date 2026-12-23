@@ -1,13 +1,9 @@
-using System;
-using System.Globalization;
-using Avalonia.Data.Converters;
-using Avalonia.Media;
-
 namespace Umbrella.Wallet.App;
 
 /// <summary>
-/// A token's mark in Noro: its ticker on a coloured circle, never another project's logo. The four the
-/// design names have fixed colours; any other ticker gets one of the same family, always the same one.
+/// The letters of a coin that has no logo, and of a token the wallet cannot vouch for: its ticker on a
+/// coloured circle. The four the design names have fixed colours; any other ticker gets one of the same
+/// family, always the same one. Drawn by <see cref="Controls.CoinMark"/>, which decides between the two.
 /// </summary>
 public static class TokenMonogram
 {
@@ -39,13 +35,4 @@ public static class TokenMonogram
         var s = (symbol ?? string.Empty).Trim().ToUpperInvariant();
         return s.Length <= 4 ? s : s[..4];
     }
-
-    public static IValueConverter Background { get; } =
-        new FuncValueConverter<string?, IBrush>(s => new SolidColorBrush(Color.Parse(For(s).Bg)));
-
-    public static IValueConverter Foreground { get; } =
-        new FuncValueConverter<string?, IBrush>(s => new SolidColorBrush(Color.Parse(For(s).Fg)));
-
-    public static IValueConverter Text { get; } =
-        new FuncValueConverter<string?, string>(s => Label(s));
 }

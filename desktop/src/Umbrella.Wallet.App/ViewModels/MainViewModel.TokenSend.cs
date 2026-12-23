@@ -116,6 +116,8 @@ public partial class MainViewModel
         {
             var account = AccountForSendKey(option.Symbol);
             if (account is null || account.Balance == BalanceRead.Unknown || account.Amount <= 0) continue;
+            // Never a token the wallet cannot vouch for: anybody can send a million of one.
+            if (!account.IsVerified) continue;
             var score = account.Price > 0 ? account.Amount * account.Price : account.Amount * 1e-9;
             if (score > bestScore) (best, bestScore) = (option, score);
         }
@@ -158,12 +160,12 @@ public partial class MainViewModel
                     t.Network.Equals(a.Chain, StringComparison.OrdinalIgnoreCase));
                 if (evm is not null)
                     return new SendOption($"{EvmTokenSendPrefix}{evm.ChainKey}:{a.Contract}", a.Name,
-                        string.Format(Loc.Instance["send.evmTokenNetwork"], evm.Network), ticker: a.Symbol);
+                        string.Format(Loc.Instance["send.evmTokenNetwork"], evm.Network), ticker: a.Symbol, isVerified: a.IsVerified);
 
                 var prefix = spl ? SplSendPrefix : jetton ? JettonSendPrefix : tron ? TronTokenSendPrefix : TokenSendPrefix;
                 var network = spl ? "send.splNetwork" : jetton ? "send.jettonNetwork" : tron ? "send.trc20Network" : "send.erc20Network";
 
-                return new SendOption(prefix + a.Contract, a.Name, Loc.Instance[network], ticker: a.Symbol);
+                return new SendOption(prefix + a.Contract, a.Name, Loc.Instance[network], ticker: a.Symbol, isVerified: a.IsVerified);
             })
             .ToList();
 

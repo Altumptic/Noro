@@ -72,10 +72,7 @@
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="net:SwapAsset">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" Margin="0,2">
-                      <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Center" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
-                        <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
-                      </Border>
+                      <controls:CoinMark Width="28" Height="28" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
                       <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding Network}" FontSize="10.5" Foreground="{DynamicResource UmTextDim}"
@@ -124,10 +121,7 @@
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="net:SwapAsset">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" Margin="0,2">
-                      <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Center" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
-                        <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
-                      </Border>
+                      <controls:CoinMark Width="28" Height="28" VerticalAlignment="Center" Symbol="{Binding Symbol}" IsVerified="True"/>
                       <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding Network}" FontSize="10.5" Foreground="{DynamicResource UmTextDim}"

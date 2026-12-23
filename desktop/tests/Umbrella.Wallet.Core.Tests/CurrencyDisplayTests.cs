@@ -122,8 +122,13 @@ public sealed class CurrencyDisplayTests : IDisposable
     [InlineData("Ethereum", "ETH", "0x0000000000000000000000000000000000000002", TokenIdentityVerdict.Impersonation)]
     [InlineData("TRON", "TRX", "TAbc", TokenIdentityVerdict.Impersonation)]
     [InlineData("Ethereum", "BTC", "0x0000000000000000000000000000000000000003", TokenIdentityVerdict.Impersonation)]
-    [InlineData("Ethereum", "LINK", "0x514910771af9ca656af840dff83e8264ecf986ca", TokenIdentityVerdict.Unknown)]
-    [InlineData("TON", "USDT", "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe", TokenIdentityVerdict.Unknown)]
+    [InlineData("Ethereum", "LINK", "0x514910771af9ca656af840dff83e8264ecf986ca", TokenIdentityVerdict.Genuine)]
+    [InlineData("Ethereum", "LINK", "0x0000000000000000000000000000000000000004", TokenIdentityVerdict.Impersonation)]
+    // The real TON USDT master, raw and as a wallet prints it; any other address is a copy.
+    [InlineData("TON", "USDT", "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe", TokenIdentityVerdict.Genuine)]
+    [InlineData("TON", "USDT", "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs", TokenIdentityVerdict.Genuine)]
+    [InlineData("TON", "USDT", "0:0000000000000000000000000000000000000000000000000000000000000000", TokenIdentityVerdict.Impersonation)]
+    [InlineData("Ethereum", "PEPE", "0x0000000000000000000000000000000000000005", TokenIdentityVerdict.Unknown)]
     public void A_ticker_is_trusted_only_on_its_real_contract(string network, string symbol, string contract,
         TokenIdentityVerdict expected)
     {

@@ -90,8 +90,7 @@
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:SendOption">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="11" Margin="0,3">
-                <Image Width="26" Height="26" VerticalAlignment="Center" Stretch="Uniform"
-                       Source="{Binding DisplayTicker, Converter={StaticResource CoinLogo}}"/>
+                <controls:CoinMark Width="26" Height="26" VerticalAlignment="Center" Symbol="{Binding DisplayTicker}" IsVerified="{Binding IsVerified}"/>
                 <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Display}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Text="{Binding Network}" FontSize="10.5" Foreground="{DynamicResource UmTextDim}"
