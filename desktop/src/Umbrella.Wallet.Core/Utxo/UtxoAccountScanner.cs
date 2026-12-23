@@ -68,6 +68,8 @@ public sealed class UtxoAccountScanner
         _gapLimit = gapLimit > 0 ? gapLimit : DefaultGapLimit;
     }
 
+    /// <summary>Runs off the caller's thread: deriving the addresses held the window for a tenth of a
+    /// second after every unlock (N.3).</summary>
     public Task<UtxoScanResult> ScanAsync(
         string mnemonic,
         ChainId chain,
@@ -75,8 +77,11 @@ public sealed class UtxoAccountScanner
         UtxoScanFloors floors,
         IProgress<UtxoScanProgress>? progress = null,
         CancellationToken ct = default,
-        int? gapLimit = null) =>
-        ScanAsync(new SeedAddressSource(_deriver, mnemonic, chain), explorer, floors, progress, ct, gapLimit);
+        int? gapLimit = null)
+    {
+        var source = new SeedAddressSource(_deriver, mnemonic, chain);
+        return Task.Run(() => ScanAsync(source, explorer, floors, progress, ct, gapLimit), ct);
+    }
 
     /// <summary>The same walk over any source of addresses — a watched account's xpub among them (H.5).</summary>
     public async Task<UtxoScanResult> ScanAsync(

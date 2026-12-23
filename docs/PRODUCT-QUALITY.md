@@ -26,7 +26,7 @@ releases must meet. Every claim here has a proof or is marked as open. Items ref
 
 | Rank | Observation | Roadmap | State on 2026-11-14 |
 |---|---|---|---|
-| 1 | Unlock is slow, and the window stalls after the password. | N.3 | The freeze is fixed and unlock is about 1.5 s (headless, 2026-12-10). Page layout after unlock is still the slow part. |
+| 1 | Unlock is slow, and the window stalls after the password. | N.3 | The freeze is fixed and unlock is about 1.5 s (headless, 2026-12-10). Address derivation, which held the window after the password, runs off the UI thread since 2026-12-23. |
 | 2 | ZEC sends fail on the public build. | N.0 | ✅ Fixed in 4.10.0-beta.7, released 2026-12-10. |
 | 3 | No hardware wallet. Serious users ask for it first. | P2.1 (H.2) | Not started. Needs physical devices to test on. |
 | 4 | No audit. The wallet says so, which is honest, and it still weighs on trust. | R.3 | `AUDIT:NONE`. The scope for reviewers is written: [AUDIT_SCOPE.md](AUDIT_SCOPE.md). |

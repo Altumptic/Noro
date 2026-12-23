@@ -14,6 +14,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
 
+### Changed
+
+- **The window answers sooner after the password.** Bitcoin-family scans and the history read worked out their addresses
+  on the window's own thread. In the headless test the longest freeze at the first unlock went from 1.15 s to 0.3–0.65 s.
+
 ### Security
 
 - **How many addresses a wallet has used is sealed with that wallet's own key**, on every system. It was one plain

@@ -21,6 +21,9 @@ public sealed class PageSpeedTests(ITestOutputHelper output)
     /// <summary>A generous ceiling for a shared CI machine; the numbers themselves are in the output.</summary>
     private const double ReopenBudgetMs = 400;
 
+    /// <summary>Generous for a shared, cold CI machine: 0.2 to 0.4 s on the machine it was written on.</summary>
+    private const double FreezeBudgetMs = 1000;
+
     private static readonly string[] Sections =
         ["Portfolio", "Market", "Send", "Receive", "Activity", "Swap", "Security", "Settings", "Connect"];
 
@@ -60,6 +63,50 @@ public sealed class PageSpeedTests(ITestOutputHelper output)
 
         window!.Close();
         Assert.True(slow.Count == 0, "slow to reopen: " + string.Join(", ", slow));
+    }
+
+    /// <summary>
+    /// From the password to the portfolio on screen (roadmap N.3). The key derivation runs off the UI thread;
+    /// what a person feels as a freeze is the longest stretch in which the window cannot answer.
+    /// </summary>
+    [AvaloniaFact]
+    public void Unlocking_does_not_freeze_the_window()
+    {
+        UiSettings.LoadAndApply();
+        var vm = new MainViewModel(new WalletRegistry());
+        var window = new MainWindow { DataContext = vm };
+        window.Show();
+        vm.Password = ScreenshotTool.Password;
+        vm.ConfirmPassword = ScreenshotTool.Password;
+        ScreenshotTool.Wait(vm.CreateWalletCommand.ExecuteAsync(null));
+        vm.ConfirmPhraseBackupCommand.Execute(null);
+        ScreenshotTool.FillWithDemonstrationData(vm);
+        Time(() => { });
+
+        double longest = 0;
+        for (var run = 0; run < 3; run++)
+        {
+            Time(vm.LockVault);
+            vm.Password = ScreenshotTool.Password;
+            UiWork.Drain();
+            var clock = Stopwatch.StartNew();
+            longest = 0;
+            Task? unlock = null;
+            longest = Math.Max(longest, Time(() => unlock = vm.UnlockCommand.ExecuteAsync(null)));
+            while (!unlock!.IsCompleted)
+            {
+                Thread.Sleep(1);
+                longest = Math.Max(longest, Time(() => { }));
+            }
+
+            longest = Math.Max(longest, Time(() => { }));
+            output.WriteLine($"run {run + 1}: {clock.ElapsedMilliseconds} ms to the portfolio, longest freeze {longest:0} ms; " +
+                             $"{UnlockTimings.Last}; {string.Join(", ", UiWork.Drain())}");
+            Assert.True(vm.IsUnlocked);
+        }
+
+        window.Close();
+        Assert.True(longest <= FreezeBudgetMs, $"the window froze for {longest:0} ms");
     }
 
     /// <summary>The change, then everything it queued, laid out and drawn once.</summary>

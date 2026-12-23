@@ -114,6 +114,41 @@ public sealed class UtxoDiscoveryTests
         Assert.Equal(130_000, result.TotalSat);
     }
 
+    /// <summary>The window's thread starts the scan and must not pay for it (N.3); and a scan started for one
+    /// wallet never asks about the addresses of the wallet opened while it ran.</summary>
+    [Fact]
+    public async Task A_scan_leaves_the_callers_thread_and_keeps_the_passphrase_it_started_with()
+    {
+        var deriver = new HdAddressDeriver { ActivePassphrase = "hidden" };
+        var expected = Enumerable.Range(0, 3).Select(i => deriver.DeriveBitcoinLikeAt(Phrase, ChainId.Ltc, 0, (uint)i).Address)
+            .Concat(Enumerable.Range(0, 3).Select(i => deriver.DeriveBitcoinLikeAt(Phrase, ChainId.Ltc, 1, (uint)i).Address))
+            .ToHashSet();
+        var explorer = new WatchedExplorer();
+
+        var scan = new UtxoAccountScanner(deriver, gapLimit: 3).ScanAsync(Phrase, ChainId.Ltc, explorer, UtxoScanFloors.None);
+        deriver.ActivePassphrase = "";   // locked, or another wallet opened
+        var here = Environment.CurrentManagedThreadId;
+        scan.Wait();                     // this thread stays busy, so nothing else can run on it
+
+        Assert.False((await scan).Partial);
+        Assert.Equal(expected, explorer.Asked.Select(a => a.Address).ToHashSet());
+        Assert.DoesNotContain(here, explorer.Asked.Select(a => a.Thread));
+    }
+
+    private sealed class WatchedExplorer : IUtxoExplorer
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<(string Address, int Thread)> Asked { get; } = new();
+
+        public Task<AddressActivity> GetActivityAsync(string address, CancellationToken ct)
+        {
+            Asked.Enqueue((address, Environment.CurrentManagedThreadId));
+            return Task.FromResult(new AddressActivity(false, 0));
+        }
+
+        public Task<IReadOnlyList<ExplorerUtxo>> GetUtxosAsync(string address, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ExplorerUtxo>>([]);
+    }
+
     private sealed class FakeExplorer : IUtxoExplorer
     {
         private readonly Dictionary<string, List<ExplorerUtxo>> _utxos = new();
