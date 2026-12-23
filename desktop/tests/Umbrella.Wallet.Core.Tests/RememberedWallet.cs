@@ -79,6 +79,10 @@ internal sealed class RememberedWallet : IDisposable
     /// <summary>What the last session left behind.</summary>
     public void Remember(params BalanceStore.Entry[] entries) => new BalanceStore().Save(_key, entries);
 
+    /// <summary>A file in an older shape, written as it was: sealed like any other.</summary>
+    public void RememberRaw<T>(T entries) =>
+        _key.Write(Path.Combine(AppPaths.DataRoot, "balances", _key.FileName), entries, "phobia-balances-v1");
+
     /// <summary>What this session has saved for the next one.</summary>
     public IReadOnlyList<BalanceStore.Entry> Saved() => new BalanceStore().Load(_key);
 

@@ -4762,9 +4762,12 @@ public partial class MainViewModel : ViewModelBase
         // been added" and took the whole unlock down with it. A display cache must never be able to do
         // that. The first row wins: rows are written as the wallet holds them, its own coins before any
         // token, and a file from before contracts were saved cannot tell a fake "ETH" from the coin.
-        var byKey = cached
+        var rows = cached
             .GroupBy(e => CacheKey(e.Symbol, e.Address, e.Network, e.Contract), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            .Select(g => g.First())
+            .ToList();
+        var byKey = rows.ToDictionary(e => CacheKey(e.Symbol, e.Address, e.Network, e.Contract),
+            StringComparer.OrdinalIgnoreCase);
 
         var touched = false;
         for (var i = 0; i < Accounts.Count; i++)
@@ -4786,8 +4789,43 @@ public partial class MainViewModel : ViewModelBase
                 touched = true;
             }
         }
+
+        // Tokens and side-network coins have rows only once a source has answered. Without bringing them
+        // back, each was missing from the list and the total at every unlock until it answered again —
+        // and for good while it did not. Only those at this wallet's own addresses: a row of a watched
+        // address may be one the user has since removed.
+        var own = Accounts.Where(a => a.Contract.Length == 0).ToList();
+        foreach (var e in rows)
+        {
+            if (CoinUnder(e) is not { } coin ||
+                !own.Any(a => a.Symbol == coin && a.Derivation != EvmSideDerivation &&
+                              a.Address.Equals(e.Address, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            Accounts.Add(new WalletAccountViewModel(
+                e.Symbol, e.Name.Length > 0 ? e.Name : e.Symbol,
+                e.Status.Length > 0 ? e.Status : "Receive only",
+                e.Address, e.Derivation, e.Price, e.Amount, e.Network, e.Change, e.Spam, BalanceRead.Cached,
+                e.Contract, e.Decimals, e.TokenWallet));
+            touched = true;
+        }
+
         if (touched) { RefreshHoldings(); RecalcBalance(); }
     }
+
+    /// <summary>The coin at whose address a saved token or side-network row sits; null for a row that is
+    /// neither (a coin of the wallet's own, a watched address, an exchange).</summary>
+    private static string? CoinUnder(BalanceStore.Entry e) => e.Derivation switch
+    {
+        EvmSideDerivation => "ETH",
+        _ when e.Contract.Length == 0 => null,   // a token row without its contract cannot be told apart
+        "TRC20 on TRON" => "TRX",
+        "Jetton on TON" => "TON",
+        "SPL on Solana" => "SOL",
+        _ => e.Derivation.StartsWith("ERC20 on ", StringComparison.Ordinal) ? "ETH" : null,
+    };
 
     /// <summary>"All wallets: $X" over the switcher list, when every wallet's balance is shown.</summary>
     [ObservableProperty] private string _allWalletsTotalLabel = string.Empty;
@@ -4834,7 +4872,8 @@ public partial class MainViewModel : ViewModelBase
         var entries = Accounts
             .Where(a => a.Balance != BalanceRead.Unknown && (a.Amount > 0 || a.Price > 0))
             .Select(a => new BalanceStore.Entry(
-                a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation, a.Contract));
+                a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation, a.Contract,
+                a.Name, a.SupportStatus, a.TokenDecimals, a.TokenWallet, a.IsSuspectedSpam));
         _balanceStore.Save(key, entries);
         if (ShowAllWalletTotals) RefreshWalletList();   // the open wallet's figure in the switcher
     }

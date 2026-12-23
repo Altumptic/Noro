@@ -37,10 +37,14 @@ public sealed class BalanceStore
     /// <paramref name="Derivation"/> is the row's own marker: a watched account is matched by it, because
     /// the address shown for it moves on to the next unused one. <paramref name="Contract"/> is a token's
     /// contract: anyone can name a token "ETH" or "TRX", and it must not be taken for the coin.
+    ///
+    /// The rest is what a token or side-network row needs to be rebuilt at the next unlock: those rows are
+    /// not derived from the wallet's keys, so the cache is all that knows them until a source answers.
     /// </summary>
     public sealed record Entry(
         string Symbol, string Address, double Amount, double Price, double Change, string Network = "",
-        string Derivation = "", string Contract = "");
+        string Derivation = "", string Contract = "", string Name = "", string Status = "", int Decimals = -1,
+        string TokenWallet = "", bool Spam = false);
 
     public IReadOnlyList<Entry> Load(WalletDataKey key)
     {
