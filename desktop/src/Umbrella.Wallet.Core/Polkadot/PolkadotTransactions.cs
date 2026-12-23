@@ -13,7 +13,14 @@ public sealed record DotTransfer(
     uint TransactionVersion,
     byte[] GenesisHash,
     uint EraBlock,
-    byte[] EraBlockHash);
+    byte[] EraBlockHash)
+{
+    public DotContext Context => new(From, Nonce, SpecVersion, TransactionVersion, GenesisHash, EraBlock, EraBlockHash);
+}
+
+/// <summary>What every signed transaction carries besides its call: who signs it, its place in their sequence, and the chain state it is valid for.</summary>
+public sealed record DotContext(
+    byte[] From, uint Nonce, uint SpecVersion, uint TransactionVersion, byte[] GenesisHash, uint EraBlock, byte[] EraBlockHash);
 
 /// <summary>
 /// Polkadot transfers (roadmap N.8, send): a signed v4 extrinsic carrying
@@ -27,8 +34,9 @@ public sealed record DotTransfer(
 /// guess. Before anything is broadcast, the node itself validates the signed transaction
 /// (<c>TaggedTransactionQueue_validate_transaction</c>).
 ///
-/// Only transfer_keep_alive can be expressed — it cannot empty the sending account below the
-/// existential deposit, and nothing else (no staking, no XCM, no batch) can be built here.
+/// The only transfer that can be expressed is transfer_keep_alive — it cannot empty the sending account
+/// below the existential deposit. Staking has its own five calls (<see cref="PolkadotPools"/>); nothing else
+/// (no XCM, no batch, no proxy) can be built.
 /// </summary>
 public static class PolkadotTransactions
 {
@@ -89,10 +97,7 @@ public static class PolkadotTransactions
             return (null, "transfer_keep_alive's arguments changed");
 
         // dest: MultiAddress, whose "Id" variant (index 0) holds a 32-byte account id.
-        var dest = md.Types[call.Fields[0].Type];
-        var id = dest.Kind == RuntimeMetadata.Kind.Variant ? dest.Variants.FirstOrDefault(v => v.Name == "Id") : null;
-        if (id is not { Index: 0, Fields.Count: 1 } || !IsBytes(md, id.Fields[0].Type, 32))
-            return (null, "the MultiAddress type changed");
+        if (!IsMultiAddress(md, call.Fields[0].Type)) return (null, "the MultiAddress type changed");
 
         // value: Compact<u128>.
         if (md.Types[call.Fields[1].Type] is not { Kind: RuntimeMetadata.Kind.Compact } value ||
@@ -115,12 +120,12 @@ public static class PolkadotTransactions
 
     /// <summary>The extensions' own data, in order: era, nonce, a zero tip paid in DOT (no asset), and
     /// the metadata-hash check left off. The others carry nothing.</summary>
-    public static byte[] Extra(DotTransfer t) =>
+    public static byte[] Extra(DotContext t) =>
         [.. MortalEra(t.EraBlock), .. Scale.Compact(t.Nonce), 0x00, 0x00, 0x00];
 
     /// <summary>What the signature also covers without it being sent: spec and transaction versions, the
     /// genesis hash, the era's starting block hash, and "no metadata hash".</summary>
-    public static byte[] Additional(DotTransfer t)
+    public static byte[] Additional(DotContext t)
     {
         if (t.GenesisHash.Length != 32 || t.EraBlockHash.Length != 32) throw new ArgumentException("Hashes are 32 bytes.");
         return [.. Scale.U32(t.SpecVersion), .. Scale.U32(t.TransactionVersion), .. t.GenesisHash, .. t.EraBlockHash, 0x00];
@@ -148,12 +153,19 @@ public static class PolkadotTransactions
     /// returns the extrinsic and its hash.</summary>
     public static (byte[] Extrinsic, byte[] Hash) Sign(RuntimeMetadata md, DotTransfer t, Sr25519.Keypair key)
     {
+        var (call, problem) = TransferCall(md, t.To, t.Planck);
+        return call is null
+            ? throw new InvalidOperationException($"The network changed how transfers are built ({problem}).")
+            : Sign(md, t.Context, call, key);
+    }
+
+    /// <summary>Signs a call built by <see cref="TransferCall"/> or <see cref="PolkadotPools"/>.</summary>
+    public static (byte[] Extrinsic, byte[] Hash) Sign(RuntimeMetadata md, DotContext t, byte[] call, Sr25519.Keypair key)
+    {
         if (!key.PublicKey.AsSpan().SequenceEqual(t.From))
             throw new InvalidOperationException("The signing key does not belong to the sending address.");
         if (CheckExtensions(md) is { } changed)
             throw new InvalidOperationException($"The network changed how transactions are built ({changed}).");
-        var (call, problem) = TransferCall(md, t.To, t.Planck);
-        if (call is null) throw new InvalidOperationException($"The network changed how transfers are built ({problem}).");
 
         var extra = Extra(t);
         var payload = SigningPayload(call, extra, Additional(t));
@@ -170,8 +182,15 @@ public static class PolkadotTransactions
     public static byte[]? UnsignedForFee(RuntimeMetadata md, DotTransfer t)
     {
         var (call, _) = TransferCall(md, t.To, t.Planck);
-        return call is null ? null : Extrinsic(t.From, new byte[64], Extra(t), call);
+        return call is null ? null : UnsignedForFee(t.Context, call);
     }
+
+    public static byte[] UnsignedForFee(DotContext t, byte[] call) => Extrinsic(t.From, new byte[64], Extra(t), call);
+
+    /// <summary>MultiAddress, whose "Id" variant (index 0) holds a 32-byte account id.</summary>
+    internal static bool IsMultiAddress(RuntimeMetadata md, int type) =>
+        md.Types[type] is { Kind: RuntimeMetadata.Kind.Variant } dest &&
+        dest.Variants.FirstOrDefault(v => v.Name == "Id") is { Index: 0, Fields.Count: 1 } id && IsBytes(md, id.Fields[0].Type, 32);
 
     private static byte[] Blake2b256(byte[] data)
     {

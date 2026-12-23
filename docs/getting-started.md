@@ -129,7 +129,7 @@ you rely on it. The paper seed remains the ultimate recovery path.
 | Topic | Document |
 |---|---|
 | Swap any coin for any coin | [guides/swap.md](guides/swap.md) |
-| Stake TRX, SOL, ATOM, NEAR and ADA | [guides/staking.md](guides/staking.md) |
+| Stake TRX, SOL, ATOM, NEAR, ADA and DOT | [guides/staking.md](guides/staking.md) |
 | Watch addresses, connect exchanges | [guides/connect.md](guides/connect.md) |
 | Several wallets, Settings, the interface | [guides/wallets-and-settings.md](guides/wallets-and-settings.md) |
 | The whole wallet in Ukrainian | [guides/user-guide-uk.md](guides/user-guide-uk.md) |

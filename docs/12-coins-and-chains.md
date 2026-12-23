@@ -526,6 +526,7 @@ threat model names each one as an open gap rather than implying it away.
 | Cosmos Hub | ✅ delegate, claim, undelegate | Delegate to an active validator; undelegating takes 21 days |
 | NEAR | ✅ stake, unstake, withdraw | A validator's staking pool; unstaking takes four epochs, about 30 hours |
 | Cardano | ✅ delegate, claim, stop | The whole balance backs one stake pool; nothing is locked; a 2 ADA deposit comes back at the end |
+| Polkadot | ✅ stake, claim, unstake, withdraw | A nomination pool on Asset Hub; the network sets the wait, 2 or 28 days |
 | Ethereum | — described | Solo (32 ETH) or a liquid-staking pool |
 | TON | — described | Nominator pools |
 | Polygon | — described | Validator delegation on the staking contract |

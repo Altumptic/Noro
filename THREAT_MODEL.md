@@ -343,6 +343,8 @@ signed unread.
   arguments, and only to a `.poolv1.near` or `.pool.near` account.
 - Cardano staking transactions are built on this machine with one output, the wallet's own address. A wrong answer
   from Koios can make the network refuse one, or show wrong figures; it cannot send the ADA elsewhere.
+- Polkadot staking can express five nomination-pool calls. Unstaking and withdrawing name the wallet's own account
+  and no other. A call whose shape differs from the one this wallet knows is not signed.
 
 **Where the defence ends.** A custodial route that keeps the coins it was paid cannot be stopped by the
 wallet — which is why it is named and avoided wherever possible. A Cosmos validator that misbehaves can

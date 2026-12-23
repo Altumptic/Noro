@@ -15,6 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
   locked. The first delegation takes a refundable 2 ADA deposit and sets your governance vote to "abstain", without
   which Cardano does not pay rewards out. The transactions match Emurgo's cardano-serialization-lib byte for byte; none
   has been sent on mainnet from this wallet yet.
+- **Polkadot staking** through nomination pools: join, add, claim, unstake, withdraw. The network sets how long
+  unstaking takes (2 or 28 days), and the review shows it before you sign. The calls match polkadot.js; none has been
+  sent on mainnet from this wallet yet.
 - **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
   Tested against a server written for the tests; not yet run against a real one.

@@ -27,7 +27,10 @@ public sealed class RuntimeMetadata
         IReadOnlyList<int> Tuple,                 // tuple
         byte Primitive);                          // primitive: 0 bool, 1 char, 2 str, 3 u8, 4 u16, 5 u32, 6 u64, 7 u128, 8 u256, 9 i8 … 14 i256
 
-    public sealed record Pallet(string Name, byte Index, int? CallType, int? EventType, IReadOnlyDictionary<string, int> PlainStorage,
+    /// <summary>A storage item: the type of its value, the key's type when it is a map, and what an absent entry stands for.</summary>
+    public sealed record StorageItem(int? Key, int Value, byte[] Default);
+
+    public sealed record Pallet(string Name, byte Index, int? CallType, int? EventType, IReadOnlyDictionary<string, StorageItem> Storage,
         IReadOnlyDictionary<string, byte[]> Constants);
     public sealed record Extension(string Identifier, int Type, int AdditionalSigned);
 
@@ -66,7 +69,7 @@ public sealed class RuntimeMetadata
         var pallets = Vec(r, x =>
         {
             var name = x.String();
-            var plain = new Dictionary<string, int>(StringComparer.Ordinal);
+            var storage = new Dictionary<string, StorageItem>(StringComparer.Ordinal);
             if (x.Option())
             {
                 x.String();   // prefix
@@ -75,14 +78,15 @@ public sealed class RuntimeMetadata
                 {
                     var entryName = x.String();
                     x.U8();   // modifier
+                    int? key = null;
                     switch (x.U8())
                     {
-                        case 0: plain[entryName] = x.CompactInt(); break;
-                        case 1: Vec(x, y => y.U8()); x.CompactInt(); x.CompactInt(); break;   // hashers, key, value
+                        case 0: break;
+                        case 1: Vec(x, y => y.U8()); key = x.CompactInt(); break;   // hashers, key
                         default: throw new FormatException("Unknown storage entry type.");
                     }
 
-                    Vec(x, y => y.U8());          // default value
+                    storage[entryName] = new StorageItem(key, x.CompactInt(), x.Bytes(x.CompactInt()));
                     Vec(x, y => y.String());      // docs
                 }
             }
@@ -100,7 +104,7 @@ public sealed class RuntimeMetadata
             });
             if (x.Option()) x.CompactInt();   // errors
             var index = x.U8();
-            return new Pallet(name, index, calls, events, plain, constants);
+            return new Pallet(name, index, calls, events, storage, constants);
         });
 
         r.CompactInt();   // the extrinsic type
@@ -188,6 +192,22 @@ public sealed class RuntimeMetadata
         var guard = 0;
         while (d.Kind == Kind.Composite && d.Fields.Count == 1 && guard++ < 16) d = Types[d.Fields[0].Type];
         return d;
+    }
+
+    /// <summary>A composite value cut into its named fields' bytes. Throws when it does not match the type exactly.</summary>
+    public IReadOnlyDictionary<string, byte[]> Slice(byte[] value, int type)
+    {
+        if (Types[type] is not { Kind: Kind.Composite } d) throw new FormatException("Not a record.");
+        var r = new ScaleReader(value);
+        var fields = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        foreach (var f in d.Fields)
+        {
+            var start = r.Position;
+            Skip(r, f.Type);
+            fields[f.Name ?? throw new FormatException("An unnamed field.")] = value[start..r.Position];
+        }
+
+        return r.AtEnd ? fields : throw new FormatException("Bytes left over after the record.");
     }
 
     /// <summary>Reads past one value of a type — how an event list is walked to the events that matter
