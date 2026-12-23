@@ -22,8 +22,6 @@
             <Binding Path="Symbol"/>
             <Binding Path="Name"/>
             <Binding Path="$parent[UserControl].((vm:MainViewModel)DataContext).MarketQuery"/>
-            <Binding Path="IsToken"/>
-            <Binding Path="Tag" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
           </MultiBinding>
         </Button.IsVisible>
         <Border BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,1,0,0" Height="58">
@@ -479,7 +477,7 @@
                        Text="{Binding [market.chainsHint], Source={x:Static app:Loc.Instance}}"/>
           </StackPanel>
         </Border>
-        <ItemsControl ItemsSource="{Binding Market}" Tag="chains"
+        <ItemsControl ItemsSource="{Binding MarketCoins}"
                       ItemTemplate="{StaticResource MarketCoinRow}"/>
         <Border Padding="16,12,16,8" BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,1,0,0">
           <StackPanel Spacing="2">
@@ -489,7 +487,7 @@
                        Text="{Binding [market.tokensHint], Source={x:Static app:Loc.Instance}}"/>
           </StackPanel>
         </Border>
-        <ItemsControl ItemsSource="{Binding Market}" Tag="tokens"
+        <ItemsControl ItemsSource="{Binding MarketTokens}"
                       ItemTemplate="{StaticResource MarketCoinRow}"/>
       </StackPanel>
     </Border>

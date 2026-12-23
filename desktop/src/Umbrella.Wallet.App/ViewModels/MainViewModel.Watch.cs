@@ -257,8 +257,7 @@ public partial class MainViewModel
                 Address = source.At(0, next, UtxoScriptKind.Default).Address,
                 Balance = scan.Partial ? BalanceRead.Cached : BalanceRead.Live,
             }, prices);
-            RefreshHoldings();
-            RecalcBalance();
+            RefreshHoldingsSoon();
         }
     }
 

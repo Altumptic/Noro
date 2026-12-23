@@ -98,7 +98,7 @@ public partial class MainViewModel
     private void RebuildConnectRows()
     {
         double total = 0;
-        WatchRows.Clear();
+        var watched = new List<WatchRowViewModel>();
         foreach (var w in WatchAddresses)
         {
             var rows = Accounts.Where(a => a.SupportStatus == "Watch" && a.Address.Equals(w.Address, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -112,11 +112,13 @@ public partial class MainViewModel
                 : native.Balance == BalanceRead.Unknown
                     ? Loc.Instance["connect.notRead"]
                     : $"{native.Amount.ToString("0.######", Fx.Culture)} {symbol}" + (value > 0 && !IsBalanceHidden ? $" · {Fx.Money(value)}" : "");
-            WatchRows.Add(new WatchRowViewModel(w, symbol, string.IsNullOrWhiteSpace(w.Label) ? Shorten(w.Address) : w.Label,
+            watched.Add(new WatchRowViewModel(w, symbol, string.IsNullOrWhiteSpace(w.Label) ? Shorten(w.Address) : w.Label,
                 Shorten(w.Address), network, holding));
         }
 
-        ExchangeRows.Clear();
+        ListSync.To(WatchRows, watched);
+
+        var connected = new List<ExchangeRowViewModel>();
         foreach (var c in Exchanges)
         {
             var rows = Accounts.Where(a => a.SupportStatus == "Exchange" && a.Address == c.Label && a.Derivation == c.Exchange).ToList();
@@ -125,8 +127,10 @@ public partial class MainViewModel
             var holding = rows.Count == 0
                 ? Loc.Instance["connect.notRead"]
                 : string.Format(Loc.Instance["connect.assets"], rows.Count) + (IsBalanceHidden ? "" : $" · {Fx.Money(value)}");
-            ExchangeRows.Add(new ExchangeRowViewModel(c, c.Label, c.Exchange, ExchangeInitials(c.Exchange), ExchangeColor(c.Exchange), holding));
+            connected.Add(new ExchangeRowViewModel(c, c.Label, c.Exchange, ExchangeInitials(c.Exchange), ExchangeColor(c.Exchange), holding));
         }
+
+        ListSync.To(ExchangeRows, connected);
 
         ConnectedValueLabel = IsBalanceHidden ? "•••••" : Fx.Money(total);
         OnPropertyChanged(nameof(HasWatchRows));

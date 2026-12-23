@@ -955,8 +955,7 @@ public partial class MainViewModel
             var scan = await ScanOrNullAsync(target.Symbol, target.Chain);
             if (ct.IsCancellationRequested) return;   // scanned for a wallet that may no longer be open
             ApplyUtxoScan(target.Symbol, target.Account, scan, fullWalk[target.Symbol], dataKey, prices);
-            RefreshHoldings();
-            RecalcBalance();
+            RefreshHoldingsSoon();
         }
 
         await Task.WhenAll(targets.Select(ScanAndShowAsync));

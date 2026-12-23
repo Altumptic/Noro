@@ -393,6 +393,9 @@ public sealed record HoldingRowViewModel(
     /// <summary>The networks this coin is held on, when it is held on more than one ("TRON · Polygon").</summary>
     public string? Networks { get; init; }
 
+    /// <summary>What the labels and colours below were worked out for: a row for another one is another row.</summary>
+    public RowLook Look { get; init; } = RowLook.Now;
+
     public bool HasNetworks => !string.IsNullOrEmpty(Networks);
 
     /// <summary>Under the coin's name: the ticker, and the networks when there are several.</summary>
@@ -420,11 +423,6 @@ public sealed record HoldingRowViewModel(
         $"{(Change24h > 0 ? "▲" : Change24h < 0 ? "▼" : "·")} {Math.Abs(Change24h):0.00}%";
     public string ChangeColor =>
         Change24h > 0 ? Theming.OkHex : Change24h < 0 ? Theming.DangerHex : Theming.MutedHex;
-
-    /// <summary>The coin's price line over the market window, drawn in the row (from the market list).</summary>
-    public System.Collections.Generic.List<Avalonia.Point> Spark { get; init; } = new();
-
-    public bool HasSpark => Spark.Count > 1;
 
     /// <summary>The chain this holding sits on — shown under the coin name.</summary>
     public string NetworkLabel => CoinNetworks.For(Symbol, Chain);
@@ -933,6 +931,9 @@ public sealed record MarketRowViewModel(
     public static MarketRowViewModel LiveCoin(string symbol, string name, double price, double change, bool holdable) =>
         new(symbol, name, price, change, holdable, price > 0);
 
+    /// <summary>What the labels and colours below were worked out for: a row for another one is another row.</summary>
+    public RowLook Look { get; init; } = RowLook.Now;
+
     /// <summary>On the user's local watchlist. Carried across refreshes by the view model, which owns
     /// the list — the row itself stays a value.</summary>
     public bool IsWatched { get; init; }
@@ -959,7 +960,10 @@ public sealed record MarketRowViewModel(
     public string AcceptsColor => Held is not null ? Theming.TextHex : IsSupported ? Theming.OkHex : Theming.MutedHex;
 
     /// <summary>Inline sparkline drawn in every row, so no coin is left without a chart.</summary>
-    public System.Collections.Generic.List<Avalonia.Point> Spark { get; init; } = new();
+    public System.Collections.Generic.List<Avalonia.Point> Spark { get; init; } = NoSpark;
+
+    /// <summary>One empty line for every row without a chart: rows are compared, and two new lists are never equal.</summary>
+    private static readonly System.Collections.Generic.List<Avalonia.Point> NoSpark = [];
 
     public bool HasSpark => Spark.Count > 1;
 
@@ -1006,7 +1010,8 @@ public sealed record SendSimulationRow(string Label, string Amount, string Hint,
 public sealed record PrivacyFindingVm(string Text, string Limit, bool IsStrength)
 {
     public string Glyph => IsStrength ? "✓" : "!";
-    public string Color => IsStrength ? Theming.OkHex : Theming.WarnHex;
+    /// <summary>Kept from when the row was made, not read again: another theme's row is then another row.</summary>
+    public string Color { get; } = IsStrength ? Theming.OkHex : Theming.WarnHex;
 }
 
 /// <summary>One address the wallet has handed out, and what the last complete scan found on it

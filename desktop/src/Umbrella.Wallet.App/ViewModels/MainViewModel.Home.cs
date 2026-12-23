@@ -479,8 +479,7 @@ public partial class MainViewModel
             _ => market.Where(m => m.HasPrice).Take(RailMarketShown).ToArray(),
         };
 
-        RailMarketRows.Clear();
-        foreach (var row in rows.Take(RailMarketShown)) RailMarketRows.Add(row);
+        ListSync.To(RailMarketRows, rows.Take(RailMarketShown).ToList(), m => m.Symbol);
     }
 
     // ================= theme swatches =================

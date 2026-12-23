@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -42,6 +43,71 @@ public partial class MainViewModel
 
     /// <summary>The user's starred coins, in the order the market list shows them.</summary>
     public ObservableCollection<MarketRowViewModel> MarketWatchlist { get; } = [];
+
+    /// <summary>
+    /// The page's two sections: networks' own coins, and tokens that live on somebody else's network. Each is
+    /// <see cref="Market"/> without the other's rows and follows it row by row, so a price, a star or a
+    /// holding written there shows here. Both sections used to be given the whole list with half of it
+    /// hidden, and every coin's row was built twice.
+    /// </summary>
+    public ObservableCollection<MarketRowViewModel> MarketCoins { get; } = [];
+
+    /// <summary>See <see cref="MarketCoins"/>.</summary>
+    public ObservableCollection<MarketRowViewModel> MarketTokens { get; } = [];
+
+    /// <summary>Fills the two sections from the finished list, and keeps them in step with it from then on.</summary>
+    private void SplitMarket()
+    {
+        void All()
+        {
+            var rows = Market.ToArray();
+            ListSync.To(MarketCoins, rows.Where(m => !m.IsToken).ToList(), m => m.Symbol);
+            ListSync.To(MarketTokens, rows.Where(m => m.IsToken).ToList(), m => m.Symbol);
+        }
+
+        All();
+        Market.CollectionChanged += (_, change) =>
+        {
+            if (change is not { Action: NotifyCollectionChangedAction.Replace, NewItems: [MarketRowViewModel now] })
+            {
+                All();
+                return;
+            }
+
+            // One row written in place, equal to the last or not: written here too, because a repaint hands
+            // over an equal row on purpose.
+            var section = now.IsToken ? MarketTokens : MarketCoins;
+            for (var i = 0; i < section.Count; i++)
+            {
+                if (section[i].Symbol != now.Symbol) continue;
+                section[i] = now;
+                return;
+            }
+        };
+    }
+
+    /// <summary>A coin's new price in the list. Its line, its star and what is held of it stay; a row that says
+    /// what it said already is left alone, so the minute's refresh redraws only the coins that moved.</summary>
+    private void ShowMarketPrice(MarketRowViewModel fresh)
+    {
+        for (var i = 0; i < Market.Count; i++)
+        {
+            var shown = Market[i];
+            if (shown.Symbol != fresh.Symbol) continue;
+            fresh = fresh with { Spark = shown.Spark, IsWatched = shown.IsWatched, Held = shown.Held };
+            if (fresh != shown) Market[i] = fresh;
+            return;
+        }
+    }
+
+    /// <summary>Every market row drawn again: they work out their words, their price's currency and their
+    /// colours when drawn, so a change of language, currency or theme has to hand the lists new ones.</summary>
+    private void RepaintMarket()
+    {
+        for (var i = 0; i < Market.Count; i++) Market[i] = Market[i] with { Look = RowLook.Now };
+        ApplyMarketHoldings();
+        RebuildMarketOverview();
+    }
 
     public bool HasMarketMovers => MarketGainers.Count > 0 || MarketLosers.Count > 0;
     public bool HasWatchlist => MarketWatchlist.Count > 0;
@@ -93,18 +159,11 @@ public partial class MainViewModel
         var rows = Market.ToList();
         var priced = rows.Where(m => m.HasPrice && m.Change24h != 0).ToList();
 
-        MarketGainers.Clear();
-        foreach (var row in priced.Where(m => m.Change24h > 0)
-                     .OrderByDescending(m => m.Change24h).Take(MoversShown))
-            MarketGainers.Add(row);
-
-        MarketLosers.Clear();
-        foreach (var row in priced.Where(m => m.Change24h < 0)
-                     .OrderBy(m => m.Change24h).Take(MoversShown))
-            MarketLosers.Add(row);
-
-        MarketWatchlist.Clear();
-        foreach (var row in rows.Where(m => m.IsWatched)) MarketWatchlist.Add(row);
+        ListSync.To(MarketGainers, priced.Where(m => m.Change24h > 0)
+            .OrderByDescending(m => m.Change24h).Take(MoversShown).ToList(), m => m.Symbol);
+        ListSync.To(MarketLosers, priced.Where(m => m.Change24h < 0)
+            .OrderBy(m => m.Change24h).Take(MoversShown).ToList(), m => m.Symbol);
+        ListSync.To(MarketWatchlist, rows.Where(m => m.IsWatched).ToList(), m => m.Symbol);
 
         OnPropertyChanged(nameof(HasMarketMovers));
         OnPropertyChanged(nameof(HasWatchlist));

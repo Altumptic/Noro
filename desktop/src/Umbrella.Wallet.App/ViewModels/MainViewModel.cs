@@ -352,6 +352,7 @@ public partial class MainViewModel : ViewModelBase
             _ = RefreshPortfolioChartAsync();   // the chart's note and status are prose
             RefreshHoldings();     // re-render money labels (Fx.Money/Price) in the new locale
             RecalcBalance();
+            RepaintMarket();       // a coin's network, "can be received here" and the way its price is written
             BuildGuide(); // the guide reads in the wallet's language
             RelocalizeVenues();   // the Buy and P2P lists' lines
             OnPropertyChanged(nameof(SendErrorShown));   // a send error on screen, in the new language
@@ -470,10 +471,7 @@ public partial class MainViewModel : ViewModelBase
         NotifyPortfolioPoints();   // the chart's values under the pointer, in the new currency
         RefreshHoldings();         // holdings rows re-read the rate
         RecalcBalance();
-        // Market rows format their price when drawn; handing the list a copy of each makes it draw again.
-        for (var i = 0; i < Market.Count; i++) Market[i] = Market[i] with { };
-        ApplyMarketHoldings();
-        RebuildMarketOverview();
+        RepaintMarket();
         RepaintOpenChart();
         LoadPriceAlerts();         // their prices are written in the currency too
         NotifyFiatEntry();
@@ -1518,6 +1516,7 @@ public partial class MainViewModel : ViewModelBase
             Market.Add(MarketRowViewModel.PendingCoin(sym, name, holdable));
 
         RestoreMarketCache(); // show last-seen prices instantly; the live refresh corrects them
+        SplitMarket();        // the page's two sections, which follow the list from here on
 
         RebuildSendableAssets();   // native coins now; tokens as soon as balances land
         SelectedWatchNetwork = WatchableNetworks[0];
@@ -1776,8 +1775,7 @@ public partial class MainViewModel : ViewModelBase
         .OrderByDescending(r => r.HasHolding)
         .ToList();
 
-        StakingRows.Clear();
-        foreach (var r in rows) StakingRows.Add(r);
+        ListSync.To(StakingRows, rows, r => r.Symbol);
     }
 
     /// <summary>Rough midpoint of an APR string like "~3–4%" or "~6%" → 3.5 / 6.</summary>
@@ -4507,38 +4505,19 @@ public partial class MainViewModel : ViewModelBase
                 return;
             }
 
+            // A coin this answer left out keeps the price it had: the sources fall back one after
+            // another and now and then miss a coin, and a row blinking to "—" for a minute (and its
+            // holding to zero) is not news about the coin.
             foreach (var chain in ChainCatalog.All)
             {
-                var idx = Market.ToList().FindIndex(m => m.Symbol == chain.Symbol);
-                if (idx < 0) continue;
-                // A coin this answer left out keeps the price it had: the sources fall back one after
-                // another and now and then miss a coin, and a row blinking to "—" for a minute (and its
-                // holding to zero) is not news about the coin.
-                var existing = Market[idx];
-                if (!prices.TryGetValue(chain.Symbol, out var quote)) continue;
-                // Keep any sparkline we already fetched so the row doesn't blink empty on refresh —
-                // and the watch star, so the row never passes through "unwatched" between here and
-                // ApplyWatchlist below.
-                Market[idx] = MarketRowViewModel.Live(chain, (double)quote.Item1, (double)quote.Item2) with
-                {
-                    Spark = existing.Spark,
-                    IsWatched = existing.IsWatched,
-                    Held = existing.Held,
-                };
+                if (prices.TryGetValue(chain.Symbol, out var quote))
+                    ShowMarketPrice(MarketRowViewModel.Live(chain, (double)quote.Item1, (double)quote.Item2));
             }
 
             foreach (var (sym, name, holdable) in ExtraMarketCoins)
             {
-                var idx = Market.ToList().FindIndex(m => m.Symbol == sym);
-                if (idx < 0) continue;
-                var existing = Market[idx];
-                if (!prices.TryGetValue(sym, out var quote)) continue;
-                Market[idx] = MarketRowViewModel.LiveCoin(sym, name, (double)quote.Item1, (double)quote.Item2, holdable) with
-                {
-                    Spark = existing.Spark,
-                    IsWatched = existing.IsWatched,
-                    Held = existing.Held,
-                };
+                if (prices.TryGetValue(sym, out var quote))
+                    ShowMarketPrice(MarketRowViewModel.LiveCoin(sym, name, (double)quote.Item1, (double)quote.Item2, holdable));
             }
 
             MarketStatus = string.Format(Loc.Instance["market.live"], prices.Count, DateTime.Now.ToString("HH:mm", Fx.Culture));
@@ -4917,8 +4896,7 @@ public partial class MainViewModel : ViewModelBase
                 var (amount, state) = BalanceReadout.Apply(read?.NativeAmount, current.Amount, current.Balance);
                 if (read is not null) amount = WithPendingDebit(current, amount);
                 Accounts[idx] = WithPrice(current with { Amount = amount, Balance = state }, freshPrices);
-                RefreshHoldings();
-                RecalcBalance();
+                RefreshHoldingsSoon();
             }
             var balancesTask = Task.WhenAll(balanceTargets.Select(ShowBalanceWhenRead));
 
@@ -4950,8 +4928,7 @@ public partial class MainViewModel : ViewModelBase
             MarkMoneroUnreadReason();
 
             // Show the total from native balances immediately, before the slower token/NFT/watch passes.
-            RefreshHoldings();
-            RecalcBalance();
+            RefreshHoldingsSoon();
 
             // Everything below is network-bound and independent, so it runs AT ONCE rather than one
             // step after another (the Bitcoin-family address scan alone can take many seconds, and the
@@ -4998,8 +4975,7 @@ public partial class MainViewModel : ViewModelBase
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch { /* one source failing must not stop the others; its rows say what they know */ }
                 if (ct.IsCancellationRequested) return;
-                RefreshHoldings();
-                RecalcBalance();
+                RefreshHoldingsSoon();
             }
 
             // The single-address balances still on their way are one more step: the scans above started
@@ -6407,6 +6383,7 @@ public partial class MainViewModel : ViewModelBase
     /// time keeps the lists whole whoever calls.</summary>
     private void RefreshHoldings()
     {
+        _listDue = false;
         lock (_holdingsGate) UiWork.Time("holdings", RefreshHoldingsCore);
     }
 
@@ -6414,7 +6391,6 @@ public partial class MainViewModel : ViewModelBase
 
     private void RefreshHoldingsCore()
     {
-        Holdings.Clear();
         var rows = Accounts.Where(a => a.SupportStatus is "Ready" or "Watch" or "Exchange" or "Receive only");
 
         if (!string.Equals(ChainFilter, "All", StringComparison.OrdinalIgnoreCase))
@@ -6462,11 +6438,7 @@ public partial class MainViewModel : ViewModelBase
             a.Change24h, a.Address, a.SupportStatus, a.Balance, a.UnreadNote));
         built = AggregateAcrossNetworks(built.ToList());
 
-        var sparks = Market.Where(m => m.HasSpark)
-            .GroupBy(m => m.Symbol, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First().Spark, StringComparer.OrdinalIgnoreCase);
-        foreach (var h in HoldingsSorter.Order(built, HoldingsSort))
-            Holdings.Add(sparks.TryGetValue(h.Symbol, out var spark) ? h with { Spark = spark } : h);
+        ListSync.To(Holdings, HoldingsSorter.Order(built, HoldingsSort).ToList(), RowIdentity);
         ApplyMarketHoldings();
         OnPropertyChanged(nameof(SwapFromBalanceLabel));   // the Swap screen's "balance" line
         OnPropertyChanged(nameof(SwapWalletLabel));
@@ -6573,7 +6545,11 @@ public partial class MainViewModel : ViewModelBase
             .Select(a => (a.Price * a.Amount, a.Change24h))
             .ToList();
 
-    private void RecalcBalance() => UiWork.Time("total", RecalcBalanceCore);
+    private void RecalcBalance()
+    {
+        _totalDue = false;
+        UiWork.Time("total", RecalcBalanceCore);
+    }
 
     private void RecalcBalanceCore()
     {

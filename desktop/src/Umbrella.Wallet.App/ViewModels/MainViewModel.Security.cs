@@ -74,7 +74,7 @@ public partial class MainViewModel
     private void RefreshSecurityChecks()
     {
         var L = Loc.Instance;
-        SecurityChecks.Clear();
+        var checks = new List<SecurityCheckVm>();
 
         string On() => L["sec.on"];
         string Off() => L["sec.off"];
@@ -87,13 +87,13 @@ public partial class MainViewModel
         {
             scored++;
             if (ok) good++;
-            SecurityChecks.Add(new SecurityCheckVm(
+            checks.Add(new SecurityCheckVm(
                 glyph, title, detail, ok ? On() : Off(), ok ? SecGood : SecWarn, ok,
                 ok ? string.Empty : actionLabel, ok ? string.Empty : target));
         }
 
         void Note(string glyph, string title, string detail, string actionLabel = "", string target = "")
-            => SecurityChecks.Add(new SecurityCheckVm(
+            => checks.Add(new SecurityCheckVm(
                 glyph, title, detail, Fact(), SecInfo, true, actionLabel, target));
 
         // --- Keys ---
@@ -152,6 +152,10 @@ public partial class MainViewModel
         Note("🛡️", L["sec.hw"], L["sec.hwBody"], L["sec.openHwGuide"],
             "https://github.com/Altumptic/Noro/blob/main/docs/HARDWARE_WALLETS.md");
 
+        // Opening the page again, with nothing changed, used to rebuild every one of these cards: the slowest
+        // screen of the wallet to come back to.
+        ListSync.To(SecurityChecks, checks);
+
         SecurityScoreDone = good;
         SecurityScoreTotal = scored;
         SecurityScoreLabel = string.Format(L["sec.scoreFmt"], good, scored);
@@ -173,12 +177,8 @@ public partial class MainViewModel
 
         // Each finding renders with its limit. Never one without the other: a protection shown alone
         // is how somebody ends up trusting it for something it does not do.
-        PrivacyFindings.Clear();
-        foreach (var f in privacy.Findings)
-        {
-            PrivacyFindings.Add(new PrivacyFindingVm(
-                L["pscore.f." + f.Code], L["pscore.lim." + f.LimitCode], f.IsStrength));
-        }
+        ListSync.To(PrivacyFindings, privacy.Findings.Select(f => new PrivacyFindingVm(
+            L["pscore.f." + f.Code], L["pscore.lim." + f.LimitCode], f.IsStrength)).ToList());
     }
 
     /// <summary>Follows a Security Center row: a section name navigates, an https link opens outside.</summary>

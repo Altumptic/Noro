@@ -68,7 +68,10 @@ public partial class MainViewModel
     // ---------------- home lists ----------------
 
     /// <summary>The first assets of the list for the home screen, or all of them after "See all".</summary>
-    public IReadOnlyList<HoldingRowViewModel> HomeAssets => HomeAssetsExpanded ? Holdings.ToList() : Holdings.Take(4).ToList();
+    public ObservableCollection<HoldingRowViewModel> HomeAssets { get; } = [];
+
+    private void SyncHomeAssets() =>
+        ListSync.To(HomeAssets, HomeAssetsExpanded ? [.. Holdings] : Holdings.Take(4).ToList(), RowIdentity);
 
     [ObservableProperty] private bool _homeAssetsExpanded;
 
@@ -76,7 +79,7 @@ public partial class MainViewModel
 
     partial void OnHomeAssetsExpandedChanged(bool value)
     {
-        OnPropertyChanged(nameof(HomeAssets));
+        SyncHomeAssets();
         OnPropertyChanged(nameof(HomeAssetsToggleLabel));
     }
 
@@ -94,7 +97,7 @@ public partial class MainViewModel
 
     private void NotifyHomeLists()
     {
-        OnPropertyChanged(nameof(HomeAssets));
+        SyncHomeAssets();
         OnPropertyChanged(nameof(MarketOverviewRows));
         OnPropertyChanged(nameof(Change24hDelta));
     }
