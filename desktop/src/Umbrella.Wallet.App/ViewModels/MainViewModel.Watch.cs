@@ -261,7 +261,7 @@ public partial class MainViewModel
             else
             {
                 _watchScans[key] = scan;
-                Accounts[at] = WithPrice(row with { Amount = total, Balance = BalanceRead.Live }, prices);
+                Accounts[at] = WithPrice(row.Reading(total, BalanceRead.Live), prices);
             }
 
             RefreshHoldings();

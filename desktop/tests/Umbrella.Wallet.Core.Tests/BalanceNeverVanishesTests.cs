@@ -114,12 +114,15 @@ public sealed class BalanceNeverVanishesTests
         using var net = new FakeNetwork((url, _) => Esplora(url, new Dictionary<string, long> { [RememberedWallet.Btc] = 30_000_000 }));
         await wallet.OpenAsync();
         Assert.Equal((0.3, BalanceRead.Live), (wallet.Row("BTC").Amount, wallet.Row("BTC").Balance));
+        var read = wallet.Row("BTC").LastReadAt;
+        Assert.NotNull(read);
 
         net.Answer = (_, _) => null;
         RememberedWallet.Field<System.Collections.IDictionary>(wallet.Vm, "_lastUtxoScan").Clear();   // due again
         await wallet.RefreshAsync();
 
         Assert.Equal((0.3, BalanceRead.Cached), (wallet.Row("BTC").Amount, wallet.Row("BTC").Balance));
+        Assert.Equal(read, wallet.Row("BTC").LastReadAt);
     }
 
     [Fact]
@@ -185,6 +188,8 @@ public sealed class BalanceNeverVanishesTests
         await wallet.OpenAsync();
         Assert.Equal((0.5, BalanceRead.Live), (wallet.Row("BTC").Amount, wallet.Row("BTC").Balance));
         Assert.NotEqual(RememberedWallet.Btc, wallet.Row("BTC").Address);   // moved on to an unused one
+        var read = wallet.Row("BTC").LastReadAt;
+        Assert.NotNull(read);
 
         wallet.Vm.LockVault();
         ExplorerHttp.ForgetBenches();
@@ -193,6 +198,7 @@ public sealed class BalanceNeverVanishesTests
 
         Assert.Equal((0.5, BalanceRead.Cached), (wallet.Row("BTC").Amount, wallet.Row("BTC").Balance));
         Assert.Equal(0.5, Assert.Single(wallet.Saved(), e => e.Symbol == "BTC").Amount);
+        Assert.Equal(read, wallet.Row("BTC").LastReadAt);
     }
 
     [Fact]

@@ -109,9 +109,16 @@ public partial class MainViewModel
         if (at < 0) return false;
         var current = Accounts[at];
         var amount = WithPendingDebit(current, (double)read.NativeAmount);
-        if (amount == current.Amount && current.Balance == BalanceRead.Live) return true;
+        if (amount == current.Amount && current.Balance == BalanceRead.Live)
+        {
+            // The same figure, read again: only its time moves, and no list needs rebuilding. To the
+            // minute, which is all a row shows.
+            if (current.LastReadAt is not { } last || DateTimeOffset.UtcNow - last >= TimeSpan.FromMinutes(1))
+                Accounts[at] = current.Reading(amount, BalanceRead.Live);
+            return true;
+        }
 
-        Accounts[at] = current with { Amount = amount, Balance = BalanceRead.Live };
+        Accounts[at] = current.Reading(amount, BalanceRead.Live);
         RefreshHoldings();
         RecalcBalance();
         SaveBalanceCache();

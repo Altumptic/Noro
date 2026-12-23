@@ -97,6 +97,20 @@ public sealed record WalletAccountViewModel(
     /// answer" — the Monero service being off is not a server failing.</summary>
     string UnreadNote = "")
 {
+    /// <summary>When <see cref="Amount"/> was last read from its source; null when it never was, or was
+    /// saved before the wallet kept the time. A failed read leaves it, so the row can say how old its
+    /// figure is. A row built from a reading carries the time it was built.</summary>
+    public DateTimeOffset? LastReadAt { get; init; } = Balance == BalanceRead.Live ? DateTimeOffset.UtcNow : null;
+
+    /// <summary>This row after a read, with <see cref="BalanceReadout"/>'s verdict on it. Only a live
+    /// verdict moves the time.</summary>
+    public WalletAccountViewModel Reading(double amount, BalanceRead state) => this with
+    {
+        Amount = amount,
+        Balance = state,
+        LastReadAt = state == BalanceRead.Live ? DateTimeOffset.UtcNow : LastReadAt,
+    };
+
     /// <summary>The amount as the row may honestly state it: a dash while nothing has been read.</summary>
     public string AmountLabel => BalanceReadout.AmountText(Amount, Balance, Symbol);
 
@@ -408,11 +422,22 @@ public sealed record HoldingRowViewModel(
     /// <summary>A number from the last successful read, not from now.</summary>
     public bool IsBalanceStale => Balance == BalanceRead.Cached;
 
+    /// <summary>For a stale amount (<see cref="IsBalanceStale"/>), when it was last read: the oldest of
+    /// its stale networks for a coin held on several. Null for a current or unread amount, or when the
+    /// time was never kept.</summary>
+    public DateTimeOffset? LastReadAt { get; init; }
+
+    /// <summary><see cref="LastReadAt"/> as a row shows it: the time today, the day as well before that.</summary>
+    public string LastReadLabel => LastReadAt?.ToLocalTime() is { } at
+        ? at.ToString(at.Date == DateTime.Today ? "HH:mm" : "d MMM, HH:mm", Fx.Culture)
+        : string.Empty;
+
     /// <summary>The short note under an unread or stale amount, in the user's language.</summary>
     public string BalanceNote => Balance switch
     {
         BalanceRead.Unknown when UnreadNote.Length > 0 => UnreadNote,
         BalanceRead.Unknown => Loc.Instance["balance.unavailable"],
+        BalanceRead.Cached when LastReadAt is not null => string.Format(Loc.Instance["balance.staleAt"], LastReadLabel),
         BalanceRead.Cached => Loc.Instance["balance.stale"],
         _ => string.Empty,
     };

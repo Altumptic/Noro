@@ -1003,11 +1003,7 @@ public partial class MainViewModel
         if (fullWalk) _lastFullUtxoScan[symbol] = DateTimeOffset.UtcNow;
         _utxoScans[symbol] = scan;
 
-        Accounts[at] = WithPrice(current with
-        {
-            Amount = WithPendingDebit(current, total),
-            Balance = BalanceRead.Live,
-        }, prices);
+        Accounts[at] = WithPrice(current.Reading(WithPendingDebit(current, total), BalanceRead.Live), prices);
     }
 
     private static string Fmt(decimal value) =>

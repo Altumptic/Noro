@@ -44,7 +44,7 @@ public sealed class BalanceStore
     public sealed record Entry(
         string Symbol, string Address, double Amount, double Price, double Change, string Network = "",
         string Derivation = "", string Contract = "", string Name = "", string Status = "", int Decimals = -1,
-        string TokenWallet = "", bool Spam = false);
+        string TokenWallet = "", bool Spam = false, DateTimeOffset? ReadAt = null);
 
     public IReadOnlyList<Entry> Load(WalletDataKey key)
     {

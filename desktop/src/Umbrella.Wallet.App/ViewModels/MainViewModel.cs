@@ -3309,6 +3309,7 @@ public partial class MainViewModel : ViewModelBase
                 // A synced daemon is a real reading; a still-scanning one is a partial view of the
                 // chain, so it is presented as the last known figure rather than the current one.
                 Balance = balance.Synced ? BalanceRead.Live : BalanceRead.Cached,
+                LastReadAt = balance.Synced ? DateTimeOffset.UtcNow : existing.LastReadAt,
                 UnreadNote = "",
             };
             RefreshHoldings();
@@ -4789,6 +4790,7 @@ public partial class MainViewModel : ViewModelBase
                 Accounts[i] = a with
                 {
                     Amount = e.Amount, Price = e.Price, Change24h = e.Change, Balance = BalanceRead.Cached,
+                    LastReadAt = e.ReadAt,
                 };
                 touched = true;
             }
@@ -4812,7 +4814,7 @@ public partial class MainViewModel : ViewModelBase
                 e.Symbol, e.Name.Length > 0 ? e.Name : e.Symbol,
                 e.Status.Length > 0 ? e.Status : "Receive only",
                 e.Address, e.Derivation, e.Price, e.Amount, e.Network, e.Change, e.Spam, BalanceRead.Cached,
-                e.Contract, e.Decimals, e.TokenWallet));
+                e.Contract, e.Decimals, e.TokenWallet) { LastReadAt = e.ReadAt });
             touched = true;
         }
 
@@ -4877,7 +4879,7 @@ public partial class MainViewModel : ViewModelBase
             .Where(a => a.Balance != BalanceRead.Unknown && (a.Amount > 0 || a.Price > 0))
             .Select(a => new BalanceStore.Entry(
                 a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation, a.Contract,
-                a.Name, a.SupportStatus, a.TokenDecimals, a.TokenWallet, a.IsSuspectedSpam));
+                a.Name, a.SupportStatus, a.TokenDecimals, a.TokenWallet, a.IsSuspectedSpam, a.LastReadAt));
         _balanceStore.Save(key, entries);
         if (ShowAllWalletTotals) RefreshWalletList();   // the open wallet's figure in the switcher
     }
@@ -4967,7 +4969,7 @@ public partial class MainViewModel : ViewModelBase
                 // between "we could not ask" and "there is nothing there" (MANIFESTO §4 / P0.6).
                 var (amount, state) = BalanceReadout.Apply(read?.NativeAmount, current.Amount, current.Balance);
                 if (read is not null) amount = WithPendingDebit(current, amount);
-                Accounts[idx] = WithPrice(current with { Amount = amount, Balance = state }, freshPrices);
+                Accounts[idx] = WithPrice(current.Reading(amount, state), freshPrices);
                 RefreshHoldings();
                 RecalcBalance();
             }
@@ -5103,7 +5105,10 @@ public partial class MainViewModel : ViewModelBase
                     watchAmount,
                     nativeSymbol,
                     (double)change,
-                    Balance: watchState);
+                    Balance: watchState)
+                {
+                    LastReadAt = bal is not null ? DateTimeOffset.UtcNow : existing?.LastReadAt,
+                };
                 if (existing is null) Accounts.Add(row);
                 else
                 {
@@ -6493,10 +6498,18 @@ public partial class MainViewModel : ViewModelBase
                 state, group.Select(h => h.UnreadNote).FirstOrDefault(n => n.Length > 0) ?? string.Empty)
             {
                 Networks = networks,
+                LastReadAt = OldestRead(group),
             });
         }
 
         return result;
+    }
+
+    /// <summary>The oldest reading among a merged coin's stale networks; unknown if any of them has none.</summary>
+    private static DateTimeOffset? OldestRead(IEnumerable<HoldingRowViewModel> rows)
+    {
+        var stale = rows.Where(r => r.IsBalanceStale).ToList();
+        return stale.Any(r => r.LastReadAt is null) ? null : stale.Min(r => r.LastReadAt);
     }
 
     /// <summary>Rebuilds Holdings and every list derived from it, one caller at a time.
@@ -6559,7 +6572,11 @@ public partial class MainViewModel : ViewModelBase
         var built = visible.Select(a => new HoldingRowViewModel(
             a.Symbol, a.Name, a.Chain, a.Price, a.Amount,
             a.Balance == BalanceRead.Unknown ? 0 : a.Price * a.Amount,
-            a.Change24h, a.Address, a.SupportStatus, a.Balance, a.UnreadNote));
+            a.Change24h, a.Address, a.SupportStatus, a.Balance, a.UnreadNote)
+        {
+            // Only a stale figure carries its time: a current one is not made to look changed every read.
+            LastReadAt = a.IsBalanceStale ? a.LastReadAt : null,
+        });
         built = AggregateAcrossNetworks(built.ToList());
 
         var sparks = Market.Where(m => m.HasSpark)
