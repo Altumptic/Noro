@@ -75,7 +75,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
 | P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |
 | P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in `main`, after 4.10.0: `ElectrumServerTests`, [guides/own-server.md](guides/own-server.md). |
-| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | 🟡 Wallet names and private settings sealed on Windows and Android (4.10.0-beta.8). Open: the address counters, and Linux. Review by 2027-04-30. |
+| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | ✅ in `main`, after 4.10.0: address counters sealed per wallet (`AddressRotationTests`); names and private settings sealed on Linux through the desktop's keyring (`KeyringTests`), on Windows and Android since 4.10.0-beta.8. What stays plain, and why: E-1. |
 
 ### P2 — privacy and hardware
 
@@ -204,7 +204,7 @@ Each exception has an end date and a compensating control. An exception past its
 
 | ID | Deviation | Ends | Owner | Status |
 |---|---|---|---|---|
-| E-1 | Address counters and non-private settings are plain text; on Linux names and private settings too | 2027-04-30 | maintainer | Narrowed 2026-12-10 |
+| E-1 | Non-private settings are plain text; names and private settings too on Linux without a keyring | 2027-04-30 | maintainer | Narrowed 2026-12-23 |
 | E-4 | Monero daemon's HTTP Digest login uses MD5 | 2027-04-30 | upstream | Review |
 
 ---

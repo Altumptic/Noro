@@ -39,7 +39,12 @@ jobs:
       - run: dotnet restore desktop/Umbrella.Wallet.sln --locked-mode   # every package as packages.lock.json pins it, by hash
       # Exclude the "Live" category — those smoke tests hit real public explorers and would be flaky
       # (and rate-limited) in CI. Run them on demand with: dotnet test --filter Category=Live
-      - run: dotnet test desktop/Umbrella.Wallet.sln --no-restore --verbosity minimal --filter "Category!=Live"
+      - run: dotnet test desktop/Umbrella.Wallet.sln --no-restore --verbosity minimal --filter "Category!=Live&Category!=Keyring"
+      # The Linux device key against a real GNOME Keyring: first use, the next start, locked, missing.
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gnome-keyring libsecret-1-0 dbus > /dev/null
+          scripts/test-linux-keyring.sh --no-build
       - run: dotnet build desktop/Umbrella.Wallet.sln --no-restore -c Release
 
   isolation:

@@ -14,6 +14,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
 
+### Security
+
+- **How many addresses a wallet has used is sealed with that wallet's own key**, on every system. It was one plain
+  file for all wallets. That file is still read, and left in place: it can be what finds money on a far address.
+- **Linux: wallet names, the watchlist, your servers and proxy are sealed** with a key in the desktop's keyring, as they
+  already are on Windows and Android. Without a keyring they stay plain, readable by your account only.
+
 ### Fixed
 
 - **A server on this computer works with Tor on.** Its address was sent to Tor, which refuses such addresses.

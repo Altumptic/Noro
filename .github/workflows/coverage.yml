@@ -35,7 +35,7 @@ jobs:
       # skip every assembly whose files it cannot find — Core and Infrastructure included.
       - name: Offline suite with coverage (coverlet)
         run: >
-          dotnet test desktop/Umbrella.Wallet.sln -c Debug -p:PathMap= --filter "Category!=Live"
+          dotnet test desktop/Umbrella.Wallet.sln -c Debug -p:PathMap= --filter "Category!=Live&Category!=Keyring"
           --collect:"XPlat Code Coverage" --results-directory coverage
       - name: Summary
         run: |
