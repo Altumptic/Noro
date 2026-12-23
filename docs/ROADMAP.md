@@ -1,7 +1,7 @@
 # Noro — roadmap
 
-**Product version:** 4.10.0-beta.10, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.0-beta.10](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.10), 2026-12-23.  
+**Product version:** 4.10.0-beta.11, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.0-beta.11](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.11), 2026-12-23.  
 **Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
 **Standard:** Altumptic Product Security Baseline v1.0, class A (custody) — [PSB.md](PSB.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
@@ -18,7 +18,7 @@ In order. Each item says why it is here and what finishes it.
 
 | ID | Item | Why now | Next step | Status |
 |---|---|---|---|---|
-| **N.0** | Zcash after NU7 and NU8 | Betas 7 to 9 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0-beta.10 |
+| **N.0** | Zcash after NU7 and NU8 | Betas 7 to 10 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0-beta.11 |
 | **N.1** | Merge the open work into `main` | #167 and #169, then #187, #189 and #190. | None. | ✅ merged |
 | **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
 | **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
@@ -170,7 +170,7 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | AVAX | ✅ | ✅ | ✅ | ✅ | |
 | BNB / MATIC | ✅ | ✅ | ✅ | ✅ | history while the wallet holds the coin |
 | FTM / CRO | ✅ | ✅ | ✅ | ❌ | no keyless history source; the explorer key covers it |
-| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0-beta.10 since the NU8 upgrade |
+| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0-beta.11 since the NU8 upgrade |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
 | ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |

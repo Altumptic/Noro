@@ -20,7 +20,7 @@ An [Altumptic](https://altumptic.com/products/noro) project · [security design 
 [![License: MIT](https://img.shields.io/badge/license-MIT-1677F2)](LICENSE)
 [![Altumptic PSB: class A](https://img.shields.io/badge/Altumptic%20PSB-class%20A-1677F2)](docs/PSB.md)
 [![Audit: none yet](https://img.shields.io/badge/external%20audit-none%20yet-8A8A8A)](AUDIT_STATUS.md)
-![Version](https://img.shields.io/badge/version-4.10.0--beta.10-2F6BEF)
+![Version](https://img.shields.io/badge/version-4.10.0--beta.11-2F6BEF)
 ![Tests](https://img.shields.io/badge/tests-2%2C000%2B%20offline-7DCF8F)
 
 ![Windows](https://img.shields.io/badge/Windows-ready-1677F2?logo=windows&logoColor=white)
@@ -29,7 +29,7 @@ An [Altumptic](https://altumptic.com/products/noro) project · [security design 
 ![Tor](https://img.shields.io/badge/Tor-bundled-1677F2?logo=torproject&logoColor=white)
 ![Monero](https://img.shields.io/badge/Monero-full%20wallet-F26822?logo=monero&logoColor=white)
 
-**[⬇ Download 4.10.0-beta.10](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.10)** ·
+**[⬇ Download 4.10.0-beta.11](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.11)** ·
 [Verify a download](docs/BUILD_VERIFY.md) ·
 [Build from source](#build-from-source) ·
 [Feature tour](docs/FEATURES.md) ·
@@ -180,26 +180,26 @@ not quote that coin when last checked. Per-chain detail: **[docs/12-coins-and-ch
 
 <img src="docs/assets/logo-noro.png" width="56" align="right" alt="Noro icon"/>
 
-The current build is **4.10.0-beta.10** of 23 December 2026, a GitHub pre-release; older builds are on the
+The current build is **4.10.0-beta.11** of 23 December 2026, a GitHub pre-release; older builds are on the
 [releases page](https://github.com/Altumptic/Noro/releases). The icon on the right is what you
 will see once it is installed.
 
 | | |
 |---|---|
-| **Windows installer** | [`PhobiaWallet-Setup-4.10.0-beta.10.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-Setup-4.10.0-beta.10.exe) |
-| **Windows portable** | [`PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe) — one file, no install |
-| **Linux** | [`PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz) — Tor and Monero included |
-| **Android** | [`PhobiaWallet-4.10.0-beta.10-android.apk`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
-| **Checksums** | [`SHA256SUMS-4.10.0-beta.10.txt`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/SHA256SUMS-4.10.0-beta.10.txt) |
+| **Windows installer** | [`PhobiaWallet-Setup-4.10.0-beta.11.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.11/PhobiaWallet-Setup-4.10.0-beta.11.exe) |
+| **Windows portable** | [`PhobiaWallet-4.10.0-beta.11-win-x64-portable.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.11/PhobiaWallet-4.10.0-beta.11-win-x64-portable.exe) — one file, no install |
+| **Linux** | [`PhobiaWallet-4.10.0-beta.11-linux-x64.tar.gz`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.11/PhobiaWallet-4.10.0-beta.11-linux-x64.tar.gz) — Tor and Monero included |
+| **Android** | [`PhobiaWallet-4.10.0-beta.11-android.apk`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.11/PhobiaWallet-4.10.0-beta.11-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
+| **Checksums** | [`SHA256SUMS-4.10.0-beta.11.txt`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.11/SHA256SUMS-4.10.0-beta.11.txt) |
 
 **Check before you run anything:**
 
 ```bash
-sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing                      # the file is the one published
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro   # and it was built here
+sha256sum -c SHA256SUMS-4.10.0-beta.11.txt --ignore-missing                      # the file is the one published
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.11.exe --repo Altumptic/Noro   # and it was built here
 ```
 
-The checksum list is signed as well (`SHA256SUMS-4.10.0-beta.10.txt.sig`, key in [keys/](keys/README.md)),
+The checksum list is signed as well (`SHA256SUMS-4.10.0-beta.11.txt.sig`, key in [keys/](keys/README.md)),
 and the wallet's own updater refuses a release whose list does not verify.
 
 Every file goes through the same chain before it reaches you, and every link of it can be checked
@@ -222,7 +222,7 @@ Windows files and the APK are also signed by the author (Windows thumbprint
 `89C2D871C195D57C14D1911B6C47629DE052C553`, self-signed for now; APK certificate in
 [SECURITY.md](SECURITY.md#verifying-what-you-run)). All the checks, and rebuilding it yourself:
 **[docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md)**. The release page also carries copies
-named `Beta` and `Beta-10` — the same bytes, for older copies' updaters; you need only the files above.
+named `Beta` and `Beta-11` — the same bytes, for older copies' updaters; you need only the files above.
 
 ## Quick start
 

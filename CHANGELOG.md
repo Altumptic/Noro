@@ -6,6 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [4.10.0-beta.11] — 23 December 2026 (a GitHub pre-release) — ZEC sends after NU8, and the phone's screens
+
+### Fixed
+
+- **Zcash sends work again.** Since the NU8 upgrade the network refused every ZEC transfer this wallet made
+  (nothing was spent). Transfers now carry NU8's branch id. Reported by Yonkoo11 (#203).
+- **The phone shows Receive in one column**, with every coin's name and network whole. It was laid out for a wide
+  window and cut them to "…".
+- **The phone's Market cards** are one under another, so prices are no longer cut in half.
+- **The phone's quick actions have their icons back.**
+- **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
+- **A release cannot go out unsigned after the repository's rename.** The check that makes a missing signing key
+  stop the release still compared the old name, for the checksum list as well as for the programs.
+
+### Changed
+
+- **Links name the repository's new address**, `Altumptic/Noro`. The updater keeps reading the old one, which GitHub
+  redirects, as installed copies do. Build attestations carry the name the repository had when each release was
+  built; [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) says which name fits which release.
+- **The guides show the wallet as it is now**: every screenshot is drawn by the app, with a demonstration wallet.
+
 ## [4.10.0-beta.10] — 23 December 2026 (a GitHub pre-release) — Noro: a new name and a new look
 
 Phobia Wallet is now **Noro**, by Altumptic. The wallet, the keys, the data folder and the way updates work are the
@@ -28,24 +49,11 @@ same; installed copies update in place. The design is written down in [docs/NORO
 - **The logo and the app icon** are the Noro mark (`brand/noro.svg`, with dark and indigo variants); the author
   line in the app and the files says Altumptic.
 
-### Fixed
-
-- **Zcash sends work again.** Since the NU8 upgrade the network refused every ZEC transfer this wallet made
-  (nothing was spent). Transfers now carry NU8's branch id. Reported by Yonkoo11 (#203).
-- **The phone shows Receive in one column**, with every coin's name and network whole. It was laid out for a wide
-  window and cut them to "…".
-- **The phone's Market cards** are one under another, so prices are no longer cut in half.
-- **The phone's quick actions have their icons back.**
-- **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
-- **A release cannot go out unsigned after the repository's rename.** The check that makes a missing signing key
-  stop the release still compared the old name, for the checksum list as well as for the programs.
-
 ### Not changed on purpose
 
 The Android package id, the version-code rule, the data folder, `Umbrella.Wallet.*` names, the release file names
-(`PhobiaWallet-*`) and the signed checksum lists, the code-signing certificate and the address the updater reads —
-installed copies depend on them to update. The repository itself is now `Altumptic/Noro`; GitHub redirects the old
-address.
+(`PhobiaWallet-*`) and the signed checksum lists, the code-signing certificate and the repository name — installed
+copies depend on them to update.
 
 ### Still to do
 

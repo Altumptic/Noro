@@ -86,7 +86,7 @@ rm -f "${OUT}/tor/tor.exe" "${OUT}/monero/monero-wallet-rpc.exe"
 cp src/Umbrella.Wallet.App/Assets/phobia-appicon.png "${OUT}/phobia.png"
 cat > "${OUT}/install-desktop-entry.sh" <<'ENTRY'
 #!/usr/bin/env sh
-# Adds Phobia Wallet to your application menu, pointing at this folder.
+# Adds Noro to your application menu, pointing at this folder.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
@@ -94,7 +94,7 @@ mkdir -p "$dir"
 cat > "$dir/phobia-wallet.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Phobia Wallet
+Name=Noro
 Comment=Self-custody crypto wallet
 Exec="$here/phobia-wallet"
 Icon=$here/phobia.png

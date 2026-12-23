@@ -131,6 +131,6 @@ Noro/
 
 ---
 
-*Last updated: 2026-12-23 · Wallet version [4.10.0-beta.10](../VERSION)*
+*Last updated: 2026-12-23 · Wallet version [4.10.0-beta.11](../VERSION)*
 
 📖 This page is the documentation hub. The look of the product: [NORO-DESIGN.md](NORO-DESIGN.md). Product overview: [README.md](../README.md).

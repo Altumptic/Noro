@@ -20,18 +20,18 @@ safely.
 ## 1. Download
 
 The current build is the **Beta**, a GitHub *pre-release*: get it from its
-**[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.10)**. (GitHub's "Latest" label points at the last full release, 4.9.0, until a
+**[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.11)**. (GitHub's "Latest" label points at the last full release, 4.9.0, until a
 full 4.10.0 is out.)
 
 | Platform | File |
 |---|---|
-| Windows installer | `PhobiaWallet-Setup-4.10.0-beta.10.exe` |
-| Windows portable | `PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe` — one file, no install |
-| Linux | `PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz` — Tor and Monero included |
-| Android | `PhobiaWallet-4.10.0-beta.10-android.apk` — Android 7.0+, see the [Android guide](guides/android.md) |
+| Windows installer | `PhobiaWallet-Setup-4.10.0-beta.11.exe` |
+| Windows portable | `PhobiaWallet-4.10.0-beta.11-win-x64-portable.exe` — one file, no install |
+| Linux | `PhobiaWallet-4.10.0-beta.11-linux-x64.tar.gz` — Tor and Monero included |
+| Android | `PhobiaWallet-4.10.0-beta.11-android.apk` — Android 7.0+, see the [Android guide](guides/android.md) |
 
-Also download **`SHA256SUMS-4.10.0-beta.10.txt`** from the same release. Files with `Beta` or
-`Beta-10` in the name are the same bytes, kept for older copies' updaters — you can ignore them. The files still
+Also download **`SHA256SUMS-4.10.0-beta.11.txt`** from the same release. Files with `Beta` or
+`Beta-11` in the name are the same bytes, kept for older copies' updaters — you can ignore them. The files still
 say `PhobiaWallet`, the wallet's former name, because installed copies look for that name when they update.
 
 ## 2. Verify the file
@@ -39,15 +39,15 @@ say `PhobiaWallet`, the wallet's former name, because installed copies look for 
 Do not run an unsigned copy you cannot check.
 
 ```powershell
-# Windows PowerShell — compare to the matching line in SHA256SUMS-4.10.0-beta.10.txt
-Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.10.exe -Algorithm SHA256
+# Windows PowerShell — compare to the matching line in SHA256SUMS-4.10.0-beta.11.txt
+Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.11.exe -Algorithm SHA256
 ```
 
 ```bash
 # Linux / macOS
-sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.0-beta.11.txt --ignore-missing
 # and who built it — every file carries a GitHub build attestation
-gh attestation verify PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-4.10.0-beta.11-linux-x64.tar.gz --repo Altumptic/Noro
 ```
 
 Details: [SECURITY.md — Verifying what you run](../SECURITY.md#verifying-what-you-run).
