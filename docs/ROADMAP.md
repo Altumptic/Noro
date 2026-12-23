@@ -82,7 +82,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | ID | Item | Status and next step |
 |---|---|---|
 | P2.1 | Ledger and Trezor: signing on the device (H.2) | 📅 Design in [HARDWARE_WALLETS.md](HARDWARE_WALLETS.md). Needs the devices to test on; nothing ships on emulator evidence alone. Order: Bitcoin, Ethereum family, then the other coins as each device's app allows. |
-| P2.6 | Cold signing with a phone: the computer builds a PSBT, the phone reviews and signs it through QR | 📅 Design direction in [PRODUCT-QUALITY.md §3.2](PRODUCT-QUALITY.md#32-cold-signing-with-a-phone-new). Threat model written: [COLD_SIGNING_THREAT_MODEL.md](COLD_SIGNING_THREAT_MODEL.md), with twelve requirements and the order of work. The exported Bitcoin PSBT carries the previous transactions. Next: the offline reviewer. |
+| P2.6 | Cold signing with a phone: the computer builds a PSBT, the phone reviews and signs it through QR | 📅 Design direction in [PRODUCT-QUALITY.md §3.2](PRODUCT-QUALITY.md#32-cold-signing-with-a-phone-new). Threat model written: [COLD_SIGNING_THREAT_MODEL.md](COLD_SIGNING_THREAT_MODEL.md), with twelve requirements and the order of work. The exported Bitcoin PSBT carries the previous transactions, and an offline reviewer checks them (no screen yet). Next: the QR sequence. |
 | P2.2 | Receiving a PayJoin (BIP-78) | 📅 Needs an always-reachable endpoint. Sending is done (P2.2 in §5). |
 | P2.3 | CoinJoin (P2.3) | 📅 |
 | P2.4 | Silent Payments for BTC (P2.5) | 🟡 Sending is in 4.10.0, checked against BIP-352's vectors (`SilentPaymentTests`); a payment on mainnet remains. Receiving is 📅: it needs an index of every block's Taproot outputs. |
