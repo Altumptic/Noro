@@ -177,6 +177,24 @@ public partial class MainViewModel
     /// <summary>Loads the confirmed coins for the current UTXO chain into the selection panel, reusing
     /// the cached balance scan when present. Every coin starts selected, so an untouched panel behaves
     /// exactly like automatic selection; ticks are preserved across a reload.</summary>
+    /// <summary>Where a spend's scan is asked; a test replaces it, having no network.</summary>
+    private Func<string, IUtxoExplorer> _spendExplorer = UtxoExplorerFor;
+
+    /// <summary>
+    /// The coins a spend is planned from: the balance refresh's scan of every external and internal
+    /// address. Walked again when there is none yet, or when the one kept is partial — a refresh keeps
+    /// a partial scan when it has nothing better, and it must not block sending until the next one.
+    /// </summary>
+    private async Task<UtxoScanResult> ScanForSpendingAsync(string chain, ChainId chainId, WalletDataKey dataKey)
+    {
+        if (_utxoScans.TryGetValue(chain, out var kept) && kept is { Partial: false }) return kept;
+
+        var scan = await _utxoScanner.ScanAsync(
+            _unlockedMnemonic!, chainId, _spendExplorer(chain), _addrIndex.FloorsFor(dataKey, chain));
+        if (!scan.Partial) _utxoScans[chain] = scan;
+        return scan;
+    }
+
     [RelayCommand]
     private async Task LoadCoinControlAsync()
     {
@@ -192,13 +210,7 @@ public partial class MainViewModel
         CoinControlLoading = true;
         try
         {
-            if (!_utxoScans.TryGetValue(chain, out var scan) || scan is null)
-            {
-                var floors = _addrIndex.FloorsFor(dataKey, chain);
-                scan = await _utxoScanner.ScanAsync(_unlockedMnemonic!, chainId.Value, UtxoExplorerFor(chain), floors);
-                if (!scan.Partial) _utxoScans[chain] = scan;
-            }
-
+            var scan = await ScanForSpendingAsync(chain, chainId.Value, dataKey);
             if (scan.Partial)
             {
                 SendError = Loc.Instance["send.errNotSyncedCoins"];
@@ -517,17 +529,7 @@ public partial class MainViewModel
                     if (_unlockedMnemonic is null) { SendError = Loc.Instance["send.errUnlock"]; return; }
                     var dataKey = OpenDataKey;
 
-                    // Reuse the balance-refresh scan (all external + internal addresses). If a send is
-                    // started before the first refresh finished, scan on demand.
-                    if (!_utxoScans.TryGetValue(chain, out var scan) || scan is null)
-                    {
-                        var chainId0 = ParseChain(chain)!.Value;
-                        scan = await _utxoScanner.ScanAsync(
-                            _unlockedMnemonic!, chainId0, UtxoExplorerFor(chain),
-                            _addrIndex.FloorsFor(dataKey, chain));
-                        if (!scan.Partial) _utxoScans[chain] = scan;
-                    }
-
+                    var scan = await ScanForSpendingAsync(chain, ParseChain(chain)!.Value, dataKey);
                     if (scan.Partial)
                     {
                         SendError = Loc.Instance["send.errNotSynced"];
