@@ -337,6 +337,8 @@ public partial class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(HeroEndLabel));
             NotifyPortfolioPoints();                            // the chart's times and values, in the new language
             OnPropertyChanged(nameof(SendBalancesFromLabel));   // "Balances from …" above the Send picker
+            OnPropertyChanged(nameof(EmptyHoldingsToggleText)); // "Show N more coins at zero"
+            RebuildFilteredActivity();   // the day headings: Today, Yesterday
             OnPropertyChanged(nameof(UpdateBannerText));   // "a new version is ready", in the new language
             MarkMoneroUnreadReason();           // the XMR row's reason, in the new language
             _ = RefreshPortfolioChartAsync();   // the chart's note and status are prose

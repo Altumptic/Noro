@@ -66,7 +66,7 @@
     <!-- The notes before 4.5 were English only and described a wallet that no longer exists; the whole
          history is the CHANGELOG. -->
     <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding OpenUrlCommand}"
-            CommandParameter="https://github.com/Altumptic/Phobia-Wallet/blob/main/CHANGELOG.md"
+            CommandParameter="https://github.com/Altumptic/Noro/blob/main/CHANGELOG.md"
             Content="{Binding [news.history], Source={x:Static app:Loc.Instance}}"/>
   </StackPanel>
 </UserControl>

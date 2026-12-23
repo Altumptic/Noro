@@ -34,6 +34,11 @@ public partial class MobileShell : UserControl
     public MobileShell()
     {
         InitializeComponent();
+        // As the desktop window does: without it the pages laid out for the 1240-pixel default.
+        SizeChanged += (_, e) =>
+        {
+            if (DataContext is MainViewModel vm) vm.WindowWidth = e.NewSize.Width;
+        };
         _autoLock.Tick += (_, _) =>
         {
             _autoLock.Stop();
