@@ -104,6 +104,9 @@ public sealed class ElectrumServerTests : IDisposable
         var body = await refused.Content.ReadAsStringAsync();
         Assert.Equal(UtxoBroadcastAnswer.Rejected, UtxoBroadcast.Classify(refused.IsSuccessStatusCode, body));
 
+        Assert.Equal(wallet.Funding.Hex, Convert.ToHexString(
+            await new EsploraUtxoExplorer(server.Url).GetTransactionBytesAsync(wallet.Funding.TxId, default)).ToLowerInvariant());
+
         using var fees = JsonDocument.Parse(await http.GetStringAsync($"{server.Url}/fee-estimates"));
         Assert.Equal(12.0, fees.RootElement.GetProperty("6").GetDouble(), 6);
     }

@@ -65,6 +65,42 @@ public sealed class WatchPsbtTests
         Assert.True(verifier.Verify(tx, out var verifyErrors), string.Join("; ", verifyErrors.Select(e => e.ToString())));
     }
 
+    /// <summary>Requirement C-2 of the cold-signing threat model: a signer without a network can check every amount.</summary>
+    [Theory]
+    [InlineData("84'/0'/0'", WatchScript.Segwit, ScriptPubKeyType.Segwit)]
+    [InlineData("86'/0'/0'", WatchScript.Taproot, ScriptPubKeyType.TaprootBIP86)]
+    [InlineData("44'/0'/0'", WatchScript.Legacy, ScriptPubKeyType.Legacy)]
+    public void Each_input_carries_the_transaction_that_made_its_coin(string accountPath, WatchScript script, ScriptPubKeyType type)
+    {
+        var source = Watched(accountPath, script);
+        var made = Network.Main.CreateTransaction();
+        made.Inputs.Add(new OutPoint(uint256.One, 0));
+        made.Outputs.Add(Money.Satoshis(1_000), new Key().PubKey.GetScriptPubKey(ScriptPubKeyType.Segwit));
+        made.Outputs.Add(Money.Satoshis(90_000), source.ScriptAt(0, 3));
+        var id = made.GetHash().ToString();
+        PSBT Build(long value = 90_000, int vout = 1) => WatchPsbt.Build(source,
+            [new(new UtxoDerivationPath(ChainId.Btc, 0, 3), source.At(0, 3, UtxoScriptKind.Default).Address, id, vout, value, true)],
+            Destination, 70_000, 5, changeIndex: 2).Psbt!;
+
+        var psbt = Build();
+        Assert.Null(WatchPsbt.AddPrevious(psbt, new Dictionary<string, byte[]> { [id] = made.ToBytes() }));
+        psbt = PSBT.Load(psbt.ToBytes(), Network.Main);
+        Assert.Equal(id, psbt.Inputs[0].NonWitnessUtxo!.GetHash().ToString());
+
+        var (master, fp) = Signer();
+        psbt.SignAll(type, master.Derive(new KeyPath(accountPath)), new RootedKeyPath(fp, new KeyPath(accountPath)));
+        Assert.True(psbt.TryFinalize(out var errors), string.Join("; ", errors ?? []));
+
+        // A server that lies about the value, sends another transaction or none is caught.
+        made.Outputs[1].Value = Money.Satoshis(90_001);
+        Assert.Contains("another transaction", WatchPsbt.AddPrevious(Build(), new Dictionary<string, byte[]> { [id] = made.ToBytes() }));
+        made.Outputs[1].Value = Money.Satoshis(90_000);
+        Assert.Contains("different amount", WatchPsbt.AddPrevious(Build(90_001), new Dictionary<string, byte[]> { [id] = made.ToBytes() }));
+        Assert.Contains("no output", WatchPsbt.AddPrevious(Build(vout: 7), new Dictionary<string, byte[]> { [id] = made.ToBytes() }));
+        Assert.Contains("not a transaction", WatchPsbt.AddPrevious(Build(), new Dictionary<string, byte[]> { [id] = [1, 2, 3] }));
+        Assert.Contains("missing", WatchPsbt.AddPrevious(Build(), new Dictionary<string, byte[]>()));
+    }
+
     [Fact]
     public void Without_the_key_origin_the_signer_cannot_find_its_coins()
     {
