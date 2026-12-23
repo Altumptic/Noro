@@ -124,13 +124,14 @@ one-time deposit address, a contract that refunds) and `ExolixSwapClient` (custo
 Decred only). Every payment other than an in-wallet THORChain deposit goes through the Send screen,
 prefilled, for the normal review and password; the swap is then followed until done or refunded.
 
-## Staking (`TronStaking`, `SolanaStake`, `CosmosStaking`)
+## Staking (`TronStaking`, `SolanaStake`, `CosmosStaking`, `NearStaking`)
 
 | Network | Core | Infrastructure | What is signed |
 |---|---|---|---|
 | TRON | `TronStaking` — reads the protobuf TronGrid returns: one contract, its type, owner, amount, resource, Super Representative; txID = SHA-256 of the raw bytes | `TronStakingClient` — freezebalancev2, votewitnessaccount, withdrawbalance, unfreezebalancev2, withdrawexpireunfreeze; rate-limit retry | The checked txID, with the TRON key |
 | Solana | `SolanaStake` — CreateAccountWithSeed / Initialize / DelegateStake / Deactivate / Withdraw; seed accounts `phobia-stake-N` of the wallet key; jsonParsed stake accounts against the epoch | `SolanaStakingClient` — positions (seed accounts + getProgramAccounts), validators (getVoteAccounts), rent reserve | A legacy message via `SolanaMessage`, one signer |
 | Cosmos Hub | `CosmosStaking` — MsgDelegate / MsgUndelegate / MsgWithdrawDelegatorReward; body and auth info byte-identical to the send path's | `CosmosStakingClient` — delegations, rewards, unbonding, bonded validators; simulate for gas; sequence re-checked before signing | SIGN_MODE_DIRECT, the Cosmos key |
+| NEAR | `NearStaking` — deposit_and_stake, unstake, unstake_all, withdraw_all to a `.poolv1.near` / `.pool.near` pool, nothing else | `NearStakingClient` — pools from the validator set with their fees, positions from the pools' view methods (which pools: FastNEAR's index), yield from inflation and stake | One function call, the NEAR key |
 
 The view model (`MainViewModel.Staking.cs`) builds one action at a time, describes it in words, asks for
 the password like a send, and reads the position again afterwards.

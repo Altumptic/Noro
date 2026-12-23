@@ -70,7 +70,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 
 | ID | Item | Status and next step |
 |---|---|---|
-| P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The network half is done and pinned to three mainnet transactions. The screen, the copy and a real-funds check remain. |
+| P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The screen is in `main`, after 4.10.0. The calls are pinned to three mainnet transactions (`NearStakingTests`). Left: one small stake and withdrawal on mainnet from a wallet with funds. |
 | P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 📅 In that order. Each ships after a real-funds check. ETH only through a pool the user picks. |
 | P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
 | P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |

@@ -80,6 +80,13 @@ public sealed class NearStakingTests
     }
 
     [Fact]
+    public void The_reserve_covers_the_gas_bought_up_front()
+    {
+        // Protocol 85: attached gas is bought at no less than 10^9 yoctoNEAR a unit, before the refund.
+        Assert.True(NearStaking.GasReserveYocto > new BigInteger(NearStaking.DefaultGas) * 1_000_000_000);
+    }
+
+    [Fact]
     public void A_seed_that_is_not_the_signers_is_refused()
     {
         var seed = RandomNumberGenerator.GetBytes(32);

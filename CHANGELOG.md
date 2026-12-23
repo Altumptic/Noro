@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Added
+
+- **NEAR staking.** Stake with a validator's pool, unstake part or all, and withdraw about 30 hours later, on the
+  Staking page next to TRX, SOL and ATOM. The calls are checked against three real mainnet transactions; no stake has
+  been made from this wallet on mainnet yet.
+
 ## [4.10.0] — 23 December 2026
 
 The first full release since 4.9.0: everything in the 4.10.0 betas below, and this since beta 10.

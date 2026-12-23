@@ -523,6 +523,7 @@ threat model names each one as an open gap rather than implying it away.
 | TRON | ✅ stake, vote, claim, unstake, withdraw | Stake 2.0: freeze for energy, all votes to one elected Super Representative; unfreezing takes 14 days |
 | Solana | ✅ stake, undelegate, withdraw | Native stake accounts at seeds of the wallet key (`phobia-stake-N`), delegated to a validator |
 | Cosmos Hub | ✅ delegate, claim, undelegate | Delegate to an active validator; undelegating takes 21 days |
+| NEAR | ✅ stake, unstake, withdraw | A validator's staking pool; unstaking takes four epochs, about 30 hours |
 | Ethereum | — described | Solo (32 ETH) or a liquid-staking pool |
 | Cardano | — described | Delegate to a stake pool |
 | TON | — described | Nominator pools |

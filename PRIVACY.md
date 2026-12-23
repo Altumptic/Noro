@@ -39,7 +39,7 @@ means saying your address.
 | The coin a chart is for | Binance, then KuCoin, Bybit or CoinGecko | To draw the chart you open. The Home balance chart asks for the whole market list, in the same order from every wallet — never for "the coins this wallet holds" |
 | Nothing but the request | open.er-api.com | Currency rates (USD → EUR, UAH, …) when you show a currency other than dollars, at most once an hour; kept on disk so figures appear at once |
 | The address you pay from and the address you receive at | The swap route you confirm: THORChain, NEAR Intents (1Click) or Exolix | To carry out a swap — only when you swap |
-| Your TRON, Solana or Cosmos address, and the staking transaction | TronGrid, the Solana RPC node, the Cosmos Hub REST node (the same servers that read your balance) | To read your stake and broadcast a staking action — only when you open Staking or stake |
+| Your TRON, Solana, Cosmos or NEAR address, and the staking transaction | TronGrid, the Solana RPC node, the Cosmos Hub REST node, the NEAR RPC node (the same servers that read your balance); FastNEAR's index (`api.fastnear.com`), which says which NEAR pools you use | To read your stake and broadcast a staking action — only when you open Staking or stake |
 | Your read-only API key's requests | The exchange it belongs to, and nobody else | To read that account's balances — only when you connect an exchange |
 | Nothing identifying | GitHub | Shortly after start and twice a day, to look for a new release (Settings → Updates can turn this off); and when a release is downloaded |
 

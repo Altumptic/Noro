@@ -79,9 +79,9 @@ public sealed record StakeItemViewModel(
 public sealed record StakeValidatorOption(string Id, string Title, string Detail);
 
 /// <summary>
-/// Staking from this wallet — real transactions, signed here, on the three networks where the wallet
+/// Staking from this wallet — real transactions, signed here, on the networks where the wallet
 /// already signs safely: TRON (Stake 2.0: freeze, vote, claim, unfreeze), Solana (native stake accounts
-/// at seeds of the wallet's own key) and the Cosmos Hub (delegate, claim, undelegate). Every action is
+/// at seeds of the wallet's own key), the Cosmos Hub (delegate, claim, undelegate) and NEAR (a validator's pool). Every action is
 /// built, reviewed, confirmed with the password like a send, and shown in Activity. The other networks
 /// stay listed with how staking works there.
 /// </summary>
@@ -91,9 +91,12 @@ public partial class MainViewModel
     private readonly SolanaStakingClient _solStaking = new();
     private readonly CosmosStakingClient _atomStaking = new();
 
+    private readonly NearStakingClient _nearStaking = new();
+
     private TronStakePosition? _tronStake;
     private SolStakePosition? _solStake;
     private AtomStakePosition? _atomStake;
+    private NearStakePosition? _nearStake;
     private readonly Dictionary<string, IReadOnlyList<StakeValidatorOption>> _validatorCache = new(StringComparer.Ordinal);
 
     /// <summary>The coins this wallet stakes itself.</summary>
@@ -141,7 +144,7 @@ public partial class MainViewModel
     private string _stakeTarget = string.Empty;
     private StakeQuote? _stakeQuote;
 
-    private static readonly string[] StakeableHere = ["TRX", "SOL", "ATOM"];
+    private static readonly string[] StakeableHere = ["TRX", "SOL", "ATOM", "NEAR"];
 
     private WalletAccountViewModel? OwnAccount(string symbol) =>
         Accounts.FirstOrDefault(a => a.Symbol == symbol && a.SupportStatus is "Ready" or "Receive only"
@@ -163,6 +166,7 @@ public partial class MainViewModel
             {
                 "TRX" => LoadTronStakeAsync(chain, account),
                 "SOL" => LoadSolStakeAsync(chain, account),
+                "NEAR" => LoadNearStakeAsync(chain, account),
                 _ => LoadAtomStakeAsync(chain, account),
             });
         }
@@ -289,6 +293,40 @@ public partial class MainViewModel
             Coin(d.StakedAtom, "ATOM"), true, false)));
     }
 
+    private async Task LoadNearStakeAsync(StakeChainViewModel chain, WalletAccountViewModel account)
+    {
+        var position = await _nearStaking.PositionAsync(account.Address);
+        chain.Loading = false;
+        if (position is null)
+        {
+            chain.Note = Loc.Instance["stake.unread"];
+            return;
+        }
+
+        _nearStake = position;
+        chain.Note = string.Empty;
+        chain.Staked = WithValue(NearTransactions.ToNear(position.Staked), "NEAR");
+        chain.Rewards = Loc.Instance["stake.solCompounds"];   // the pool adds them each epoch, as Solana does
+        _ = ShowStakeYieldAsync(chain);   // its own read: the position does not wait for it
+        chain.CanClaim = false;
+        chain.CanUnstake = position.Staked > 0;
+        chain.CanWithdraw = position.Withdrawable > 0;
+        chain.Pending = string.Join(" · ", new[]
+        {
+            position.Unstaking > 0 ? string.Format(Loc.Instance["stake.nearUnstaking"], Coin(NearTransactions.ToNear(position.Unstaking), "NEAR")) : null,
+            position.Withdrawable > 0 ? string.Format(Loc.Instance["stake.ready"], Coin(NearTransactions.ToNear(position.Withdrawable), "NEAR")) : null,
+        }.Where(p => p is not null));
+        chain.SetItems(position.Pools.Select(p => new StakeItemViewModel("NEAR", p.Pool, p.Pool,
+            p.Unstaked <= 0 ? string.Empty
+                : string.Format(Loc.Instance[p.Withdrawable ? "stake.ready" : "stake.nearUnstaking"], Coin(NearTransactions.ToNear(p.Unstaked), "NEAR")),
+            Coin(NearTransactions.ToNear(p.Staked), "NEAR"), p.Staked > 0, p.Withdrawable)));
+    }
+
+    private NearPoolStake? NearTargetPool() => _nearStake?.Pools.FirstOrDefault(p => p.Pool == _stakeTarget);
+
+    /// <summary>A pool's stake as the form shows it: whole micro-NEAR, rounded down so it is never more than is staked.</summary>
+    private static decimal ShownNearStake(NearPoolStake pool) => Math.Floor(NearTransactions.ToNear(pool.Staked) * 1_000_000m) / 1_000_000m;
+
     private readonly Dictionary<string, decimal> _stakeYield = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -306,6 +344,7 @@ public partial class MainViewModel
                 {
                     "TRX" => await _tronStaking.VoteYieldAsync(),
                     "SOL" => await _solStaking.YieldAsync(await _solStaking.ValidatorsAsync()),
+                    "NEAR" => await _nearStaking.YieldAsync(),
                     _ => await _atomStaking.YieldAsync(),
                 };
             }
@@ -333,6 +372,11 @@ public partial class MainViewModel
             "SOL" => (await _solStaking.ValidatorsAsync()).Select(v => new StakeValidatorOption(v.VoteAccount,
                 Shorten(v.VoteAccount), string.Format(Loc.Instance["stake.valDetail"], v.Commission,
                     (SolanaRpc.ToSol(v.ActivatedLamports) / 1_000_000m).ToString("0.#", Fx.Culture) + "M SOL"))).ToList(),
+            // A pool whose fee did not answer is left out: its price is unknown.
+            "NEAR" => (await _nearStaking.PoolsAsync()).Where(p => p.FeePercent is <= 10m)
+                .Select(p => new StakeValidatorOption(p.Id, p.Id,
+                    string.Format(Loc.Instance["stake.valDetail"], p.FeePercent!.Value.ToString("0.#", Fx.Culture),
+                        (NearTransactions.ToNear(p.Stake) / 1_000_000m).ToString("0.#", Fx.Culture) + "M NEAR"))).ToList(),
             _ => (await _atomStaking.ValidatorsAsync()).Where(v => v.Commission <= 0.10m).Take(40)
                 .Select(v => new StakeValidatorOption(v.Address, v.Moniker,
                     string.Format(Loc.Instance["stake.valDetail"], (v.Commission * 100).ToString("0.#", Fx.Culture),
@@ -365,7 +409,7 @@ public partial class MainViewModel
         StakePassword = string.Empty;
         StakeActionTitle = Loc.Instance[$"stake.title.{_stakeKind}"].Replace("{0}", _stakeSymbol);
         StakeNeedsValidator = _stakeKind == "stake";
-        StakeNeedsAmount = _stakeKind == "stake" || (_stakeKind == "unstake" && _stakeSymbol is "TRX" or "ATOM");
+        StakeNeedsAmount = _stakeKind == "stake" || (_stakeKind == "unstake" && _stakeSymbol is "TRX" or "ATOM" or "NEAR");
         StakeActionHint = Loc.Instance[$"stake.hint.{_stakeSymbol}.{_stakeKind}"];
         StakeActionOpen = true;
 
@@ -380,6 +424,8 @@ public partial class MainViewModel
         if (_stakeKind == "unstake" && _stakeSymbol == "ATOM" &&
             _atomStake?.Delegations.FirstOrDefault(d => d.Validator == _stakeTarget) is { } delegation)
             StakeAmount = delegation.StakedAtom.ToString("0.######", CultureInfo.InvariantCulture);
+        if (_stakeKind == "unstake" && _stakeSymbol == "NEAR" && NearTargetPool() is { } pool)
+            StakeAmount = ShownNearStake(pool).ToString("0.######", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]
@@ -400,8 +446,13 @@ public partial class MainViewModel
             StakeAmount = (t.FrozenSun / (decimal)TronStaking.SunPerTrx).ToString("0.######", CultureInfo.InvariantCulture);
             return;
         }
+        if (_stakeKind == "unstake" && _stakeSymbol == "NEAR" && NearTargetPool() is { } pool)
+        {
+            StakeAmount = ShownNearStake(pool).ToString("0.######", CultureInfo.InvariantCulture);
+            return;
+        }
         if (OwnAccount(_stakeSymbol) is not { } a) return;
-        var reserve = _stakeSymbol switch { "SOL" => 0.01m, "TRX" => 2m, _ => 0.05m };
+        var reserve = _stakeSymbol switch { "SOL" => 0.01m, "TRX" => 2m, "NEAR" => 0.1m, _ => 0.05m };
         var max = Math.Max(0, (decimal)a.Amount - reserve);
         StakeAmount = max.ToString("0.######", CultureInfo.InvariantCulture);
     }
@@ -478,6 +529,21 @@ public partial class MainViewModel
                     ? _solStaking.Withdraw(account.Address, toWithdraw)
                     : (null, Loc.Instance["stake.unread"]);
 
+            case ("NEAR", "stake"):
+                return await _nearStaking.PrepareAsync(account.Address, _deriver.DeriveNearPublicKey(_unlockedMnemonic!),
+                    NearStaking.DepositAndStake, validator, amount);
+            case ("NEAR", "unstake"):
+                if (NearTargetPool() is not { } inPool) return (null, Loc.Instance["stake.unread"]);
+                if (amount > ShownNearStake(inPool)) return (null, Loc.Instance["stake.moreThanStaked"]);
+                // Everything shown means everything held: no dust is left below the sixth decimal.
+                return await _nearStaking.PrepareAsync(account.Address, _deriver.DeriveNearPublicKey(_unlockedMnemonic!),
+                    amount == ShownNearStake(inPool) ? NearStaking.UnstakeAll : NearStaking.Unstake, inPool.Pool, amount);
+            case ("NEAR", "withdraw"):
+                return NearTargetPool() is { Withdrawable: true } ready
+                    ? await _nearStaking.PrepareAsync(account.Address, _deriver.DeriveNearPublicKey(_unlockedMnemonic!),
+                        NearStaking.WithdrawAll, ready.Pool, NearTransactions.ToNear(ready.Unstaked))
+                    : (null, Loc.Instance["stake.unread"]);
+
             case ("ATOM", "stake") when (decimal)account.Amount < amount + 0.02m:
                 return (null, Loc.Instance["stake.notEnough"]);
             case ("ATOM", _):
@@ -506,6 +572,7 @@ public partial class MainViewModel
                 ((_tronStake?.FrozenSun ?? 0) / TronStaking.SunPerTrx + (long)Math.Floor(amount)).ToString("N0", Fx.Culture)),
             ("SOL", "stake") => string.Format(Loc.Instance["stake.review.SOL.stake"], Coin(amount, "SOL"), to),
             ("ATOM", "stake") => string.Format(Loc.Instance["stake.review.ATOM.stake"], Coin(amount, "ATOM"), to),
+            ("NEAR", "stake") => string.Format(Loc.Instance["stake.review.ATOM.stake"], Coin(amount, "NEAR"), to),
             (_, "unstake") => string.Format(Loc.Instance[$"stake.review.{_stakeSymbol}.unstake"], Coin(quote.Amount, _stakeSymbol)),
             (_, "claim") => string.Format(Loc.Instance["stake.review.claim"], Coin(decimal.Round(quote.Amount, 6), _stakeSymbol)),
             _ => string.Format(Loc.Instance["stake.review.withdraw"], Coin(quote.Amount, _stakeSymbol)),
@@ -559,6 +626,7 @@ public partial class MainViewModel
             {
                 "TRX" => $"https://tronscan.org/#/transaction/{outcome.TxId}",
                 "SOL" => $"https://solscan.io/tx/{outcome.TxId}",
+                "NEAR" => $"https://nearblocks.io/txns/{outcome.TxId}",
                 _ => $"https://www.mintscan.io/cosmos/tx/{outcome.TxId}",
             };
 
@@ -626,6 +694,16 @@ public partial class MainViewModel
                 finally
                 {
                     Array.Clear(priv);
+                }
+            case "NEAR":
+                var seed = _deriver.DeriveNearPrivateKey(_unlockedMnemonic!);
+                try
+                {
+                    return await _nearStaking.SignAndBroadcastAsync(quote, seed);
+                }
+                finally
+                {
+                    Array.Clear(seed);
                 }
             default:
                 using (var key = _deriver.DeriveCosmosKey(_unlockedMnemonic!))
