@@ -31,3 +31,7 @@ c4cf437a4089073c80c5bb22be6f05d535120964:src/lib/api/demo.ts:umbrella-password-i
 # Removed web stack, tag v1.7.0: the fixed password of the built-in "demo mode" account, which lived
 # entirely in the browser and opened nothing on any server (read 2026-12-10).
 4e35affd522acce79183d4848e03169532b735b7:src/lib/api/demo.ts:umbrella-password-in-config:8
+
+# The file name of a system library, "libsecret-1.so.0", in a constant then called "Secret"
+# (since renamed to Library; read 2026-12-23).
+1cf29a029d2bdb5046a06ae04c03aa1ab0718cdd:desktop/src/Umbrella.Wallet.Infrastructure/SecretServiceSeal.cs:generic-api-key:153

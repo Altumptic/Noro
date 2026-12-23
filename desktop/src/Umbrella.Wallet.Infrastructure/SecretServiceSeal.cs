@@ -150,34 +150,34 @@ public sealed class SecretServiceSeal : IDeviceSeal
             Marshal.FreeCoTaskMem(_attributeValue);
         }
 
-        private const string Secret = "libsecret-1.so.0";
+        private const string Library = "libsecret-1.so.0";
         private const string GLib = "libglib-2.0.so.0";
 
-        [DllImport(Secret)]
+        [DllImport(Library)]
         private static extern IntPtr secret_password_searchv_sync(
             IntPtr schema, IntPtr attributes, int flags, IntPtr cancellable, out IntPtr error);
 
-        [DllImport(Secret)]
+        [DllImport(Library)]
         private static extern IntPtr secret_password_lookupv_sync(
             IntPtr schema, IntPtr attributes, IntPtr cancellable, out IntPtr error);
 
-        [DllImport(Secret)]
+        [DllImport(Library)]
         private static extern int secret_password_storev_sync(
             IntPtr schema, IntPtr attributes, [MarshalAs(UnmanagedType.LPUTF8Str)] string collection,
             [MarshalAs(UnmanagedType.LPUTF8Str)] string label, [MarshalAs(UnmanagedType.LPUTF8Str)] string password,
             IntPtr cancellable, out IntPtr error);
 
-        [DllImport(Secret)]
+        [DllImport(Library)]
         private static extern void secret_password_free(IntPtr password);
 
-        [DllImport(Secret)]
+        [DllImport(Library)]
         private static extern IntPtr secret_service_get_sync(int flags, IntPtr cancellable, out IntPtr error);
 
-        [DllImport(Secret)]
+        [DllImport(Library)]
         private static extern IntPtr secret_collection_for_alias_sync(
             IntPtr service, [MarshalAs(UnmanagedType.LPUTF8Str)] string alias, int flags, IntPtr cancellable, out IntPtr error);
 
-        [DllImport(Secret)]
+        [DllImport(Library)]
         private static extern int secret_collection_get_locked(IntPtr collection);
 
         [DllImport(GLib)]
