@@ -97,6 +97,7 @@ public static class SendErrorText
         "senderr.unconfirmedCoin",
         "senderr.cosmosCongested",
         "senderr.zecT1",
+        "senderr.zecPartial",
         "senderr.dcrDs",
         "senderr.nodeRefused",
         "senderr.blockhashExpired",
