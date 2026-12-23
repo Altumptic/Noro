@@ -31,11 +31,15 @@ public sealed class BalanceStore
     ///
     /// The network is part of the identity, not decoration. Ethereum and its L2 rollups all report the
     /// symbol "ETH" at the SAME 0x address, so ETH on Arbitrum and ETH on Base are indistinguishable
-    /// without it — four separate holdings collapsing onto one key. It is last and defaulted so a
-    /// cache written before this field existed still loads.
+    /// without it — four separate holdings collapsing onto one key. Every field after the change is
+    /// defaulted so a cache written before it existed still loads.
+    ///
+    /// <paramref name="Derivation"/> is the row's own marker: a watched account is matched by it, because
+    /// the address shown for it moves on to the next unused one.
     /// </summary>
     public sealed record Entry(
-        string Symbol, string Address, double Amount, double Price, double Change, string Network = "");
+        string Symbol, string Address, double Amount, double Price, double Change, string Network = "",
+        string Derivation = "");
 
     public IReadOnlyList<Entry> Load(WalletDataKey key)
     {
