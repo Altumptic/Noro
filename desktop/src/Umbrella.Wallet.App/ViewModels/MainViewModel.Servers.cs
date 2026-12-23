@@ -29,7 +29,7 @@ public partial class MainViewModel
         string url;
         if (!string.IsNullOrWhiteSpace(CustomEndpoint))
         {
-            var rejection = Endpoints.ChainEndpoints.Validate(CustomEndpoint, out url);
+            var rejection = Endpoints.ChainEndpoints.Validate(symbol, CustomEndpoint, out url);
             if (rejection != Endpoints.EndpointRejection.None)
             {
                 (EndpointTestResult, EndpointTestColor) = (Loc.Instance[RejectionKey(rejection)], Theming.DangerHex);
@@ -49,7 +49,11 @@ public partial class MainViewModel
         {
             var check = await EndpointProbe.CheckAsync(symbol, url);
             if (symbol != SelectedEndpointChain) return;   // moved on to another chain meanwhile
-            (EndpointTestResult, EndpointTestColor) = !check.Ok
+            (EndpointTestResult, EndpointTestColor) = check.CertificateSha256 is { } seen
+                ? (string.Format(Loc.Instance["srv.certificate"], seen), Theming.DangerHex)
+                : check.OtherNetwork
+                ? (string.Format(Loc.Instance["srv.otherNetwork"], symbol), Theming.DangerHex)
+                : !check.Ok
                 ? (string.Format(Loc.Instance["srv.fail"], check.Problem), Theming.DangerHex)
                 : check.BlockHeight is { } block
                     ? (string.Format(Loc.Instance["srv.ok"], check.Milliseconds, block), Theming.OkHex)

@@ -11,6 +11,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **NEAR staking.** Stake with a validator's pool, unstake part or all, and withdraw about 30 hours later, on the
   Staking page next to TRX, SOL and ATOM. The calls are checked against three real mainnet transactions; no stake has
   been made from this wallet on mainnet yet.
+- **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
+  A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
+
+### Fixed
+
+- **A server on this computer works with Tor on.** Its address was sent to Tor, which refuses such addresses.
+- **"Test server" says when a Bitcoin or Litecoin server is on another network**, instead of reporting that it works.
 
 ## [4.10.0] — 23 December 2026
 

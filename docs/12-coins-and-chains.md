@@ -291,7 +291,8 @@ No one, not even blockchain analysis companies, can see your balance or transact
 > **This is not only a Monero thing.** Every chain is read through somebody's server, and on a
 > transparent chain that server is handed your actual addresses. **Settings → Privacy → Where each
 > chain is read from** lets you pick a different company or point at your own server, for Bitcoin,
-> Litecoin, Bitcoin Cash, Dogecoin, Ethereum, Solana, TON, Tron and Cardano.
+> Litecoin, Bitcoin Cash, Dogecoin, Ethereum, Solana, TON, Tron and Cardano. Bitcoin and Litecoin also take an
+> Electrum server: [guides/own-server.md](guides/own-server.md).
 
 **The part most wallets do not tell you: the node.**
 

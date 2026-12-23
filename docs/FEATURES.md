@@ -50,6 +50,9 @@ Two rules are enforced rather than suggested: a `.onion` node is never used with
 swapped for a clearnet one, and a plain `http://` endpoint is refused — choosing your own server *for
 privacy* and then sending addresses in clear would be worse than not choosing.
 
+Bitcoin and Litecoin can be read from your own Electrum server as well as an Esplora one:
+[guides/own-server.md](guides/own-server.md).
+
 ## Security Center
 
 <p align="center"><img src="assets/noro-desktop-security.png" width="80%" alt="Security Center"/></p>

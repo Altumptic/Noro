@@ -22,6 +22,9 @@ public enum EndpointRejection
     CredentialsInUrl,
     /// <summary>A query string. An API root is a path, not a request.</summary>
     HasQuery,
+    /// <summary>An Electrum address (<c>ssl://</c>, <c>tcp://</c>) without a port, with a malformed pin, or for a
+    /// chain not read that way.</summary>
+    BadElectrum,
 }
 
 /// <summary>
@@ -180,7 +183,7 @@ public static class ChainEndpoints
             return;
         }
 
-        var rejection = Validate(baseUrl, out var normalised);
+        var rejection = Validate(symbol, baseUrl, out var normalised);
         if (rejection != EndpointRejection.None)
             throw new ArgumentException($"Endpoint rejected: {rejection}", nameof(baseUrl));
 
@@ -197,15 +200,19 @@ public static class ChainEndpoints
     /// is readable by every network in between, which defeats the entire point of choosing your own
     /// server — and somebody pasting an http:// endpoint is the person least likely to notice.
     /// Loopback is your own machine, and .onion is end-to-end encrypted by Tor itself.
+    ///
+    /// Bitcoin and Litecoin may also be read from an Electrum server (<see cref="ElectrumEndpoint"/>), under
+    /// the same rule: <c>tcp://</c> only where <c>http://</c> would be allowed.
     /// </summary>
-    public static EndpointRejection Validate(string? baseUrl, out string normalised)
+    public static EndpointRejection Validate(string symbol, string? baseUrl, out string normalised)
     {
         normalised = string.Empty;
         var text = (baseUrl ?? string.Empty).Trim();
         if (text.Length == 0) return EndpointRejection.Empty;
 
         if (!Uri.TryCreate(text, UriKind.Absolute, out var uri)) return EndpointRejection.NotAUrl;
-        if (uri.Scheme is not ("http" or "https")) return EndpointRejection.NotAUrl;
+        var electrum = ElectrumEndpoint.IsElectrum(uri);
+        if (!electrum && uri.Scheme is not ("http" or "https")) return EndpointRejection.NotAUrl;
         if (!string.IsNullOrEmpty(uri.UserInfo)) return EndpointRejection.CredentialsInUrl;
         if (!string.IsNullOrEmpty(uri.Query)) return EndpointRejection.HasQuery;
 
@@ -215,9 +222,18 @@ public static class ChainEndpoints
         var exemptFromTls =
             host.EndsWith(".onion", StringComparison.OrdinalIgnoreCase)
             || host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-            || host is "127.0.0.1" or "::1";
+            || host is "127.0.0.1" or "[::1]";
 
-        if (uri.Scheme == "http" && !exemptFromTls) return EndpointRejection.InsecureScheme;
+        if (uri.Scheme is "http" or "tcp" && !exemptFromTls) return EndpointRejection.InsecureScheme;
+
+        if (electrum)
+        {
+            if (symbol.ToUpperInvariant() is not ("BTC" or "LTC") || uri.Fragment.Length > 0 ||
+                !ElectrumEndpoint.TryParse(uri, out var server, out var path) || path.Length > 0)
+                return EndpointRejection.BadElectrum;
+            normalised = server.ToString();
+            return EndpointRejection.None;
+        }
 
         normalised = uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
         return EndpointRejection.None;
@@ -266,7 +282,7 @@ public static class ChainEndpoints
             var eq = entry.IndexOf('=');
             var symbol = eq > 0 ? entry[..eq].Trim().ToUpperInvariant() : string.Empty;
             if (symbol.Length == 0 || !Configurable.Contains(symbol, StringComparer.OrdinalIgnoreCase) ||
-                Validate(entry[(eq + 1)..], out var url) != EndpointRejection.None)
+                Validate(symbol, entry[(eq + 1)..], out var url) != EndpointRejection.None)
             {
                 bad.Add(entry);
                 continue;

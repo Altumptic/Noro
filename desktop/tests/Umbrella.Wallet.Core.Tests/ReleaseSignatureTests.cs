@@ -118,8 +118,9 @@ public sealed class ReleaseSignatureTests
         Assert.Equal(SslProtocols.Tls12 | SslProtocols.Tls13, PublicHttp.AllowedTls);
 
         using var client = PublicHttp.CreateProbeClient(null, requireProxy: false);
-        var handler = (SocketsHttpHandler)typeof(HttpMessageInvoker)
+        var outer = (DelegatingHandler)typeof(HttpMessageInvoker)
             .GetField("_handler", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client)!;
+        var handler = Assert.IsType<SocketsHttpHandler>(outer.InnerHandler);
         Assert.Equal(PublicHttp.AllowedTls, handler.SslOptions.EnabledSslProtocols);
     }
 }

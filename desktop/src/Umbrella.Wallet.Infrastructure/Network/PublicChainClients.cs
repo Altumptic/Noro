@@ -105,11 +105,24 @@ public static class PublicHttp
     /// each, Tor left the Bitcoin-family balance scans unfinished after four minutes where one circuit per
     /// purpose read them all. The labels are not secrets; they only travel the loopback link to Tor.
     /// </summary>
-    private static System.Net.WebProxy PurposeProxy(Uri proxy, string label) =>
-        new(new UriBuilder(proxy) { UserName = "", Password = "" }.Uri)
+    private static System.Net.IWebProxy PurposeProxy(Uri proxy, string label) =>
+        new ProxyBeyondThisMachine(new(new UriBuilder(proxy) { UserName = "", Password = "" }.Uri)
         {
-            Credentials = new System.Net.NetworkCredential($"phobia-{label}", label),
-        };
+            Credentials = PurposeIdentity(label),
+        });
+
+    /// <summary>
+    /// Everything through the proxy except this computer itself. A node the user runs here is not reached
+    /// over any network, and Tor refuses loopback addresses, so with Tor on it could not be used at all.
+    /// </summary>
+    private sealed class ProxyBeyondThisMachine(System.Net.WebProxy proxy) : System.Net.IWebProxy
+    {
+        public System.Net.ICredentials? Credentials { get => proxy.Credentials; set => proxy.Credentials = value; }
+        public Uri? GetProxy(Uri destination) => proxy.GetProxy(destination);
+        public bool IsBypassed(Uri host) => IsThisMachine(host.Host);
+    }
+
+    private static System.Net.NetworkCredential PurposeIdentity(string label) => new($"phobia-{label}", label);
 
     /// <summary>Disposes every per-purpose client. Called whenever the routing changes, so no client
     /// can outlive the settings it was built from.</summary>
@@ -291,6 +304,68 @@ public static class PublicHttp
     public static HttpClient Create(int timeoutSeconds) => Shared;
 
     /// <summary>
+    /// A plain connection for a protocol that is not HTTP, under the rules <see cref="Build"/> gives its
+    /// handler: through the proxy with the purpose's own SOCKS identity, refused when Tor-only has no proxy,
+    /// otherwise direct in the chosen IP family.
+    /// </summary>
+    private static async Task<System.IO.Stream> ConnectRawAsync(
+        ElectrumEndpoint server, string? socks5Uri, bool requireProxy, string label, CancellationToken ct)
+    {
+        var target = new System.Net.DnsEndPoint(server.Host, server.Port);
+        if (string.IsNullOrWhiteSpace(socks5Uri))
+            return requireProxy ? throw new HttpRequestException(KillSwitchRefusal) : await ConnectDirectAsync(target, ct);
+
+        if (!Uri.TryCreate(socks5Uri, UriKind.Absolute, out var proxy) || proxy.Scheme != "socks5")
+            throw new HttpRequestException("An Electrum server can be reached through a SOCKS5 proxy only.");
+
+        var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            // A server on this computer is not on the network at all, and Tor would refuse to reach it.
+            if (IsThisMachine(server.Host)) await socket.ConnectAsync(target, ct);
+            else
+            {
+                await socket.ConnectAsync(proxy.Host, proxy.Port, ct);
+                await NBitcoin.Socks.SocksHelper.Handshake(socket, target, PurposeIdentity(label), ct);
+            }
+            return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    private static bool IsThisMachine(string host) =>
+        host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || (System.Net.IPAddress.TryParse(host.Trim('[', ']'), out var ip) && System.Net.IPAddress.IsLoopback(ip));
+
+    /// <summary>A direct connection, in the IP family the user pinned.</summary>
+    private static async Task<System.IO.Stream> ConnectDirectAsync(System.Net.DnsEndPoint target, CancellationToken ct)
+    {
+        var family = _ipMode switch
+        {
+            IpMode.V4Only => System.Net.Sockets.AddressFamily.InterNetwork,
+            IpMode.V6Only => System.Net.Sockets.AddressFamily.InterNetworkV6,
+            _ => System.Net.Sockets.AddressFamily.Unspecified,
+        };
+        var entries = await System.Net.Dns.GetHostAddressesAsync(target.Host, family, ct);
+        if (entries.Length == 0)
+            throw new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.HostNotFound);
+        var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+        try
+        {
+            await socket.ConnectAsync(entries, target.Port, ct);
+            return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Builds an ISOLATED client wired exactly like <see cref="Build"/> would wire the shared client
     /// for the given proxy + kill-switch state — for a self-test that proves, on the real transport,
     /// that Tor-only mode with no proxy refuses a direct clearnet connection rather than leaking it.
@@ -340,37 +415,11 @@ public static class PublicHttp
         {
             // Pin the IP family for direct connections only. With a proxy in play the proxy owns
             // addressing, so we leave the default resolver alone there.
-            var family = _ipMode == IpMode.V6Only
-                ? System.Net.Sockets.AddressFamily.InterNetworkV6
-                : System.Net.Sockets.AddressFamily.InterNetwork;
-            handler.ConnectCallback = async (context, ct) =>
-            {
-                var entries = await System.Net.Dns.GetHostAddressesAsync(
-                    context.DnsEndPoint.Host, family, ct);
-                if (entries.Length == 0)
-                {
-                    throw new System.Net.Sockets.SocketException(
-                        (int)System.Net.Sockets.SocketError.HostNotFound);
-                }
-                var socket = new System.Net.Sockets.Socket(
-                    family, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp)
-                {
-                    NoDelay = true,
-                };
-                try
-                {
-                    await socket.ConnectAsync(entries, context.DnsEndPoint.Port, ct);
-                    return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
-                }
-                catch
-                {
-                    socket.Dispose();
-                    throw;
-                }
-            };
+            handler.ConnectCallback = async (context, ct) => await ConnectDirectAsync(context.DnsEndPoint, ct);
         }
 
-        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
+        // An Electrum server (ssl://, tcp://) is reached under the same rules, over the same purpose's circuit.
+        var http = new HttpClient(new ElectrumHandler(handler, (server, ct) => ConnectRawAsync(server, socks5Uri, requireProxy, label, ct))) { Timeout = TimeSpan.FromSeconds(20) };
         http.DefaultRequestHeaders.Add("User-Agent", UserAgent);
         if (string.IsNullOrWhiteSpace(socks5Uri) && requireProxy) Refusing.Add(http, new object());
         return http;

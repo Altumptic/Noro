@@ -106,7 +106,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void ApplyCustomEndpoint()
     {
-        var rejection = Endpoints.ChainEndpoints.Validate(CustomEndpoint, out _);
+        var rejection = Endpoints.ChainEndpoints.Validate(SelectedEndpointChain, CustomEndpoint, out _);
         if (rejection != Endpoints.EndpointRejection.None)
         {
             EndpointStatus = Loc.Instance[RejectionKey(rejection)];
@@ -180,6 +180,7 @@ public partial class MainViewModel
         Endpoints.EndpointRejection.InsecureScheme => "endpoint.insecure",
         Endpoints.EndpointRejection.CredentialsInUrl => "endpoint.credentials",
         Endpoints.EndpointRejection.HasQuery => "endpoint.query",
+        Endpoints.EndpointRejection.BadElectrum => "endpoint.badElectrum",
         _ => "endpoint.badUrl",
     };
 }
