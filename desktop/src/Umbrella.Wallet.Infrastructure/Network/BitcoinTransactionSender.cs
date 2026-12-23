@@ -51,12 +51,15 @@ public sealed record PayjoinOutcome(
 public sealed class BitcoinTransactionSender
 {
     private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private readonly HttpClient? _http;
+    private HttpClient Net => _http ?? Http;
 
     private readonly HdAddressDeriver _deriver;
     private readonly HdUtxoSpender _spender;
 
-    public BitcoinTransactionSender(HdAddressDeriver? deriver = null)
+    public BitcoinTransactionSender(HdAddressDeriver? deriver = null, HttpClient? http = null)
     {
+        _http = http;
         _deriver = deriver ?? new HdAddressDeriver();
         _spender = new HdUtxoSpender(_deriver);
     }
@@ -176,6 +179,10 @@ public sealed class BitcoinTransactionSender
     {
         try
         {
+            // Before an address is reserved or anything is signed.
+            if (plan.Chain == ChainId.Doge && await UnprovenCoinAsync(symbol, plan, ct) is { } unproven)
+                return (false, null, unproven, false);
+
             var changeAddress = ReserveChangeAddress(mnemonic, key, store, symbol, plan);
 
             var (tx, error) = _spender.BuildSigned(mnemonic, plan, request, changeAddress);
@@ -188,6 +195,45 @@ public sealed class BitcoinTransactionSender
         {
             return (false, null, $"Send failed: {ex.Message}", false);
         }
+    }
+
+    public const string CoinUnread =
+        "A coin could not be checked against the transaction that made it. Nothing was sent; try again.";
+
+    public const string CoinMisstated =
+        "The server gives a coin a value that the transaction which made it does not show. Nothing was sent.";
+
+    /// <summary>
+    /// Dogecoin's signature does not cover what a coin is worth: a server that understated one would have the
+    /// difference go to the miner as fee. So each coin's own transaction is read, checked to be the one its id
+    /// names, and asked what that output really holds. (Segregated Witness, Bitcoin Cash, Zcash and Decred
+    /// sign or verify the value, so a false one there only makes a transaction the network refuses.)
+    /// Null when every coin is what the plan says.
+    /// </summary>
+    private async Task<string?> UnprovenCoinAsync(string symbol, UtxoSpendPlan plan, CancellationToken ct)
+    {
+        foreach (var spent in plan.Inputs.GroupBy(i => i.TxId, StringComparer.OrdinalIgnoreCase))
+        {
+            RawTransaction source;
+            try
+            {
+                using var res = await ExplorerHttp.GetAsync(
+                    Net, $"{ExplorerFor(symbol)}/txs/{Uri.EscapeDataString(spent.Key)}?includeHex=true", ct);
+                res.EnsureSuccessStatusCode();
+                using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+                source = RawTransaction.Parse(Convert.FromHexString(doc.RootElement.GetProperty("hex").GetString()!));
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                return CoinUnread;
+            }
+
+            if (!source.TxId.Equals(spent.Key, StringComparison.OrdinalIgnoreCase) ||
+                spent.Any(i => i.Vout < 0 || i.Vout >= source.Outputs.Count || source.Outputs[i.Vout].Value != i.ValueSat))
+                return CoinMisstated;
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -439,7 +485,7 @@ public sealed class BitcoinTransactionSender
             if (IsHaskoin(symbol))
             {
                 using var content = new StringContent(hex, Encoding.ASCII, "text/plain");
-                using var res = await Http.PostAsync($"{ExplorerFor(symbol)}/transactions", content, ct);
+                using var res = await Net.PostAsync($"{ExplorerFor(symbol)}/transactions", content, ct);
                 httpOk = res.IsSuccessStatusCode;
                 body = (await res.Content.ReadAsStringAsync(ct)).Trim();
             }
@@ -449,7 +495,7 @@ public sealed class BitcoinTransactionSender
                 try
                 {
                     using var content = new StringContent($"{{\"tx\":\"{hex}\"}}", Encoding.UTF8, "application/json");
-                    using var res = await Http.PostAsync($"{ExplorerFor(symbol)}/txs/push", content, ct);
+                    using var res = await Net.PostAsync($"{ExplorerFor(symbol)}/txs/push", content, ct);
                     httpOk = res.IsSuccessStatusCode;
                     body = (await res.Content.ReadAsStringAsync(ct)).Trim();
                     refused = (int)res.StatusCode == 429 || (int)res.StatusCode >= 500;
@@ -464,7 +510,7 @@ public sealed class BitcoinTransactionSender
                 if (refused && Umbrella.Wallet.Core.Safety.ChainEndpoints.OverrideFor(symbol) is null)
                 {
                     using var content = new StringContent($"{{\"rawTx\":\"{hex}\"}}", Encoding.UTF8, "application/json");
-                    using var res = await Http.PostAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/send", content, ct);
+                    using var res = await Net.PostAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/send", content, ct);
                     httpOk = res.IsSuccessStatusCode;
                     body = (await res.Content.ReadAsStringAsync(ct)).Trim();
                 }
@@ -482,7 +528,7 @@ public sealed class BitcoinTransactionSender
                         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
                         deadline.CancelAfter(ExplorerHttp.AttemptDeadline + TimeSpan.FromSeconds(7));
                         using var content = new StringContent(hex, Encoding.UTF8, "text/plain");
-                        using var res = await Http.PostAsync($"{host}/tx", content, deadline.Token);
+                        using var res = await Net.PostAsync($"{host}/tx", content, deadline.Token);
                         httpOk = res.IsSuccessStatusCode;
                         body = (await res.Content.ReadAsStringAsync(ct)).Trim();
                         if (UtxoBroadcast.Classify(httpOk, body) != UtxoBroadcastAnswer.Unclear) break;
@@ -499,7 +545,7 @@ public sealed class BitcoinTransactionSender
                 if (UtxoBroadcast.Classify(httpOk, body) == UtxoBroadcastAnswer.Unclear && UsesBitcoreBackup(symbol))
                 {
                     using var content = new StringContent($"{{\"rawTx\":\"{hex}\"}}", Encoding.UTF8, "application/json");
-                    using var res = await Http.PostAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/send", content, ct);
+                    using var res = await Net.PostAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/send", content, ct);
                     httpOk = res.IsSuccessStatusCode;
                     body = (await res.Content.ReadAsStringAsync(ct)).Trim();
                 }
