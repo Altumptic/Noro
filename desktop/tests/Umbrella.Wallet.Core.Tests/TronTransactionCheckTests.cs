@@ -104,7 +104,7 @@ public sealed class TronTransactionCheckTests
         var server = Server(raw);
         var (quote, error) = await Sender(server, TransferMade).PrepareAsync("TRX", Me, Payee, 1.5m);
         Assert.Null(quote);
-        AssertNothingSigned(error);
+        AssertNothingSigned(error, altered);
 
         var honest = Server(Convert.FromHexString(TransferHex));
         var sender = Sender(honest, TransferMade);
@@ -112,7 +112,7 @@ public sealed class TronTransactionCheckTests
         var result = await sender.SignAndBroadcastAsync(reviewed! with { RawTransactionJson = Answer(raw) }, new Key());
         Assert.False(result.Ok);
         Assert.False(result.Unclear);
-        AssertNothingSigned(result.Error);
+        AssertNothingSigned(result.Error, altered);
         Assert.Empty(honest.BodiesTo("broadcasttransaction"));
     }
 
@@ -150,17 +150,28 @@ public sealed class TronTransactionCheckTests
         var server = Server(raw);
         var (quote, error) = await Sender(server, TokenMade).PrepareAsync("USDT", Me, Payee, 1m);
         Assert.Null(quote);
-        AssertNothingSigned(error);
+        AssertNothingSigned(error, altered);
 
         var honest = Server(Convert.FromHexString(TokenHex));
         var sender = Sender(honest, TokenMade);
         var (reviewed, _) = await sender.PrepareAsync("USDT", Me, Payee, 1m);
         var result = await sender.SignAndBroadcastAsync(reviewed! with { RawTransactionJson = Answer(raw) }, new Key());
-        AssertNothingSigned(result.Error);
+        AssertNothingSigned(result.Error, altered);
         Assert.Empty(honest.BodiesTo("broadcasttransaction"));
     }
 
     // ---------------- the sender ----------------
+
+    [Fact]
+    public async Task A_device_whose_clock_is_hours_out_is_told_to_check_it()
+    {
+        var sender = Sender(Server(Convert.FromHexString(TransferHex)), TransferMade.AddHours(3));
+
+        var (quote, error) = await sender.PrepareAsync("TRX", Me, Payee, 1.5m);
+
+        Assert.Null(quote);
+        Assert.Equal("senderr.trxClock", SendErrorText.ExactKeyFor(error ?? ""));
+    }
 
     [Fact]
     public async Task An_honest_payment_is_signed_over_the_id_of_the_checked_bytes_and_sent_once()
@@ -283,7 +294,7 @@ public sealed class TronTransactionCheckTests
         {
             var (none, why) = await new TronStakingClient(Server(altered.Raw()).Client(), new InstantTime(TransferMade)).FreezeAsync(Me, 5m);
             Assert.Null(none);
-            AssertNothingSigned(why);
+            AssertNothingSigned(why, altered.Expires == TransferMade.AddDays(1) ? "an expiry a day away" : "");
         }
     }
 
@@ -312,8 +323,9 @@ public sealed class TronTransactionCheckTests
 
     // ---------------- helpers ----------------
 
-    private static void AssertNothingSigned(string? error) =>
-        Assert.Equal("senderr.trxDifferent", SendErrorText.ExactKeyFor(error ?? ""));
+    /// <summary>Refused in the wallet's words. A wrong expiry gets its own, which point at the clock.</summary>
+    private static void AssertNothingSigned(string? error, string altered = "") =>
+        Assert.Equal(altered.StartsWith("an expiry", StringComparison.Ordinal) ? "senderr.trxClock" : "senderr.trxDifferent", SendErrorText.ExactKeyFor(error ?? ""));
 
     private static string? CheckTrx(byte[] raw) => TronTransactions.CheckTransfer(raw, A(Me), A(Payee), 1_500_000, TransferMade);
 

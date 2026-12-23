@@ -230,8 +230,9 @@ public sealed class TronTransactionSender(HttpClient? http = null, TimeProvider?
         }
     }
 
-    private static string Different(string why) =>
-        $"TRON's server answered with a different transaction than the one you asked for ({why.TrimEnd('.')}). Nothing was signed or sent.";
+    private static string Different(string why) => why == TronTransactions.WrongExpiry
+        ? "TRON's transaction does not expire when it should. Check this device's date and time, then try again. Nothing was signed or sent."
+        : $"TRON's server answered with a different transaction than the one you asked for ({why.TrimEnd('.')}). Nothing was signed or sent.";
 
     /// <summary>Checks the prepared transaction once more against what was reviewed, signs its txID and
     /// broadcasts it.</summary>

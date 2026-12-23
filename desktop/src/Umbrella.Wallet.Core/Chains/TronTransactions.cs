@@ -35,6 +35,10 @@ public static class TronTransactions
     /// </summary>
     public static readonly TimeSpan ExpiryWindow = TimeSpan.FromHours(2);
 
+    /// <summary>What <see cref="CheckEnvelope"/> says of an expiry outside the window, which a computer
+    /// whose own clock is wrong also meets.</summary>
+    public const string WrongExpiry = "It does not expire when it should.";
+
     /// <summary>The id a TRON transaction is signed by: SHA-256 of its raw bytes, hex.</summary>
     public static string TxId(byte[] rawData) => Convert.ToHexString(SHA256.HashData(rawData)).ToLowerInvariant();
 
@@ -95,8 +99,9 @@ public static class TronTransactions
         var limit = f.TryGetValue(18, out var given) ? given.Value : 0;
         if (limit != (ulong)feeLimitSun) return "The fee limit is not the one asked for.";
         var expires = f.TryGetValue(8, out var e) ? e.Value : 0;
+        if (expires == 0) return "It does not say when it expires.";
         if (expires < Millis(now - ExpiryWindow) || expires > Millis(now + ExpiryWindow))
-            return "It does not expire when it should.";
+            return WrongExpiry;
         return null;
     }
 
