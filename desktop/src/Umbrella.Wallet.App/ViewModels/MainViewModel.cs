@@ -6522,7 +6522,7 @@ public partial class MainViewModel : ViewModelBase
         if (best is not null)
         {
             PortfolioBestSymbol = best.Symbol;
-            PortfolioBestLabel = $"{(best.Change24h >= 0 ? "▲" : "▼")} {Math.Abs(best.Change24h):0.00}%";
+            PortfolioBestLabel = $"{(best.Change24h >= 0 ? "▲" : "▼")} {Math.Abs(best.Change24h).ToString("0.00", Fx.Culture)}%";
             PortfolioBestColor = best.Change24h >= 0 ? Theming.OkHex : Theming.DangerHex;
         }
         else

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Umbrella.Wallet.App;
 using Umbrella.Wallet.App.ViewModels;
 using Umbrella.Wallet.Core.Safety;
@@ -27,6 +28,28 @@ public sealed class CurrencyDisplayTests : IDisposable
         Fx.Use("USD", 1m);
         (Fx.Rate, Fx.Symbol) = (_rate, _symbol);
         try { Directory.Delete(_dir, recursive: true); } catch { /* temp */ }
+    }
+
+    /// <summary>A percentage is written the way the money beside it is: by the wallet's language, not the
+    /// computer's (a Ukrainian Windows showed "2,41%" next to "$12,435.49" in English).</summary>
+    [Theory]
+    [InlineData("en", "▼ 2.41%")]
+    [InlineData("uk", "▼ 2,41%")]
+    public void A_change_is_written_in_the_wallets_language_whatever_the_computers_is(string language, string label)
+    {
+        var computer = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language == "en" ? "uk-UA" : "en-US");
+            Fx.SetLanguage(language);
+
+            Assert.Equal(label, new MarketRowViewModel("BTC", "Bitcoin", 1, -2.41, true, true).ChangeLabel);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = computer;
+            Fx.SetLanguage("en");
+        }
     }
 
     [Fact]

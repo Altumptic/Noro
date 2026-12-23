@@ -301,7 +301,7 @@ public partial class MainViewModel
         // The price line + area must match the chart window's own direction, not the coin's 24h
         // change — otherwise a green (up-over-window) chart could draw a red line, which is bug #24.
         SelectedMarketChangeColor = ChartChangeColor;
-        ChartChangeLabel = $"{(up ? "▲" : "▼")} {Math.Abs(pct):0.00}% · {ChartRange}";
+        ChartChangeLabel = $"{(up ? "▲" : "▼")} {Math.Abs(pct).ToString("0.00", Fx.Culture)}% · {ChartRange}";
 
         // Gradient fill under the line: change-colour → transparent, top to bottom.
         var baseColor = Avalonia.Media.Color.Parse(up ? "#26A69A" : "#EF5350");

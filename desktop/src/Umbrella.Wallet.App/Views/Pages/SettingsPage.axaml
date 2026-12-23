@@ -157,7 +157,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:AvatarChoice">
-                  <Button Classes="avatar" Classes.current="{Binding IsChosen}" Margin="0,0,6,6"
+                  <Button Classes="avatar" Classes.current="{Binding IsChosen}" Margin="0,0,3,6"
                           ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
                           Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ChooseAvatarCommand}"
                           CommandParameter="{Binding Key}">
@@ -175,9 +175,9 @@
             <WrapPanel>
               <TextBlock Text="{Binding [settings.walletColor], Source={x:Static app:Loc.Instance}}" Margin="0,0,8,0"
                          VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource UmTextDim}"/>
-              <Button AutomationProperties.Name="{Binding [colour.red], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="{DynamicResource UmDanger}" Command="{Binding SetAvatarColorCommand}" CommandParameter="#E08A8A"/>
-              <Button AutomationProperties.Name="{Binding [colour.amber], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="{DynamicResource UmWarn}" Command="{Binding SetAvatarColorCommand}" CommandParameter="#E7CA83"/>
-              <Button AutomationProperties.Name="{Binding [colour.green], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="{DynamicResource UmOk}" Command="{Binding SetAvatarColorCommand}" CommandParameter="#8FCB9B"/>
+              <Button AutomationProperties.Name="{Binding [colour.red], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#E08A8A" Command="{Binding SetAvatarColorCommand}" CommandParameter="#E08A8A"/>
+              <Button AutomationProperties.Name="{Binding [colour.amber], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#E7CA83" Command="{Binding SetAvatarColorCommand}" CommandParameter="#E7CA83"/>
+              <Button AutomationProperties.Name="{Binding [colour.green], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#8FCB9B" Command="{Binding SetAvatarColorCommand}" CommandParameter="#8FCB9B"/>
               <Button AutomationProperties.Name="{Binding [colour.blue], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#6EA8FE" Command="{Binding SetAvatarColorCommand}" CommandParameter="#6EA8FE"/>
               <Button AutomationProperties.Name="{Binding [colour.violet], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#B99CF0" Command="{Binding SetAvatarColorCommand}" CommandParameter="#B99CF0"/>
               <Button AutomationProperties.Name="{Binding [colour.teal], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#5AC8B4" Command="{Binding SetAvatarColorCommand}" CommandParameter="#5AC8B4"/>

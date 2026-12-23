@@ -144,6 +144,36 @@ public sealed class ScreenshotTool
         vm.LockVault();
         Save(review, Desktop("unlock"));
         review.Close();
+
+        // Several wallets, each with its own picture: the list in Settings with the picker open, and the
+        // phone's wallet sheet.
+        var accounts = DesktopWindow(vm);
+        vm.Password = Password;
+        Wait(vm.UnlockCommand.ExecuteAsync(null));
+        var main = vm.Wallets.Single().Id;
+        foreach (var label in new[] { "Savings", "Holiday" })
+        {
+            vm.NewWalletLabel = label;
+            vm.BeginAddWalletCommand.Execute(null);
+            Wait(vm.CreateWalletCommand.ExecuteAsync(null));
+            vm.ConfirmPhraseBackupCommand.Execute(null);
+        }
+
+        vm.EditAvatarCommand.Execute(main);
+        vm.ChooseAvatarCommand.Execute("art:peaks");
+        vm.EditAvatarCommand.Execute(vm.Wallets.Single(w => w.Label == "Savings").Id);
+        vm.ChooseAvatarCommand.Execute("art:moon");
+        vm.SetAvatarColorCommand.Execute("#E7CA83");
+        vm.OpenWalletsCommand.Execute(null);
+        Save(accounts, Desktop("accounts"));
+        vm.CloseAvatarEditorCommand.Execute(null);
+        accounts.Close();
+
+        vm.ActiveSection = "Portfolio";
+        var sheet = PhoneWindow(vm);
+        vm.ToggleWalletSheetCommand.Execute(null);
+        Save(sheet, Phone("accounts"));
+        sheet.Close();
     }
 
     /// <summary>Laid out at its real size and drawn with twice the pixels.</summary>

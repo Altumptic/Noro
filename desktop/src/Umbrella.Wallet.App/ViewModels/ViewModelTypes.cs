@@ -416,7 +416,7 @@ public sealed record HoldingRowViewModel(
         IsBalanceUnknown || (IsBalanceStale && !refreshing) ? BalanceNote : Networks ?? string.Empty;
 
     public string ChangeLabel =>
-        $"{(Change24h > 0 ? "▲" : Change24h < 0 ? "▼" : "·")} {Math.Abs(Change24h):0.00}%";
+        $"{(Change24h > 0 ? "▲" : Change24h < 0 ? "▼" : "·")} {Math.Abs(Change24h).ToString("0.00", Fx.Culture)}%";
     public string ChangeColor =>
         Change24h > 0 ? Theming.OkHex : Change24h < 0 ? Theming.DangerHex : Theming.MutedHex;
 
@@ -914,7 +914,7 @@ public sealed record MarketRowViewModel(
     public string PriceLabel => HasPrice ? Fx.Price(Price) : "—";
 
     public string ChangeLabel => HasPrice
-        ? $"{(Change24h > 0 ? "▲" : Change24h < 0 ? "▼" : "·")} {Math.Abs(Change24h):0.00}%"
+        ? $"{(Change24h > 0 ? "▲" : Change24h < 0 ? "▼" : "·")} {Math.Abs(Change24h).ToString("0.00", Fx.Culture)}%"
         : "";
 
     public string ChangeColor =>
