@@ -2,9 +2,9 @@
 
 **Last updated:** 2026-09-15
 
-Phobia Wallet is an independent open-source project (MIT). Collaboration happens through issues,
+Noro is an independent open-source project (MIT). Collaboration happens through issues,
 security advisories and pull requests. Forks are welcome under the MIT licence; rebrands that borrow the
-Phobia name or logo are not (see [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md)).
+Noro name or logo are not (see [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md)).
 
 ## Our standards
 
@@ -37,7 +37,7 @@ platform. Decisions aim to protect users first.
 ## Reporting
 
 - **Conduct / abuse:** open a private note via [CONTACT.md](CONTACT.md) or Telegram admins.
-- **Vulnerabilities:** [GitHub Security Advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) only.
+- **Vulnerabilities:** [GitHub Security Advisories](https://github.com/Altumptic/Noro/security/advisories/new) only.
 
 Do not send seeds or keys when reporting anything.
 

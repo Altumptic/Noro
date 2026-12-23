@@ -1,7 +1,7 @@
 # Privacy Policy (store / public distribution)
 
 **Last updated:** 2026-10-07  
-**Applies to:** Phobia Wallet app listings and public downloads  
+**Applies to:** Noro app listings and public downloads  
 **Publisher:** the fear (thefear078)
 
 This is the **formal privacy policy** for app stores and distributors.  
@@ -11,13 +11,13 @@ For the honest technical breakdown (what each server learns), see **[PRIVACY.md]
 
 ## 1. Who we are
 
-Phobia Wallet is non-custodial software for Windows, Linux and Android. There is **no Phobia account server**, no customer database of users, and no analytics backend operated by us.
+Noro is non-custodial software for Windows, Linux and Android. There is **no Noro account server**, no customer database of users, and no analytics backend operated by us.
 
 ## 2. Data we collect
 
 **We collect none on our servers.**
 
-| Category | Collected by Phobia servers? |
+| Category | Collected by Noro servers? |
 |---|---|
 | Name, email, phone | No — never asked |
 | Account / KYC data | No — no accounts |
@@ -83,7 +83,7 @@ We will update the “Last updated” date when this policy changes. Material ch
 | | |
 |---|---|
 | Privacy / product questions | [t.me/NoroStat](https://t.me/NoroStat) |
-| Security issues (private) | [GitHub Security Advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) |
+| Security issues (private) | [GitHub Security Advisories](https://github.com/Altumptic/Noro/security/advisories/new) |
 | Author contacts | [CONTACT.md](CONTACT.md) |
 
 **Never** send a recovery phrase or private key to any contact.

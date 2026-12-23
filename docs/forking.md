@@ -1,6 +1,6 @@
-# Forking Phobia
+# Forking Noro
 
-Phobia’s **code** is under the [MIT License](../LICENSE). Forks and derivatives are allowed.
+Noro’s **code** is under the [MIT License](../LICENSE). Forks and derivatives are allowed.
 The **name and logos** are not a free-for-all — see [TRADEMARK_POLICY.md](../TRADEMARK_POLICY.md).
 
 Why we opened the licence: [LICENSE_CHANGE.md](../LICENSE_CHANGE.md).
@@ -12,11 +12,11 @@ Why we opened the licence: [LICENSE_CHANGE.md](../LICENSE_CHANGE.md).
 | ✅ | Fork, modify, redistribute under MIT (keep the copyright notice) |
 | ✅ | Submit pull requests upstream |
 | ✅ | Build and run locally for audit |
-| ❌ | Ship a product that looks like official Phobia (name, icons, splash, store listing) |
+| ❌ | Ship a product that looks like official Noro (name, icons, splash, store listing) |
 | ❌ | Use “Noro”, “the fear”, or “thefear078” branding without written permission |
 | ❌ | Quietly change fee recipients, RNG, or Tor behaviour while still looking official |
 
-A wallet is a trust object. A clone that keeps the Phobia look while changing the money path is how
+A wallet is a trust object. A clone that keeps the Noro look while changing the money path is how
 users lose funds. Permission for branded use almost always requires a **full rebrand** and preserved
 honesty docs (threat model / privacy limits).
 
@@ -36,11 +36,11 @@ If you ship a public derivative, change **all** of these:
 | **Fee recipient** | `Infrastructure/DeveloperFeeConfig.cs` — leave at 0 or disclose loudly |
 
 > **Change the `AppId` GUID.** If you don't, your installer can upgrade-over and uninstall the real
-> Phobia on a user's machine.
+> Noro on a user's machine.
 
 ## The fee is off — leave it off or be loud about it
 
-`DeveloperFeeConfig.BakedBps` is **0**. Phobia takes no cut of any send. If you turn a fee on in a
+`DeveloperFeeConfig.BakedBps` is **0**. Noro takes no cut of any send. If you turn a fee on in a
 fork, say so in the UI before the user confirms — silent cuts are how forks become malware.
 
 ## Prefer contributing upstream

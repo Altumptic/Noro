@@ -1,15 +1,15 @@
 # Contact
 
-**Phobia Wallet** is an [Altumptic](https://altumptic.com) project.
+**Noro** is an [Altumptic](https://altumptic.com) project.
 
 | Channel | Link |
 |---|---|
-| **GitHub (source & releases)** | [github.com/Altumptic/Phobia-Wallet](https://github.com/Altumptic/Phobia-Wallet) |
+| **GitHub (source & releases)** | [github.com/Altumptic/Noro](https://github.com/Altumptic/Noro) |
 | **Website** | [altumptic.com](https://altumptic.com) |
 | **Email** | altumptic@gmail.com |
 | **GitHub Sponsors** | [github.com/sponsors/thefear078](https://github.com/sponsors/thefear078) |
 | **Telegram (official product)** | [t.me/NoroStat](https://t.me/NoroStat) |
-| **Security (private)** | [Security advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) |
+| **Security (private)** | [Security advisories](https://github.com/Altumptic/Noro/security/advisories/new) |
 
 ## Rules
 

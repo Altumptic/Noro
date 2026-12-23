@@ -82,7 +82,7 @@ in `ChainCatalog` / `ChainInfo` (roadmap §5.1), so "derives an address" is neve
 
 ### Monero keys (`MoneroKeys.cs`)
 
-Monero doesn't fit the BIP44 mould. Phobia derives it deterministically from the wallet seed:
+Monero doesn't fit the BIP44 mould. Noro derives it deterministically from the wallet seed:
 
 - `spendKey = ScReduce32(Keccak256("umbrella-monero-v1" ‖ seed))` — reduced mod the ed25519 group
   order ℓ.
@@ -153,7 +153,7 @@ the password like a send, and reads the position again afterwards.
   `--disable-rpc-login`, the daemon writes a random login to `monero-wallet-rpc.18099.login` (owner-only)
   in its working directory, and the wallet reads it before asking anything. A leftover copy of the
   bundled daemon is ended first; a port held by anything else is refused, since the next call carries the
-  keys. Restores the wallet from Phobia's derived keys via `generate_from_keys`.
+  keys. Restores the wallet from Noro's derived keys via `generate_from_keys`.
 - Balance only exists after scanning with the view key (`get_balance` + sync height), so the UI can
   say "still syncing" instead of a wrong 0.
 - Readiness wait is 90 s (a 39 MB unsigned binary can spend that long in an antivirus scan on first

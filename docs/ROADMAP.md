@@ -1,8 +1,8 @@
-# Phobia Wallet — roadmap
+# Noro — roadmap
 
 **Product version:** 4.10.0-beta.10, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.0-beta.10](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.10), 2026-12-23.  
-**Status date:** 2026-12-10. Change this line whenever a status in this file changes.  
+**Public build:** [4.10.0-beta.10](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.10), 2026-12-23.  
+**Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
 **Standard:** Altumptic Product Security Baseline v1.0, class A (custody) — [PSB.md](PSB.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
 
@@ -18,7 +18,7 @@ In order. Each item says why it is here and what finishes it.
 
 | ID | Item | Why now | Next step | Status |
 |---|---|---|---|---|
-| **N.0** | Zcash after NU7 | Beta 6 and older cannot send ZEC. | None. | ✅ released in 4.10.0-beta.7 (v5, ZIP-244) |
+| **N.0** | Zcash after NU7 and NU8 | Betas 7 to 9 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0-beta.10 |
 | **N.1** | Merge the open work into `main` | #167 and #169, then #187, #189 and #190. | None. | ✅ merged |
 | **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
 | **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
@@ -28,7 +28,7 @@ In order. Each item says why it is here and what finishes it.
 
 ## 2. Principles
 
-Phobia follows the Altumptic PSB principles (PSB §0). For this product they mean:
+Noro follows the Altumptic PSB principles (PSB §0). For this product they mean:
 
 - **Fund safety first.** A wrong balance on screen, a send that can pay twice, or a key in a log is a bug of the highest class.
 - **The user verifies; the user does not have to trust.** Every claim points to a proof: a test, a signature, an attestation or a command.
@@ -170,7 +170,7 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | AVAX | ✅ | ✅ | ✅ | ✅ | |
 | BNB / MATIC | ✅ | ✅ | ✅ | ✅ | history while the wallet holds the coin |
 | FTM / CRO | ✅ | ✅ | ✅ | ❌ | no keyless history source; the explorer key covers it |
-| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; Beta 6 and older cannot send after NU7, fixed in 4.10.0-beta.7 |
+| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0-beta.10 since the NU8 upgrade |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
 | ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |
@@ -222,6 +222,7 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-10-30 | Records sealed per wallet and secret (PHB-2026-11); build installed on the maintainer's PC |
 | 2026-11-08 | Zcash NU7 active on mainnet; this roadmap and the standard rewritten; N.0–N.4 opened |
 | 2026-12-10 | 4.10.0-beta.7 released: new look, key file second factor, sync between devices, Android locking, Zcash v5 |
+| 2026-12-21 | The repository renamed to Altumptic/Noro; the old address redirects |
 
 ---
 

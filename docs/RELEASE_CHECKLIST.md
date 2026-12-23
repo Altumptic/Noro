@@ -57,8 +57,8 @@ git push origin vX.Y.Z
 
 Check before running: `sha256sum -c SHA256SUMS-<version>.txt --ignore-missing`,
 `openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-<version>.txt.sig SHA256SUMS-<version>.txt`
-and `gh attestation verify <file> --repo Altumptic/Phobia-Wallet`. Keys and fingerprints:
-[BUILD_VERIFY.md](https://github.com/Altumptic/Phobia-Wallet/blob/main/docs/BUILD_VERIFY.md).
+and `gh attestation verify <file> --repo Altumptic/Noro`. Keys and fingerprints:
+[BUILD_VERIFY.md](https://github.com/Altumptic/Noro/blob/main/docs/BUILD_VERIFY.md).
 
 ### Security
 - (each security-relevant change, in plain words: what was wrong or weak, who could have used it, what

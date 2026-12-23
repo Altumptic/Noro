@@ -413,7 +413,7 @@ jobs:
             SHA256SUMS-${{ steps.v.outputs.label }}.txt
 
       # The attestation also lives on the release as a file, so it can be checked without asking GitHub:
-      #   gh attestation verify <file> --repo Altumptic/Phobia-Wallet --bundle provenance-<label>.sigstore.json
+      #   gh attestation verify <file> --repo Altumptic/Noro --bundle provenance-<label>.sigstore.json
       - name: Keep the provenance on the release page
         run: cp "${{ steps.attest.outputs.bundle-path }}" "provenance-${{ steps.v.outputs.label }}.sigstore.json"
       - name: Attach the provenance

@@ -2,7 +2,7 @@
 
 Every number this wallet shows you comes from the same program that tells you your money is safe.
 That is not a reason to distrust it. It is the reason this page exists: each check below asks
-somebody who is **not** Phobia the same question, so the answer stops depending on us being honest.
+somebody who is **not** Noro the same question, so the answer stops depending on us being honest.
 
 None of it requires trusting this document either — every command is one you run yourself, and every
 result is something you can see.
@@ -92,15 +92,14 @@ cannot pass for the wrong reason.
 
 ## 3. The download
 
-Every release carries a `SHA256SUMS` file — `SHA256SUMS-Beta.txt` for the Beta, `SHA256SUMS-4.10.0.txt`
-for a full release. Verify what you downloaded before you run it:
+Every release carries a `SHA256SUMS` file — `SHA256SUMS-4.10.0-beta.10.txt` for this one. Verify what you downloaded before you run it:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PhobiaWallet-Setup-Beta.exe
+Get-FileHash -Algorithm SHA256 .\PhobiaWallet-Setup-4.10.0-beta.10.exe
 ```
 
 ```bash
-sha256sum -c SHA256SUMS-Beta.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
 ```
 
 The release workflow generates that manifest from the artifacts it attached and verifies every line
@@ -108,7 +107,7 @@ before publishing. You can re-check what the page serves **now**, which is the p
 promise:
 
 ```bash
-bash scripts/verify-published-release.sh v4.10.0-beta.6
+bash scripts/verify-published-release.sh v4.10.0-beta.10
 ```
 
 A checksum proves the file matches what the release page says. It says nothing about **who put that
@@ -116,7 +115,7 @@ page there** — somebody who can replace the artifacts can replace the manifest
 release since 4.8.0 carries a build attestation for each file and for the checksum list:
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-<version>.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-<version>.exe --repo Altumptic/Noro
 ```
 
 That checks against a public transparency log — not against us — that these exact bytes came out of

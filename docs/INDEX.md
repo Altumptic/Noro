@@ -1,8 +1,8 @@
-# Phobia documentation
+# Noro documentation
 
 This is the **central index** for all official Noro documents.
 
-Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linux**, with an
+Noro is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linux**, with an
 **Android** app in beta. There is no web app and no backend that knows who you are.
 
 ---
@@ -115,7 +115,7 @@ See [`_index.yml`](_index.yml) for a structured index used by tooling and humans
 ## Repository layout (docs-related)
 
 ```
-Phobia-Wallet/
+Noro/
 ├── README.md                 ← product overview (start here)
 ├── MANIFESTO.md              ← core philosophy
 ├── SECURITY.md · PRIVACY.md · THREAT_MODEL.md

@@ -1,6 +1,6 @@
 # User guides
 
-Step-by-step tutorials for everything the wallet does, written against **Phobia Wallet Beta**.
+Step-by-step tutorials for everything the wallet does, written against **Noro Beta**.
 Start with [Getting started](../getting-started.md) if the wallet is not installed yet.
 
 | Guide | What it covers |
@@ -16,7 +16,7 @@ Start with [Getting started](../getting-started.md) if the wallet is not install
 
 Two rules hold in every guide:
 
-1. **Your recovery phrase is the wallet.** Nothing in Phobia ever asks for it except Import and the
+1. **Your recovery phrase is the wallet.** Nothing in Noro ever asks for it except Import and the
    backup check. Anyone who asks you to type it anywhere else is stealing.
 2. **Blockchain transfers are final.** Send a small amount first whenever the destination is new.
 

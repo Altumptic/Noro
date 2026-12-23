@@ -10,13 +10,13 @@
 
 **18 blockchains in one encrypted vault — Monero as a full wallet — on Windows, Linux and Android.**<br/>
 No account · no email · no KYC · no tracking · no fee on your transfers.<br/>
-An [Altumptic](https://altumptic.com/products/phobia-wallet) project · [security design notes](https://altumptic.com/research/phobia-wallet-security-design) · [Strata, the security standard](https://altumptic.com/standards)
+An [Altumptic](https://altumptic.com/products/noro) project · [security design notes](https://altumptic.com/research/phobia-wallet-security-design) · [Strata, the security standard](https://altumptic.com/standards)
 
-[![CI](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/codeql.yml/badge.svg)](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/codeql.yml)
-[![Semgrep](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/semgrep.yml/badge.svg)](https://github.com/Altumptic/Phobia-Wallet/actions/workflows/semgrep.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/Altumptic/Phobia-Wallet/badge)](https://scorecard.dev/viewer/?uri=github.com/Altumptic/Phobia-Wallet)
-[![Release](https://img.shields.io/github/v/release/Altumptic/Phobia-Wallet?include_prereleases&label=release&color=1677F2)](https://github.com/Altumptic/Phobia-Wallet/releases)
+[![CI](https://github.com/Altumptic/Noro/actions/workflows/ci.yml/badge.svg)](https://github.com/Altumptic/Noro/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Altumptic/Noro/actions/workflows/codeql.yml/badge.svg)](https://github.com/Altumptic/Noro/actions/workflows/codeql.yml)
+[![Semgrep](https://github.com/Altumptic/Noro/actions/workflows/semgrep.yml/badge.svg)](https://github.com/Altumptic/Noro/actions/workflows/semgrep.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/Altumptic/Noro/badge)](https://scorecard.dev/viewer/?uri=github.com/Altumptic/Noro)
+[![Release](https://img.shields.io/github/v/release/Altumptic/Noro?include_prereleases&label=release&color=1677F2)](https://github.com/Altumptic/Noro/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1677F2)](LICENSE)
 [![Altumptic PSB: class A](https://img.shields.io/badge/Altumptic%20PSB-class%20A-1677F2)](docs/PSB.md)
 [![Audit: none yet](https://img.shields.io/badge/external%20audit-none%20yet-8A8A8A)](AUDIT_STATUS.md)
@@ -29,7 +29,7 @@ An [Altumptic](https://altumptic.com/products/phobia-wallet) project · [securit
 ![Tor](https://img.shields.io/badge/Tor-bundled-1677F2?logo=torproject&logoColor=white)
 ![Monero](https://img.shields.io/badge/Monero-full%20wallet-F26822?logo=monero&logoColor=white)
 
-**[⬇ Download 4.10.0-beta.10](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.10)** ·
+**[⬇ Download 4.10.0-beta.10](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.10)** ·
 [Verify a download](docs/BUILD_VERIFY.md) ·
 [Build from source](#build-from-source) ·
 [Feature tour](docs/FEATURES.md) ·
@@ -111,22 +111,26 @@ can receive, send, show its balance and read its history.
 - **Staking** for TRX, SOL and ATOM, signed in the wallet. **No platform fee**, ever.
 
 **Every day**
-- A balance chart drawn through your own transfers, an exchange-style market chart, Activity with fiat values
+- An exchange-style market chart, a history of transfers with fiat values
   and the whole history the wallet has read, CSV export, encrypted notes on transfers and names for addresses.
 - **Watch-only wallets** from descriptors or `zpub` keys, with no phrase on the machine; payments go out as PSBTs to sign elsewhere.
-- 7 themes and 5 accent colours, 6 languages, separate desktop and phone layouts.
+- 8 themes and 5 accent colours, 6 languages, separate desktop and phone layouts.
 
 See all of it, screen by screen, in the **[feature tour](docs/FEATURES.md)**.
 
 ## Screenshots
 
-Noro's look in one place: [docs/NORO-DESIGN.md](docs/NORO-DESIGN.md). The wallet screens below are the app on an empty
-wallet; the review screens use demonstration figures.
+The app itself, drawn with a **demonstration wallet**: the balances, transfers and prices are made up. More screens in
+the [feature tour](docs/FEATURES.md); the look in one place: [docs/NORO-DESIGN.md](docs/NORO-DESIGN.md).
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/noro-desktop-wallet.png" alt="Noro — wallet home on a desktop"/><br/><sub><b>Wallet</b> — the balance, four actions, the tokens as cards, a Market panel</sub></td>
 <td width="50%"><img src="docs/assets/noro-desktop-review.png" alt="Noro — review before a transfer"/><br/><sub><b>Review</b> — what changes in your balance, and what Noro checked</sub></td>
+<td width="50%"><img src="docs/assets/noro-desktop-security.png" alt="Noro — Security Center"/><br/><sub><b>Security Center</b> — what protects the wallet right now</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/assets/noro-desktop-chart.png" alt="Noro — market chart"/><br/><sub><b>Market</b> — candles, volume and the price axis</sub></td>
+<td width="50%"><img src="docs/assets/noro-desktop-receive.png" alt="Noro — receive"/><br/><sub><b>Receive</b> — every address with its network named</sub></td>
 </tr>
 </table>
 
@@ -163,7 +167,7 @@ most common way people lose money.
 | NEAR Protocol (NEAR) | ✅ | ✅ | ✅ | ✅ | ✅ | implicit account, to any `.near` name |
 | Polkadot (DOT) | ✅ | ✅ | ✅ | ✅ | — | same account as Polkadot.js / Nova; no route trades native DOT |
 | Nano (XNO) | ✅ | ✅ | ✅ | ✅ | ✅ | no fee — proof of work computed on your device |
-| Decred (DCR) | ✅ | ✅ | ✅ | ✅ | ✅ | the BIP44 account of Trust Wallet / Ledger / Exodus |
+| Decred (DCR) | ✅ | ✅ | ✅ | ✅ | ✅ | the BIP44 account of Trust Wallet / Ledger / Exodus; a swap can pay out DCR but not take it |
 | Linea (ETH) | ✅ | ✅ | ✅ | ✅ | — | history while you hold ETH there |
 | zkSync Era (ETH) | ✅ | ✅ | ✅ | ✅ | — | history while you hold ETH there |
 
@@ -174,25 +178,25 @@ not quote that coin when last checked. Per-chain detail: **[docs/12-coins-and-ch
 
 ## Download
 
-<img src="docs/assets/logo-phobia.png" width="56" align="right" alt="Phobia icon"/>
+<img src="docs/assets/logo-noro.png" width="56" align="right" alt="Noro icon"/>
 
-The current build is **4.10.0-beta.10** of 19 December 2026, a GitHub pre-release; older builds are on the
-[releases page](https://github.com/Altumptic/Phobia-Wallet/releases). The icon on the right is what you
+The current build is **4.10.0-beta.10** of 23 December 2026, a GitHub pre-release; older builds are on the
+[releases page](https://github.com/Altumptic/Noro/releases). The icon on the right is what you
 will see once it is installed.
 
 | | |
 |---|---|
-| **Windows installer** | [`PhobiaWallet-Setup-4.10.0-beta.10.exe`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.10/PhobiaWallet-Setup-4.10.0-beta.10.exe) |
-| **Windows portable** | [`PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe) — one file, no install |
-| **Linux** | [`PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz) — Tor and Monero included |
-| **Android** | [`PhobiaWallet-4.10.0-beta.10-android.apk`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
-| **Checksums** | [`SHA256SUMS-4.10.0-beta.10.txt`](https://github.com/Altumptic/Phobia-Wallet/releases/download/v4.10.0-beta.10/SHA256SUMS-4.10.0-beta.10.txt) |
+| **Windows installer** | [`PhobiaWallet-Setup-4.10.0-beta.10.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-Setup-4.10.0-beta.10.exe) |
+| **Windows portable** | [`PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe) — one file, no install |
+| **Linux** | [`PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz) — Tor and Monero included |
+| **Android** | [`PhobiaWallet-4.10.0-beta.10-android.apk`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
+| **Checksums** | [`SHA256SUMS-4.10.0-beta.10.txt`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/SHA256SUMS-4.10.0-beta.10.txt) |
 
 **Check before you run anything:**
 
 ```bash
 sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing                      # the file is the one published
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet   # and it was built here
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro   # and it was built here
 ```
 
 The checksum list is signed as well (`SHA256SUMS-4.10.0-beta.10.txt.sig`, key in [keys/](keys/README.md)),
@@ -218,7 +222,7 @@ Windows files and the APK are also signed by the author (Windows thumbprint
 `89C2D871C195D57C14D1911B6C47629DE052C553`, self-signed for now; APK certificate in
 [SECURITY.md](SECURITY.md#verifying-what-you-run)). All the checks, and rebuilding it yourself:
 **[docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md)**. The release page also carries copies
-named `Beta` and `Beta-9` — the same bytes, for older copies' updaters; you need only the files above.
+named `Beta` and `Beta-10` — the same bytes, for older copies' updaters; you need only the files above.
 
 ## Quick start
 
@@ -237,8 +241,8 @@ More in **[docs/getting-started.md](docs/getting-started.md)** and the **[user g
 You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (pinned in [`global.json`](global.json)). Nothing else.
 
 ```bash
-git clone https://github.com/Altumptic/Phobia-Wallet.git
-cd Phobia-Wallet
+git clone https://github.com/Altumptic/Noro.git
+cd Noro
 dotnet build desktop/Umbrella.Wallet.sln -c Release                                 # build
 dotnet run --project desktop/src/Umbrella.Wallet.App                                # run
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"        # ~2,000 offline tests
@@ -319,7 +323,7 @@ The step by step, with what each one prevents: [docs/architecture.md](docs/archi
 | Your vault password | Transactions you broadcast |
 | Your private transaction notes | Coin prices you fetch (one fixed list for everyone) |
 
-- **[SECURITY.md](SECURITY.md)** — how to report a vulnerability (privately, [via an advisory](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)), what is in scope, how we respond.
+- **[SECURITY.md](SECURITY.md)** — how to report a vulnerability (privately, [via an advisory](https://github.com/Altumptic/Noro/security/advisories/new)), what is in scope, how we respond.
 - **[THREAT_MODEL.md](THREAT_MODEL.md)** — what is defended, and where the defence ends.
 - **[PRIVACY.md](PRIVACY.md)** — every server the wallet contacts and what it learns.
 - **[docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md)** — the code read from an attacker's side: secrets in logs, memory, files at rest, local services.
@@ -364,7 +368,7 @@ Each row says when it was measured. Re-run them yourself with the commands in
 | Windows signatures of the published Beta (29 Oct) | ✅ thumbprint `89C2…C553`, timestamped, and accepted by the wallet's own update check |
 | Decred send: a wrong-key payment from a real coin (9–14 Oct) | ✅ refused by mainnet **only** at the signature |
 | Dependabot alerts (19 Dec) | ✅ **0** open |
-| OpenSSF Scorecard (26 Oct) | **7.2 / 10**. Its four open findings need a second reviewer, fuzzing, the OpenSSF best-practices badge and required approvals on `main`: things a one-maintainer project does not have yet ([live score](https://scorecard.dev/viewer/?uri=github.com/Altumptic/Phobia-Wallet)) |
+| OpenSSF Scorecard (26 Oct) | **7.2 / 10**. Its four open findings need a second reviewer, fuzzing, the OpenSSF best-practices badge and required approvals on `main`: things a one-maintainer project does not have yet ([live score](https://scorecard.dev/viewer/?uri=github.com/Altumptic/Noro)) |
 | External security audit | ❌ none yet — [AUDIT_STATUS.md](AUDIT_STATUS.md) |
 
 ## Roadmap
@@ -372,7 +376,7 @@ Each row says when it was measured. Re-run them yourself with the commands in
 | | |
 |---|---|
 | ✅ Shipped | 18 chains with send and history · Tor + kill-switch · Monero full wallet · swaps · staking · Security Center · Privacy Radar · PSBT and PayJoin · duress password · signed, attested releases with SBOM |
-| 🆕 New in this Beta | Key file as a second factor · sync between your devices · Seedless watch-only wallets · panic password · private broadcast · your own explorer key · updates the wallet refuses unless the project signed them · history and activity encrypted per wallet · Zcash sends work after NU7 |
+| 🆕 New in this Beta | Key file as a second factor · sync between your devices · Seedless watch-only wallets · panic password · private broadcast · your own explorer key · updates the wallet refuses unless the project signed them · history and activity encrypted per wallet · Zcash sends work after NU8 |
 | 🔜 Next | Ledger / Trezor · NEAR staking on the Staking screen |
 | 🧪 Beta | Android, with its own Tor and Monero service |
 | 🗓 Planned | Byte-for-byte reproducible installers · a CA-issued Windows certificate · an external security audit |
@@ -383,8 +387,8 @@ The full backlog: **[docs/ROADMAP.md](docs/ROADMAP.md)** · every release: **[CH
 ## Contributing
 
 Noro is MIT-licensed and welcomes contributions — start with an issue labelled
-[**good first issue**](https://github.com/Altumptic/Phobia-Wallet/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-or [**help wanted**](https://github.com/Altumptic/Phobia-Wallet/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+[**good first issue**](https://github.com/Altumptic/Noro/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+or [**help wanted**](https://github.com/Altumptic/Noro/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
 
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — setup, tests, what a good pull request looks like.
 - **[Add a coin](docs/adding-a-chain.md)** · **[a language](docs/localization.md)** · **[a theme](docs/theming.md)** · **[fork it](docs/forking.md)**.
@@ -435,11 +439,11 @@ which is exactly why there is no tracking and no cut of your transfers.</sub>
 <br/>
 
 <a href="https://t.me/NoroStat">
-  <img src="docs/assets/logo-telegram-channel.png" width="64" alt="Phobia Wallet on Telegram"/>
+  <img src="docs/assets/logo-telegram-channel.png" width="64" alt="Noro on Telegram"/>
 </a>
 
 **[t.me/NoroStat](https://t.me/NoroStat)** ·
-[GitHub](https://github.com/Altumptic/Phobia-Wallet) ·
+[GitHub](https://github.com/Altumptic/Noro) ·
 [altumptic.com](https://altumptic.com)
 
 <sub>Nobody there will ever ask you for your seed phrase.</sub>

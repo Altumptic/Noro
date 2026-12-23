@@ -8,7 +8,7 @@ How Phobia Wallet handles privately reported vulnerabilities.
 
 | Channel | Use |
 |---------|-----|
-| [GitHub Security Advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) | **Preferred** — private by default |
+| [GitHub Security Advisories](https://github.com/Altumptic/Noro/security/advisories/new) | **Preferred** — private by default |
 | [t.me/NoroStat](https://t.me/NoroStat) | Only to ask for a private channel; no details in public |
 | Public GitHub Issues | **Forbidden** for security bugs |
 

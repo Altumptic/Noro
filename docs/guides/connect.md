@@ -7,6 +7,8 @@ is no code that could.
 At the top: how many addresses are watched, how many exchanges are connected, and what all of it is
 worth. **Addresses** and **Exchanges** are separate tabs.
 
+<p align="center"><img src="../assets/noro-desktop-connect.png" width="80%" alt="Connect: watch an address"/></p>
+
 <!-- TOC -->
 - [Watch an address](#watch-an-address)
 - [Connect an exchange](#connect-an-exchange)

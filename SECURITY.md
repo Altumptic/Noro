@@ -1,9 +1,9 @@
 # Security Policy
 
-Phobia is a self-custody wallet. A bug here can cost somebody everything they hold, so this page is
+Noro is a self-custody wallet. A bug here can cost somebody everything they hold, so this page is
 specific rather than reassuring.
 
-- How Phobia meets Strata, the Altumptic Product Security Baseline, with the proof for each point and the
+- How Noro meets Strata, the Altumptic Product Security Baseline, with the proof for each point and the
   exceptions that remain: **[docs/PSB.md](docs/PSB.md)**.
 - Threat model, cryptography, what is deliberately not protected: **[docs/security-model.md](docs/security-model.md)**
   and **[THREAT_MODEL.md](THREAT_MODEL.md)**.
@@ -11,7 +11,7 @@ specific rather than reassuring.
 ## Reporting a vulnerability
 
 **Report privately:**
-**[github.com/Altumptic/Phobia-Wallet/security/advisories/new](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)**
+**[github.com/Altumptic/Noro/security/advisories/new](https://github.com/Altumptic/Noro/security/advisories/new)**
 
 Please do **not** open a public issue for anything that could put funds at risk. A public report on a
 wallet is a race between the fix and whoever reads it first.
@@ -95,7 +95,7 @@ There is **no funded bounty programme**, and none is implied:
 
 | Line | Gets | For how long |
 |---|---|---|
-| 4.10.0 betas (Phobia **Beta**) | fixes in the next Beta | the newest Beta only; no backports |
+| 4.10.0 betas (Noro **Beta**) | fixes in the next Beta | the newest Beta only; no backports |
 | 4.9.x, the latest stable | every fix | until 4.10.0 ships |
 | 4.9.x, after 4.10.0 ships | security and data-loss fixes | 90 days from that day |
 | 4.8.x and older | nothing: update | ended |
@@ -146,7 +146,7 @@ CA-issued one replaces it, so Windows still shows an unknown publisher; the thum
 | Signed checksum list `SHA256SUMS-<label>.txt.sig` | 4.10.0-beta.7, 2026-12-10 |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro
 ```
 
 That checks, against a public transparency log rather than against anything we say, that those exact
@@ -207,7 +207,7 @@ These are the things that would make everything else on this page untrue, so the
 
 - Your seed and keys never leave your device. There is no server that could receive them.
 - No telemetry, no analytics, no crash reporting, no advertising. Ever.
-- Phobia takes **no cut** of your transfers.
+- Noro takes **no cut** of your transfers.
 - We cannot freeze, seize, or recover your funds, and neither can anyone else holding this software.
 - If we ever find that one of these was broken, we will say so publicly, including how long it was
   broken and what we know about the impact.

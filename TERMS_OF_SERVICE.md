@@ -1,10 +1,10 @@
 # Terms of Service
 
 **Last updated:** 2026-09-15  
-**Product:** Phobia Wallet (desktop self-custody software)  
+**Product:** Noro (desktop self-custody software)  
 **Publisher:** the fear (thefear078)
 
-By downloading, installing, or using Phobia Wallet (“the Software”), you agree to these Terms. If you do not agree, do not use the Software.
+By downloading, installing, or using Noro (“the Software”), you agree to these Terms. If you do not agree, do not use the Software.
 
 These Terms are intended for store listings (Apple App Store, Google Play, Microsoft Store) and for public distribution. The binding copyright licence for the source and binaries remains the [LICENSE](LICENSE) in this repository. Where they conflict on redistribution or forking, the [LICENSE](LICENSE) controls.
 
@@ -16,7 +16,7 @@ You confirm that you have read these Terms, the [store-facing Privacy Policy](PR
 
 ## 2. Non-custodial software — not a financial institution
 
-Phobia is **non-custodial software** that helps you manage cryptographic keys **on your own device**.
+Noro is **non-custodial software** that helps you manage cryptographic keys **on your own device**.
 
 We do **not**:
 
@@ -69,7 +69,7 @@ Your rights under these Terms end if you breach them or the [LICENSE](LICENSE). 
 
 ## 11. Contact
 
-- Security (vulnerabilities): [GitHub Security Advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)
+- Security (vulnerabilities): [GitHub Security Advisories](https://github.com/Altumptic/Noro/security/advisories/new)
 - Product / community: [t.me/NoroStat](https://t.me/NoroStat)
 - Author: [CONTACT.md](CONTACT.md)
 

@@ -1,7 +1,7 @@
 # Public-beta checklist
 
-**Status date:** 2026-12-10 · **Public build:** 4.10.0-beta.7 (“Beta”, 2026-12-10, [#190](https://github.com/Altumptic/Phobia-Wallet/pull/190))  
-**Repository:** [Altumptic/Phobia-Wallet](https://github.com/Altumptic/Phobia-Wallet)
+**Status date:** 2026-12-23 · **Next public build:** 4.10.0-beta.10 (Noro); published before it: 4.10.0-beta.9, 2026-12-19  
+**Repository:** [Altumptic/Noro](https://github.com/Altumptic/Noro)
 
 This is the gate for telling people to download a beta. Each line says what is true today and what proves it.
 The rows use the IDs of [ROADMAP.md](ROADMAP.md). The standard is [PSB.md](PSB.md).
@@ -10,12 +10,12 @@ The rows use the IDs of [ROADMAP.md](ROADMAP.md). The standard is [PSB.md](PSB.m
 
 ## Verdict
 
-| Layer | State on 2026-12-10 |
+| Layer | State on 2026-12-23 |
 |---|---|
 | Documents, legal text, GitHub hardening | ✅ ready |
 | First-run statements, age gate, terms acceptance | ✅ in the app |
 | Fund-safety code (P0.0–P0.8) | ✅ in the public build |
-| Zcash sends | ✅ v5 transactions in the public build |
+| Zcash sends | 🟡 refused by the network in betas 7 to 9 since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); fixed in 4.10.0-beta.10, a live send still to be made |
 | Unlock responsiveness | 🟡 about 1.5 s headless; page layout after unlock still slow (N.3) |
 | Release artifacts | ✅ for the GitHub channel: checksums, attestations, SBOM. The Windows signature is self-signed |
 | Signed checksum list | ✅ on the release of 2026-12-10, verified from the published files |
@@ -82,7 +82,7 @@ through [SECURITY.md](../SECURITY.md).
 | Tor circuits per purpose | Each purpose on its own circuit, names resolved by Tor | ✅ 2026-10-07 |
 | Monero service | Behind a random login the account alone can read | ✅ 2026-10-07 (`MoneroRpcLoginTests`) |
 | Offline tests | Green on every pull request | ✅ 2,264 offline tests on 2026-12-10 |
-| **N.0** | Zcash sends work after NU7 | ✅ released 2026-12-10 |
+| **N.0** | Zcash sends work after NU7 and NU8 | 🟡 NU8 fixed in 4.10.0-beta.10; confirm with a live send |
 | **N.3** | Unlock responsive | 🟡 measured 1.5 s; page layout open |
 
 ## F. Release artifacts

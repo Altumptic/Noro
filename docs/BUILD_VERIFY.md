@@ -21,7 +21,7 @@ that already has files). If a file on a release page ever changes, that is the s
 Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.0-beta.10.txt`, `SHA256SUMS-4.10.0.txt`)
 listing every file on the page, the SBOM included. A beta also carries the same files under the names older
 copies' updaters look for (`PhobiaWallet-Setup-Beta.exe` with a signed `SHA256SUMS-Beta.txt`, and
-`PhobiaWallet-Setup-Beta-9.exe` with `SHA256SUMS-Beta-9.txt`). The release workflow writes it only after checking
+`PhobiaWallet-Setup-Beta-10.exe` with `SHA256SUMS-Beta-10.txt`). The release workflow writes it only after checking
 the set of files is complete, and checks every line against the file before publishing.
 
 ```bash
@@ -81,7 +81,7 @@ the check that covers every file at once, the Linux tarball included, and it is 
 updater makes before it downloads anything:
 
 ```bash
-curl -LO https://raw.githubusercontent.com/Altumptic/Phobia-Wallet/main/keys/phobia-release-signing.pem
+curl -LO https://raw.githubusercontent.com/Altumptic/Noro/main/keys/phobia-release-signing.pem
 openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.0-beta.10.txt.sig SHA256SUMS-4.10.0-beta.10.txt
 sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
 ```
@@ -97,19 +97,24 @@ specific commit — checked against the log, not against anything this project s
 file is one of its subjects, the attestation is also a Sigstore signature over the checksum list, and it
 covers releases from 4.8.0 on.
 
-The repository moved to `Altumptic/Phobia-Wallet` in December 2026. An attestation records the repository's
-name at the time of the build, so for **Beta 6 and older** use `--repo thefear078/Phobia-Wallet` in the
-commands below; releases built after the move use the new name.
+An attestation records the repository's name at the time of the build, and this repository was renamed twice in
+December 2026. Use the name that fits the release:
+
+| Release | `--repo` |
+|---|---|
+| 4.10.0-beta.10 and later | `Altumptic/Noro` |
+| 4.10.0-beta.7 to beta.9 | `Altumptic/Phobia-Wallet` |
+| 4.10.0-beta.6 and older | `thefear078/Phobia-Wallet` |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro
 ```
 
 Since 4.10.0-beta.6 the signed attestation itself is on the release page too, as
 `provenance-<label>.sigstore.json`, so it can be checked without asking GitHub for it:
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet --bundle provenance-4.10.0-beta.10.sigstore.json
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro --bundle provenance-4.10.0-beta.10.sigstore.json
 ```
 
 Each release also carries `PhobiaWallet-<label>-sbom.spdx.json`: every package that release builds from,
@@ -121,8 +126,8 @@ attestation.
 You need the .NET SDK pinned in [`global.json`](../global.json) (8.0.423, latest patch allowed).
 
 ```bash
-git clone https://github.com/Altumptic/Phobia-Wallet.git
-cd Phobia-Wallet
+git clone https://github.com/Altumptic/Noro.git
+cd Noro
 git checkout v4.10.0-beta.10          # the tag on the release page — never a moving branch
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
 ```

@@ -23,14 +23,17 @@ you pay:
 |---|---|---|
 | **THORChain** | Nobody — the network itself swaps and pays out | Bitcoin, Litecoin, Dogecoin, Bitcoin Cash, Ethereum and Cosmos can pay; many coins can be received |
 | **NEAR Intents** (1Click) | A smart contract, which refunds you if the swap cannot be filled | Adds a 0.25% fee (no partner key); covers Solana, TRON and its USDT, XRP, Cardano, Zcash, Stellar, TON, BNB, Avalanche, Polygon, the Ethereum networks and their stablecoins |
-| **Exolix** | An exchange, for the minutes the swap takes | Used **only** for Monero, Nano and Decred, which nothing decentralised reaches; the screen shows it in a warning colour |
+| **Exolix** | An exchange, for the minutes the swap takes | The route for Monero, Nano, Decred and NEAR, which nothing decentralised reaches, and the last resort for other pairs; the screen shows it in a warning colour |
 
 When one route cannot quote a pair, the next is asked. When none can, the screen shows each route's
 own reason.
 
 ## Step by step
 
-1. Open **Swap** in the sidebar.
+1. Open **Swap** in the menu.
+
+   <img src="../assets/noro-desktop-swap.png" width="80%" alt="Swap: the pair, the amount and Get quote"/>
+
 2. **You pay:** pick the coin. The picker shows the coin and its network ("USDT · TRON") and only
    what this wallet can pay with. The wallet's name is at the top right; the balance is under the
    amount — click it to use the whole balance.
@@ -50,7 +53,7 @@ The note at the top of Swap explaining the routes can be closed with ✕;
 ## Following a swap
 
 After paying, a card on the Swap screen follows the swap until it is **done, refunded or failed**, and
-the swap appears in **Activity** with a link to the route's own tracking page. You can close the card;
+the swap appears in **History** with a link to the route's own tracking page. You can close the card;
 the swap goes on without it.
 
 ## What can be swapped
@@ -62,7 +65,7 @@ TON and its USDT, Cosmos Hub, NEAR, Monero, Nano and Decred.
 Limits of this build:
 
 - **Polkadot** has no route that answers right now.
-- **Decred** can be received from a swap but cannot pay for one (the wallet does not send Decred yet).
+- **Decred** can be received from a swap but cannot pay for one yet; sending Decred works.
 
 ## Privacy
 
@@ -77,7 +80,7 @@ the swap. Tor hides your IP from it; it does not hide the addresses. Both NEAR I
 | "No route swaps X for Y right now" | None of the three quoted the pair. Try again later or a different pair. |
 | The quote changed at Confirm | Prices moved; the new figure is what you will get. |
 | The swap card says **refunded** | The route could not fill it and sent your coins back to the paying address. |
-| Exolix shows in a warning colour | That route holds your coins for the minutes of the swap. It is used only where no decentralised route exists. |
+| Exolix shows in a warning colour | That route holds your coins for the minutes of the swap. It is used when no decentralised route can quote the pair. |
 
 ---
 

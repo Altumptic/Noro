@@ -1,6 +1,6 @@
 # Changelog
 
-All notable releases of **Phobia Wallet** (called Umbrella Wallet until 4.10.0).
+All notable releases of **Noro** (Phobia Wallet until 4.10.0-beta.10, Umbrella Wallet until 4.10.0).
 
 Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [SemVer](https://semver.org/).
 
@@ -28,11 +28,24 @@ same; installed copies update in place. The design is written down in [docs/NORO
 - **The logo and the app icon** are the Noro mark (`brand/noro.svg`, with dark and indigo variants); the author
   line in the app and the files says Altumptic.
 
+### Fixed
+
+- **Zcash sends work again.** Since the NU8 upgrade the network refused every ZEC transfer this wallet made
+  (nothing was spent). Transfers now carry NU8's branch id. Reported by Yonkoo11 (#203).
+- **The phone shows Receive in one column**, with every coin's name and network whole. It was laid out for a wide
+  window and cut them to "…".
+- **The phone's Market cards** are one under another, so prices are no longer cut in half.
+- **The phone's quick actions have their icons back.**
+- **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
+- **A release cannot go out unsigned after the repository's rename.** The check that makes a missing signing key
+  stop the release still compared the old name, for the checksum list as well as for the programs.
+
 ### Not changed on purpose
 
 The Android package id, the version-code rule, the data folder, `Umbrella.Wallet.*` names, the release file names
-(`PhobiaWallet-*`) and the signed checksum lists, the code-signing certificate and the repository name — installed
-copies depend on them to update.
+(`PhobiaWallet-*`) and the signed checksum lists, the code-signing certificate and the address the updater reads —
+installed copies depend on them to update. The repository itself is now `Altumptic/Noro`; GitHub redirects the old
+address.
 
 ### Still to do
 
