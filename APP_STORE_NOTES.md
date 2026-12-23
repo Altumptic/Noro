@@ -68,7 +68,7 @@ Suggested short body (EN) — same spirit as ROADMAP §9.3.
 | How does Noro make money? | **No cut of transfers.** Optional sponsorship ([GitHub Sponsors](https://github.com/sponsors/thefear078)). Any future in-app service fee (if added) must be disclosed in UI and still non-custodial — see [LICENSE](LICENSE) §3. |
 | Is there fiat on-ramp / card buy? | **Not planned** without proper licensing. Do not advertise “buy crypto with card” in the listing. |
 | Are swaps custody? | **Noro never takes possession.** Swaps are user-signed payments to third-party routes and pay out to the user's own address. THORChain holds nothing; NEAR Intents holds the coins in a contract that refunds on failure; Exolix — used only for Monero, Nano and Decred — holds them for the minutes of the swap, and the screen says so before paying. |
-| Is staking custody? | **No.** Native staking on TRON, Solana, the Cosmos Hub and NEAR, signed with the user's own keys; the coins stay on their own chain, and only those keys can take them back. NEAR is held by the validator's pool contract on chain. |
+| Is staking custody? | **No.** Native staking on TRON, Solana, the Cosmos Hub, NEAR and Cardano, signed with the user's own keys; the coins stay on their own chain, and only those keys can take them back. NEAR is held by the validator's pool contract on chain. |
 | Demo account for review? | Provide a **test vault / dry-run path** if requested. **Never** ship a backdoor, hardcoded seed, or bypass of Tor/kill-switch for reviewers. |
 
 ### 5.3. Reviewer notes field (paste-ready)

@@ -583,7 +583,7 @@
               <!-- NFTs — real: ERC-721/1155 collections at the Ethereum address (names + counts, no images). -->
               <controls:LazyPage Page="{x:Type pages:NftsPage}" IsVisible="{Binding IsNfts}"/>
 
-              <!-- Staking — real staking from this wallet on TRON, Solana, the Cosmos Hub and NEAR (built, checked and
+              <!-- Staking — real staking from this wallet on TRON, Solana, the Cosmos Hub, NEAR and Cardano (built, checked and
                    signed here, confirmed like a send); the other networks described. -->
               <controls:LazyPage Page="{x:Type pages:StakingPage}" IsVisible="{Binding IsStaking}"/>
 

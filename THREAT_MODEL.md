@@ -341,6 +341,8 @@ signed unread.
   for its gas, and the account's sequence is checked again just before signing.
 - NEAR staking calls are built on this machine. Only four pool methods can be expressed, with fixed
   arguments, and only to a `.poolv1.near` or `.pool.near` account.
+- Cardano staking transactions are built on this machine with one output, the wallet's own address. A wrong answer
+  from Koios can make the network refuse one, or show wrong figures; it cannot send the ADA elsewhere.
 
 **Where the defence ends.** A custodial route that keeps the coins it was paid cannot be stopped by the
 wallet — which is why it is named and avoided wherever possible. A Cosmos validator that misbehaves can

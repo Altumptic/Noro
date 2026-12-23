@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Umbrella.Wallet.Core.Amounts;
 using Umbrella.Wallet.Core.Chains;
+using Umbrella.Wallet.Core.Derivation;
 using Umbrella.Wallet.Infrastructure.Network;
 
 namespace Umbrella.Wallet.App.ViewModels;
@@ -36,8 +37,8 @@ public sealed partial class StakeChainViewModel : ObservableObject
     public string UnstakeParameter => $"{Symbol}|unstake";
     public string WithdrawParameter => $"{Symbol}|withdraw";
 
-    /// <summary>TRON unstakes and withdraws the whole account's stake; Solana and Cosmos do it per position.</summary>
-    public bool ChainUnstake => CanUnstake && Symbol == "TRX";
+    /// <summary>TRON and Cardano unstake the account as a whole; the others do it per position.</summary>
+    public bool ChainUnstake => CanUnstake && Symbol is "TRX" or "ADA";
     public bool ChainWithdraw => CanWithdraw && Symbol == "TRX";
 
     partial void OnCanUnstakeChanged(bool value) => OnPropertyChanged(nameof(ChainUnstake));
@@ -81,7 +82,7 @@ public sealed record StakeValidatorOption(string Id, string Title, string Detail
 /// <summary>
 /// Staking from this wallet — real transactions, signed here, on the networks where the wallet
 /// already signs safely: TRON (Stake 2.0: freeze, vote, claim, unfreeze), Solana (native stake accounts
-/// at seeds of the wallet's own key), the Cosmos Hub (delegate, claim, undelegate) and NEAR (a validator's pool). Every action is
+/// at seeds of the wallet's own key), the Cosmos Hub (delegate, claim, undelegate), NEAR (a validator's pool) and Cardano (delegation to a stake pool). Every action is
 /// built, reviewed, confirmed with the password like a send, and shown in Activity. The other networks
 /// stay listed with how staking works there.
 /// </summary>
@@ -92,6 +93,7 @@ public partial class MainViewModel
     private readonly CosmosStakingClient _atomStaking = new();
 
     private readonly NearStakingClient _nearStaking = new();
+    private readonly CardanoStakingClient _adaStaking = new();
 
     private TronStakePosition? _tronStake;
     private SolStakePosition? _solStake;
@@ -144,7 +146,7 @@ public partial class MainViewModel
     private string _stakeTarget = string.Empty;
     private StakeQuote? _stakeQuote;
 
-    private static readonly string[] StakeableHere = ["TRX", "SOL", "ATOM", "NEAR"];
+    private static readonly string[] StakeableHere = ["TRX", "SOL", "ATOM", "NEAR", "ADA"];
 
     private WalletAccountViewModel? OwnAccount(string symbol) =>
         Accounts.FirstOrDefault(a => a.Symbol == symbol && a.SupportStatus is "Ready" or "Receive only"
@@ -167,6 +169,7 @@ public partial class MainViewModel
                 "TRX" => LoadTronStakeAsync(chain, account),
                 "SOL" => LoadSolStakeAsync(chain, account),
                 "NEAR" => LoadNearStakeAsync(chain, account),
+                "ADA" => LoadAdaStakeAsync(chain, account),
                 _ => LoadAtomStakeAsync(chain, account),
             });
         }
@@ -322,6 +325,37 @@ public partial class MainViewModel
             Coin(NearTransactions.ToNear(p.Staked), "NEAR"), p.Staked > 0, p.Withdrawable)));
     }
 
+    private async Task LoadAdaStakeAsync(StakeChainViewModel chain, WalletAccountViewModel account)
+    {
+        var position = await _adaStaking.PositionAsync(account.Address);
+        chain.Loading = false;
+        if (position is null)
+        {
+            chain.Note = Loc.Instance["stake.unread"];
+            return;
+        }
+
+        chain.Note = string.Empty;
+        // Delegated ADA is not moved: the same coins are both "available" and "staked".
+        chain.Staked = WithValue(position.Pool is null ? 0 : position.Balance / 1_000_000m, "ADA");
+        chain.Rewards = WithValue(position.Rewards / 1_000_000m, "ADA");
+        _ = ShowStakeYieldAsync(chain);   // its own read: the position does not wait for it
+        chain.CanClaim = position.Rewards > 0;
+        chain.CanUnstake = position.Registered;
+        chain.CanWithdraw = false;   // everything comes back in the transaction that ends the delegation
+        chain.Pending = string.Empty;
+        if (position.Pool is not { } pool)
+        {
+            chain.SetItems([]);
+            return;
+        }
+
+        var title = (await StakeValidatorsAsync("ADA")).FirstOrDefault(v => v.Id == pool)?.Title ?? Shorten(pool);
+        chain.SetItems([new StakeItemViewModel("ADA", pool, title,
+            string.Format(Loc.Instance["stake.adaDeposit"], Coin(position.Deposit / 1_000_000m, "ADA")),
+            Coin(position.Balance / 1_000_000m, "ADA"), false, false)]);
+    }
+
     private NearPoolStake? NearTargetPool() => _nearStake?.Pools.FirstOrDefault(p => p.Pool == _stakeTarget);
 
     /// <summary>A pool's stake as the form shows it: whole micro-NEAR, rounded down so it is never more than is staked.</summary>
@@ -345,6 +379,7 @@ public partial class MainViewModel
                     "TRX" => await _tronStaking.VoteYieldAsync(),
                     "SOL" => await _solStaking.YieldAsync(await _solStaking.ValidatorsAsync()),
                     "NEAR" => await _nearStaking.YieldAsync(),
+                    "ADA" => await _adaStaking.YieldAsync(),
                     _ => await _atomStaking.YieldAsync(),
                 };
             }
@@ -377,6 +412,11 @@ public partial class MainViewModel
                 .Select(p => new StakeValidatorOption(p.Id, p.Id,
                     string.Format(Loc.Instance["stake.valDetail"], p.FeePercent!.Value.ToString("0.#", Fx.Culture),
                         (NearTransactions.ToNear(p.Stake) / 1_000_000m).ToString("0.#", Fx.Culture) + "M NEAR"))).ToList(),
+            "ADA" => (await _adaStaking.PoolsAsync())
+                .Select(p => new StakeValidatorOption(p.Id, p.Ticker ?? Shorten(p.Id),
+                    string.Format(Loc.Instance["stake.adaPoolDetail"], p.MarginPercent.ToString("0.##", Fx.Culture),
+                        Coin(p.FixedCost / 1_000_000m, "ADA"),
+                        (p.Stake / 1_000_000_000_000m).ToString("0.#", Fx.Culture) + "M ADA"))).ToList(),
             _ => (await _atomStaking.ValidatorsAsync()).Where(v => v.Commission <= 0.10m).Take(40)
                 .Select(v => new StakeValidatorOption(v.Address, v.Moniker,
                     string.Format(Loc.Instance["stake.valDetail"], (v.Commission * 100).ToString("0.#", Fx.Culture),
@@ -409,7 +449,8 @@ public partial class MainViewModel
         StakePassword = string.Empty;
         StakeActionTitle = Loc.Instance[$"stake.title.{_stakeKind}"].Replace("{0}", _stakeSymbol);
         StakeNeedsValidator = _stakeKind == "stake";
-        StakeNeedsAmount = _stakeKind == "stake" || (_stakeKind == "unstake" && _stakeSymbol is "TRX" or "ATOM" or "NEAR");
+        // Cardano delegates the whole balance: there is no amount to choose.
+        StakeNeedsAmount = (_stakeKind == "stake" && _stakeSymbol != "ADA") || (_stakeKind == "unstake" && _stakeSymbol is "TRX" or "ATOM" or "NEAR");
         StakeActionHint = Loc.Instance[$"stake.hint.{_stakeSymbol}.{_stakeKind}"];
         StakeActionOpen = true;
 
@@ -544,6 +585,13 @@ public partial class MainViewModel
                         NearStaking.WithdrawAll, ready.Pool, NearTransactions.ToNear(ready.Unstaked))
                     : (null, Loc.Instance["stake.unread"]);
 
+            case ("ADA", "stake"):
+                return await _adaStaking.DelegateAsync(account.Address, validator);
+            case ("ADA", "claim"):
+                return await _adaStaking.ClaimAsync(account.Address);
+            case ("ADA", "unstake"):
+                return await _adaStaking.StopAsync(account.Address);
+
             case ("ATOM", "stake") when (decimal)account.Amount < amount + 0.02m:
                 return (null, Loc.Instance["stake.notEnough"]);
             case ("ATOM", _):
@@ -573,6 +621,9 @@ public partial class MainViewModel
             ("SOL", "stake") => string.Format(Loc.Instance["stake.review.SOL.stake"], Coin(amount, "SOL"), to),
             ("ATOM", "stake") => string.Format(Loc.Instance["stake.review.ATOM.stake"], Coin(amount, "ATOM"), to),
             ("NEAR", "stake") => string.Format(Loc.Instance["stake.review.ATOM.stake"], Coin(amount, "NEAR"), to),
+            ("ADA", "stake") when quote.Payload is AdaStakePayload ada => ada.Deposit > 0
+                ? string.Format(Loc.Instance["stake.review.ADA.first"], Coin(quote.Amount, "ADA"), to, Coin(ada.Deposit / 1_000_000m, "ADA"), Coin(ada.Fee / 1_000_000m, "ADA"))
+                : string.Format(Loc.Instance["stake.review.ADA.move"], Coin(quote.Amount, "ADA"), to, Coin(ada.Fee / 1_000_000m, "ADA")),
             (_, "unstake") => string.Format(Loc.Instance[$"stake.review.{_stakeSymbol}.unstake"], Coin(quote.Amount, _stakeSymbol)),
             (_, "claim") => string.Format(Loc.Instance["stake.review.claim"], Coin(decimal.Round(quote.Amount, 6), _stakeSymbol)),
             _ => string.Format(Loc.Instance["stake.review.withdraw"], Coin(quote.Amount, _stakeSymbol)),
@@ -627,6 +678,7 @@ public partial class MainViewModel
                 "TRX" => $"https://tronscan.org/#/transaction/{outcome.TxId}",
                 "SOL" => $"https://solscan.io/tx/{outcome.TxId}",
                 "NEAR" => $"https://nearblocks.io/txns/{outcome.TxId}",
+                "ADA" => $"https://cardanoscan.io/transaction/{outcome.TxId}",
                 _ => $"https://www.mintscan.io/cosmos/tx/{outcome.TxId}",
             };
 
@@ -704,6 +756,18 @@ public partial class MainViewModel
                 finally
                 {
                     Array.Clear(seed);
+                }
+            case "ADA":
+                var payment = AdaKeys.PaymentKey(_unlockedMnemonic!);
+                var stake = AdaKeys.StakeKey(_unlockedMnemonic!);
+                try
+                {
+                    return await _adaStaking.SignAndBroadcastAsync(quote, payment, stake);
+                }
+                finally
+                {
+                    Array.Clear(payment);
+                    Array.Clear(stake);
                 }
             default:
                 using (var key = _deriver.DeriveCosmosKey(_unlockedMnemonic!))

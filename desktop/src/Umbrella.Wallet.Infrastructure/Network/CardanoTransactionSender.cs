@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Umbrella.Wallet.Core.Cardano;
 using Umbrella.Wallet.Core.Derivation;
+using Umbrella.Wallet.Core.Safety;
 
 namespace Umbrella.Wallet.Infrastructure.Network;
 
@@ -24,15 +25,21 @@ public sealed record AdaSendQuote(
 /// </summary>
 public sealed class CardanoTransactionSender
 {
-    private const string Koios = "https://api.koios.rest/api/v1";
-    private const ulong MinUtxo = 1_000_000;   // safe ADA-only floor for a valid change output (1 ADA)
+    /// <summary>The API root: the user's chosen server, or Koios — the one the balance is read from.</summary>
+    internal static string Koios => ChainEndpoints.Resolve("ADA", "https://api.koios.rest") + "/api/v1";
+
+    internal const ulong MinUtxo = 1_000_000;   // safe ADA-only floor for a valid change output (1 ADA)
     private const ulong MinFeeA = 44;          // linear fee coefficient (lovelace per byte)
     private const ulong MinFeeB = 155_381;     // constant fee term (lovelace)
     private const ulong TtlBufferSlots = 7_200; // ~2 h validity window
 
     private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
 
-    private readonly record struct Utxo(byte[] TxHash, ulong Index, ulong Value);
+    /// <summary>One unspent output of this wallet that holds ADA alone.</summary>
+    public readonly record struct Utxo(byte[] TxHash, ulong Index, ulong Value);
+
+    /// <summary>The ledger's minimum fee for a signed transaction of this many bytes.</summary>
+    internal static ulong MinFee(int size) => MinFeeB + (MinFeeA * (ulong)size);
 
     public async Task<(AdaSendQuote? Quote, string? Error)> PrepareAsync(
         string from, string to, decimal amountAda, CancellationToken ct = default)
@@ -94,7 +101,7 @@ public sealed class CardanoTransactionSender
             }
 
             var size = MeasureSignedSize(inputs, outputs, fee, ttl.Value);
-            var required = MinFeeB + (MinFeeA * (ulong)size);
+            var required = MinFee(size);
 
             if (change >= MinUtxo)
             {
@@ -119,25 +126,7 @@ public sealed class CardanoTransactionSender
             var body = AdaTransfer.BuildBody(quote.Inputs, quote.Outputs, quote.Fee, quote.Ttl);
             var hash = AdaTransfer.HashBody(body);
             var signed = AdaTransfer.BuildSignedTx(body, AdaKeys.PublicKey(extendedKey), AdaTransfer.Sign(extendedKey, hash));
-
-            // The id is fixed by the signed body, so it is known whatever the network answers.
-            var txId = Convert.ToHexString(hash).ToLowerInvariant();
-
-            using var content = new ByteArrayContent(signed);
-            content.Headers.ContentType = new MediaTypeHeaderValue("application/cbor");
-            using var res = await Http.PostAsync($"{Koios}/submittx", content, ct);
-            var respBody = (await res.Content.ReadAsStringAsync(ct)).Trim();
-            if (res.IsSuccessStatusCode) return (true, respBody.Trim('"'), null, false);
-
-            // The ledger's own validation failures mean this transaction can never be in a block.
-            var refused = new[]
-            {
-                "ValueNotConservedUTxO", "BadInputsUTxO", "FeeTooSmallUTxO", "OutsideValidityIntervalUTxO",
-                "MissingVKeyWitnessesUTXOW", "OutputTooSmallUTxO", "MaxTxSizeUTxO", "ExpiredUTxO",
-            }.Any(e => respBody.Contains(e, StringComparison.OrdinalIgnoreCase));
-            if (refused) return (false, null, $"Koios rejected the transaction: {respBody}", false);
-
-            return await SettleAsync(txId, $"Koios's answer was unclear: {respBody}", ct);
+            return await SubmitAsync(signed, hash, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -150,11 +139,51 @@ public sealed class CardanoTransactionSender
     }
 
     /// <summary>
+    /// Submits a signed transaction (a transfer or staking) and says what became of it. Once the bytes may have
+    /// left, a connection that fails is not a failed send: Koios is asked whether the transaction is there.
+    /// </summary>
+    internal static async Task<(bool Ok, string? TxId, string? Error, bool Unclear)> SubmitAsync(
+        byte[] signed, byte[] hash, CancellationToken ct)
+    {
+        // The id is fixed by the signed body, so it is known whatever the network answers.
+        var txId = Convert.ToHexString(hash).ToLowerInvariant();
+        string respBody;
+        try
+        {
+            using var content = new ByteArrayContent(signed);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/cbor");
+            using var res = await Http.PostAsync($"{Koios}/submittx", content, ct);
+            respBody = (await res.Content.ReadAsStringAsync(ct)).Trim();
+            if (res.IsSuccessStatusCode) return (true, txId, null, false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return await SettleAsync(txId, $"The network did not answer ({ex.Message}).", ct);
+        }
+
+        // The ledger's own validation failures mean this transaction can never be in a block.
+        var refused = new[]
+        {
+            "ValueNotConservedUTxO", "BadInputsUTxO", "FeeTooSmallUTxO", "OutsideValidityIntervalUTxO",
+            "MissingVKeyWitnessesUTXOW", "OutputTooSmallUTxO", "MaxTxSizeUTxO", "ExpiredUTxO",
+            "StakeKeyRegistered", "StakeKeyNotRegistered", "StakeKeyHasNonZero", "DelegateeStakePoolNotRegistered",
+            "IncorrectDeposit", "IncorrectKeyDeposit", "WithdrawalsNotInRewards", "WdrlNotDelegatedToDRep",
+        }.Any(e => respBody.Contains(e, StringComparison.OrdinalIgnoreCase));
+        return refused
+            ? (false, null, $"Koios rejected the transaction: {respBody}", false)
+            : await SettleAsync(txId, $"Koios's answer was unclear: {respBody}", ct);
+    }
+
+    /// <summary>
     /// Asks Koios whether this exact transaction is on chain. Koios indexes confirmed transactions, so
     /// one still in the mempool will not be found — which is why "not found" is left unclear rather than
     /// reported as a failure that invites a second send of the same coins.
     /// </summary>
-    private async Task<(bool Ok, string? TxId, string? Error, bool Unclear)> SettleAsync(
+    private static async Task<(bool Ok, string? TxId, string? Error, bool Unclear)> SettleAsync(
         string txId, string why, CancellationToken ct)
     {
         for (var attempt = 0; attempt < 4; attempt++)
@@ -193,7 +222,7 @@ public sealed class CardanoTransactionSender
         return AdaTransfer.BuildSignedTx(body, new byte[32], new byte[64]).Length;
     }
 
-    private static async Task<List<Utxo>?> FetchUtxosAsync(string address, CancellationToken ct)
+    internal static async Task<List<Utxo>?> FetchUtxosAsync(string address, CancellationToken ct)
     {
         try
         {
@@ -205,23 +234,7 @@ public sealed class CardanoTransactionSender
             if (doc.RootElement.ValueKind != JsonValueKind.Array || doc.RootElement.GetArrayLength() == 0)
                 return [];
 
-            var result = new List<Utxo>();
-            if (doc.RootElement[0].TryGetProperty("utxo_set", out var set) && set.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var u in set.EnumerateArray())
-                {
-                    var hashHex = u.GetProperty("tx_hash").GetString();
-                    var index = u.GetProperty("tx_index").GetUInt64();
-                    var valueStr = u.GetProperty("value").ValueKind == JsonValueKind.String
-                        ? u.GetProperty("value").GetString()
-                        : u.GetProperty("value").GetRawText();
-                    if (hashHex is null || !ulong.TryParse(valueStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var value))
-                        continue;
-                    result.Add(new Utxo(Convert.FromHexString(hashHex), index, value));
-                }
-            }
-
-            return result;
+            return ParseUtxos(doc.RootElement[0]);
         }
         catch
         {
@@ -229,7 +242,34 @@ public sealed class CardanoTransactionSender
         }
     }
 
-    private static async Task<ulong?> FetchTtlAsync(CancellationToken ct)
+    /// <summary>
+    /// The outputs of one <c>address_info</c> row that hold ADA alone. One that also carries tokens is left
+    /// out: these transactions have no token outputs, so the network would refuse a body that spends it.
+    /// </summary>
+    public static List<Utxo> ParseUtxos(JsonElement row)
+    {
+        var result = new List<Utxo>();
+        if (row.TryGetProperty("utxo_set", out var set) && set.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var u in set.EnumerateArray())
+            {
+                if (u.TryGetProperty("asset_list", out var assets) && assets.ValueKind == JsonValueKind.Array && assets.GetArrayLength() > 0)
+                    continue;
+                var hashHex = u.GetProperty("tx_hash").GetString();
+                var index = u.GetProperty("tx_index").GetUInt64();
+                var valueStr = u.GetProperty("value").ValueKind == JsonValueKind.String
+                    ? u.GetProperty("value").GetString()
+                    : u.GetProperty("value").GetRawText();
+                if (hashHex is null || !ulong.TryParse(valueStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var value))
+                    continue;
+                result.Add(new Utxo(Convert.FromHexString(hashHex), index, value));
+            }
+        }
+
+        return result;
+    }
+
+    internal static async Task<ulong?> FetchTtlAsync(CancellationToken ct)
     {
         try
         {
