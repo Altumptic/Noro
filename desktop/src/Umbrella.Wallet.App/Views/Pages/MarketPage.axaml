@@ -57,13 +57,9 @@
                       CommandParameter="{Binding Symbol}">
                 <TextBlock Text="{Binding WatchGlyph}" Foreground="{Binding WatchColor}" FontSize="14"/>
               </Button>
-              <Border Grid.Column="1" Width="32" Height="32" CornerRadius="16" Background="{Binding BadgeBg}" ClipToBounds="True">
-                <Panel>
-                  <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" FontSize="16" FontWeight="Bold"
-                             Foreground="#FFFFFF" Text="{Binding BadgeGlyph}" IsVisible="{Binding !HasBadgeLogo}"
-                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                </Panel>
+              <Border Grid.Column="1" Width="36" Height="36" CornerRadius="18" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
+                <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
               </Border>
               <StackPanel Grid.Column="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
@@ -139,18 +135,10 @@
     <Border Classes="card" IsVisible="{Binding HasChart}">
       <StackPanel Spacing="10">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-          <TextBlock Text="{Binding SelectedMarketName}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding SelectedMarketName}" FontSize="20" FontFamily="{StaticResource UmSerif}" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <TextBlock Grid.Column="1" Text="{Binding SelectedMarketSymbol}" Classes="mono" FontSize="11"
                      Foreground="{DynamicResource UmTextMuted}" Margin="8,4,0,0" VerticalAlignment="Center"/>
-          <!-- Up/down market stickers, chosen by the chart window's direction. -->
-          <lottie:Lottie Grid.Column="2" Path="avares://Umbrella.Wallet.App/Assets/stickers/up.json"
-                         Width="38" Height="38" HorizontalAlignment="Left" Margin="10,0,0,0"
-                         IsVisible="{Binding ChartIsUp}"
-                         RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}"/>
-          <lottie:Lottie Grid.Column="2" Path="avares://Umbrella.Wallet.App/Assets/stickers/down.json"
-                         Width="38" Height="38" HorizontalAlignment="Left" Margin="10,0,0,0"
-                         IsVisible="{Binding !ChartIsUp}"
-                         RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}"/>
+
           <TextBlock Grid.Column="3" Text="{Binding SelectedMarketPriceLabel}" Classes="mono" FontSize="15"
                      VerticalAlignment="Center" Margin="0,0,12,0"/>
           <Button Grid.Column="4" Classes="chip" Content="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Command="{Binding CloseChartCommand}"/>
