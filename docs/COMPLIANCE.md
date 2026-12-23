@@ -1,10 +1,10 @@
 # Controls and standards map
 
-**Status date:** 2026-12-19 · **Owner:** the maintainer · **Review:** every release  
+**Status date:** 2026-12-23 · **Owner:** the maintainer · **Review:** every release  
 **Related:** [PSB.md](PSB.md) · [THREAT_MODEL.md](../THREAT_MODEL.md) · [AUDIT_SCOPE.md](AUDIT_SCOPE.md) ·
 [ROADMAP.md](ROADMAP.md)
 
-> **This is a self-assessment, not a certification.** Phobia holds no ISO, GDPR, CRA, MiCA, DORA, OWASP or
+> **This is a self-assessment, not a certification.** Noro holds no ISO, GDPR, CRA, MiCA, DORA, OWASP or
 > WCAG certificate, and has had no external security audit. A framework named below means "these are the
 > controls we compare ourselves with", nothing more.
 
@@ -53,6 +53,16 @@ no account with roles.
 | **Cyber Resilience Act** | Secure by default, SBOM, vulnerability handling, signed updates, a support period | SBOM (SPDX) on each release, [SECURITY.md](../SECURITY.md) with private reporting, [vulnerability history](../SECURITY/VULNERABILITY_HISTORY.md), signed updates. Support for each line is stated in [SECURITY.md](../SECURITY.md#supported-versions); a security mailbox with a PGP key; a written [reporting procedure](../SECURITY/COORDINATED_DISCLOSURE.md#reporting-to-the-authorities-cyber-resilience-act) for actively exploited vulnerabilities. **Gaps:** no fixed support period with an end date (to be set before 11 December 2027), no conformity assessment or CE marking, the reporting procedure has never been exercised |
 | **MiCA** | Applies to crypto-asset service providers | The wallet is self-custody: the project never holds keys or funds ([TERMS_OF_SERVICE.md](../TERMS_OF_SERVICE.md)). Swaps are made by third parties the user chooses. This is the project's reading, **not legal advice** |
 | **DORA** | Applies to financial entities and their ICT providers | The project is neither. Offline signing (PSBT) and fallback servers exist for the user's own resilience (`Psbt`, `EndpointFailover`) |
+| **Transfer of Funds Regulation (EU) 2023/1113** ("travel rule") | Applies to crypto-asset service providers, including for transfers to and from self-hosted addresses | The obligations fall on the provider on the other side of a transfer, not on self-hosted wallet software. A user sending to an exchange may be asked by that exchange to prove the address is theirs; the wallet's Sign & verify message screen proves control of its Ethereum address (EIP-191); for other coins the usual proof an exchange accepts is a small test transfer. Project's reading, **not legal advice** |
+| **European Accessibility Act** (Directive (EU) 2019/882) | Accessibility of listed products and services, from 28 June 2025 | Not claimed to apply: Noro is free software with no paid service, and the project is a microenterprise. The WCAG row below is followed anyway. Project's reading, **not legal advice** |
+
+## 2a. Ukraine
+
+| Law | What it asks that applies here | Where we stand |
+|---|---|---|
+| **Law No. 2297-VI "On Personal Data Protection"** | Lawful, minimal processing of personal data, the data subject's rights | The project processes no personal data of users: no account, no server, no analytics. Data on the device stays under the user's control and can be erased with `DataWiper`. Third-party servers the wallet contacts are listed with what each learns ([PRIVACY.md](../PRIVACY.md)) |
+| **Law No. 2074-IX "On Virtual Assets"** | Licensing and supervision of virtual-asset service providers | **Not in force** on the status date: its entry into force is tied to Tax Code amendments that have not been adopted (bill 10225-д passed its first reading on 3 September 2025 and awaits the second). When it applies, it addresses service providers; Noro holds no user's keys or funds. Re-check at every release. Project's reading, **not legal advice** |
+| **Law No. 2163-VIII "On the Basic Principles of Cybersecurity of Ukraine"** | Duties for critical infrastructure and state bodies | Does not apply to the project. The controls in §1 and the disclosure process in [SECURITY.md](../SECURITY.md) are kept regardless |
 
 ---
 

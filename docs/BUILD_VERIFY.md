@@ -81,7 +81,7 @@ the check that covers every file at once, the Linux tarball included, and it is 
 updater makes before it downloads anything:
 
 ```bash
-curl -LO https://raw.githubusercontent.com/Altumptic/Phobia-Wallet/main/keys/phobia-release-signing.pem
+curl -LO https://raw.githubusercontent.com/Altumptic/Noro/main/keys/phobia-release-signing.pem
 openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.0-beta.10.txt.sig SHA256SUMS-4.10.0-beta.10.txt
 sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
 ```
@@ -97,9 +97,13 @@ specific commit — checked against the log, not against anything this project s
 file is one of its subjects, the attestation is also a Sigstore signature over the checksum list, and it
 covers releases from 4.8.0 on.
 
-The repository moved to `Altumptic/Phobia-Wallet` in December 2026. An attestation records the repository's
-name at the time of the build, so for **Beta 6 and older** use `--repo thefear078/Phobia-Wallet` in the
-commands below; releases built after the move use the new name.
+An attestation records the repository's name at the time of the build, and the repository has had three:
+
+| Release | `--repo` |
+|---|---|
+| 4.10.0-beta.10 and later | `Altumptic/Noro` |
+| 4.10.0-beta.7 to 4.10.0-beta.9 | `Altumptic/Phobia-Wallet` |
+| 4.10.0-beta.6 and older | `thefear078/Phobia-Wallet` |
 
 ```bash
 gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro
@@ -121,8 +125,8 @@ attestation.
 You need the .NET SDK pinned in [`global.json`](../global.json) (8.0.423, latest patch allowed).
 
 ```bash
-git clone https://github.com/Altumptic/Phobia-Wallet.git
-cd Phobia-Wallet
+git clone https://github.com/Altumptic/Noro.git
+cd Noro
 git checkout v4.10.0-beta.10          # the tag on the release page — never a moving branch
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
 ```

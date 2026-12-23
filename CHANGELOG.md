@@ -6,6 +6,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+For the next beta (4.10.0-beta.11).
+
+### Security
+
+- **PHB-2026-14 (Medium): the Monero service now follows a route change.** `monero-wallet-rpc` takes its route
+  once, when it starts. Switching Tor on, arming Tor-only or setting a custom proxy while it ran left it talking to
+  its Monero node from your real IP address, while the rest of the wallet had moved to Tor. It is now stopped when the
+  route changes and started again on the new one; with Tor-only on and Tor down it stays off and says why.
+  Details: [SECURITY/VULNERABILITY_HISTORY.md](SECURITY/VULNERABILITY_HISTORY.md).
+- **Building the wallet reports nothing.** Avalonia's packages ran a build step that sent a machine identifier and
+  build details to Avalonia's servers on every compile, including in this project's release pipeline. It is
+  replaced with an empty step in `desktop/Directory.Build.targets`; no shipped program was affected.
+
+### Fixed
+
+- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
+  `Split` calls were ambiguous to the older compiler.
+- `scripts/verify-published-release.sh` and [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) name `Altumptic/Noro`
+  for attestations of this release on, and list the repository name to use for older ones.
+
+### Documentation
+
+- [docs/COMPARISON.md](docs/COMPARISON.md): Noro next to Cake Wallet, Feather, Exodus, Trust Wallet, Electrum
+  and Sparrow, with a measured cost of one offline password guess for each (`scripts/bench-vault-kdf.py`).
+- [docs/COMPLIANCE.md](docs/COMPLIANCE.md): Ukrainian law, the EU travel rule and the European Accessibility Act.
+
+
 ## [4.10.0-beta.10] — 23 December 2026 (a GitHub pre-release) — Noro: a new name and a new look
 
 Phobia Wallet is now **Noro**, by Altumptic. The wallet, the keys, the data folder and the way updates work are the

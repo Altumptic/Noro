@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    No build telemetry. Avalonia.BuildServices (pulled in by the Avalonia packages) runs a task before
+    every compile that reports to Avalonia's servers: a machine GUID, a hashed machine name and project
+    name, the OS, the IDE and whether the build runs in CI (its own README lists the fields). For a
+    wallet whose promise is that nothing about the user leaves the device, the people and the CI runners
+    that build it should not be reported either.
+
+    Avalonia documents one opt-out, the AVALONIA_TELEMETRY_OPTOUT environment variable, which every
+    builder would have to remember. Replacing the target here instead covers every build of this tree:
+    CI, release signing, a contributor's machine and anyone checking a reproducible build. A target
+    defined later replaces one of the same name, and this file is imported after the package targets.
+    It changes no output: the task only sends data. BuildTelemetryTests pins this file in place.
+  -->
+  <Target Name="AvaloniaStats" />
+</Project>

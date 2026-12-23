@@ -59,7 +59,7 @@ public sealed class CapabilityMatrixTests
     private static List<string> KeysFor(MatrixRow row)
     {
         var parts = row.Label
-            .Split(['/', '+'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Split(new[] { '/', '+' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(p => Regex.Replace(p, @"\s*\(.*\)\s*", "").Trim())
             .Where(p => p.Length > 0)
             .ToList();
