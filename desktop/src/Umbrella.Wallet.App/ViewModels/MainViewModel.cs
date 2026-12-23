@@ -3071,6 +3071,9 @@ public partial class MainViewModel : ViewModelBase
         RefreshHoldings();
     }
 
+    private static bool IsRowOf(WalletAccountViewModel row, ExchangeCredential credential) =>
+        row.SupportStatus == "Exchange" && row.Derivation == credential.Exchange && row.Address == credential.Label;
+
     [RelayCommand]
     private async Task CopyPrimaryAddressAsync()
     {

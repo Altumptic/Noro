@@ -197,9 +197,12 @@ public partial class MainViewModel
                     {
                         ChainId.Tron => await _balances.GetTronTokensAsync(candidate.Address, CancellationToken.None),
                         ChainId.Eth => await _balances.GetEthTokensAsync(candidate.Address, CancellationToken.None),
-                        _ => [],
+                        _ => new TokenRead([]),
                     };
-                    return tokens.Any(t => t.Amount > 0 && MajorTokens.Contains(t.Symbol)) ? candidate : null;
+                    if (tokens?.Tokens.Any(t => t.Amount > 0 && MajorTokens.Contains(t.Symbol)) == true) return candidate;
+                    // Nobody answered, or only about some of the tokens: not proof there is nothing here.
+                    if (tokens is not { Complete: true }) Interlocked.Increment(ref unanswered);
+                    return null;
                 }
                 catch
                 {

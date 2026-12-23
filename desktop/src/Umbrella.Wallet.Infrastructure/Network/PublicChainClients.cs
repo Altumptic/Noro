@@ -1298,18 +1298,22 @@ public sealed class PublicChainBalanceClient
     /// <summary>
     /// Every TRC-20 token held at a TRON address (not just USDT), so reward tokens, other stablecoins
     /// and any TRC-20 asset show up — this is what most "my balance is missing" cases on TRON are.
+    /// Null when neither source answered: "nobody said" must never read as "no tokens".
     /// </summary>
-    public async Task<IReadOnlyList<TokenBalance>> GetTronTokensAsync(
+    public async Task<TokenRead?> GetTronTokensAsync(
         string address, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(address) || !address.StartsWith('T')) return [];
+        if (string.IsNullOrWhiteSpace(address) || !address.StartsWith('T')) return new([]);
 
         // Tronscan names every token; when it rate-limits (it does, keyless), TronGrid still says what
         // the money tokens hold. Before, a refused Tronscan read made USDT vanish from the total.
         return await TryTronscanTokensAsync(address, cancellationToken)
-               ?? await TryTronGridTokensAsync(address, cancellationToken)
-               ?? [];
+               ?? await TryTronGridTokensAsync(address, cancellationToken);
     }
+
+    /// <summary>How many tokens besides the known ones a list keeps: some addresses carry thousands of
+    /// airdropped spam tokens.</summary>
+    private const int TokenListLimit = 40;
 
     /// <summary>TRC-20 tokens TronGrid's account answer is read for, by contract: the stablecoins people
     /// actually hold. TronGrid gives contract and raw amount only, so anything not listed here waits for
@@ -1320,14 +1324,21 @@ public sealed class PublicChainBalanceClient
         ["TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8"] = ("USDC", "USD Coin", 6),
     };
 
-    private static async Task<IReadOnlyList<TokenBalance>?> TryTronGridTokensAsync(string address, CancellationToken ct)
+    private static async Task<TokenRead?> TryTronGridTokensAsync(string address, CancellationToken ct)
     {
         try
         {
             using var res = await Http.GetAsync($"https://api.trongrid.io/v1/accounts/{Uri.EscapeDataString(address)}", ct);
             if (!res.IsSuccessStatusCode) return null;
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-            return ParseTronGridTokens(doc.RootElement);
+            if (ParseTronGridTokens(doc.RootElement) is not { } tokens) return null;
+
+            // No record of the account is not proof it was never sent a token: TronGrid has none for an
+            // account that was never activated. Nothing is learned from that here.
+            if (doc.RootElement.GetProperty("data").GetArrayLength() == 0) return null;
+
+            // Read for the known stablecoins only, so it speaks for those and nothing else.
+            return new TokenRead(tokens, Complete: false, Settled: KnownTrc20.Keys);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch
@@ -1369,9 +1380,12 @@ public sealed class PublicChainBalanceClient
     }
 
     /// <summary>Every TRC-20 token Tronscan lists for the address, or null when Tronscan gave no answer.</summary>
-    private static async Task<IReadOnlyList<TokenBalance>?> TryTronscanTokensAsync(string address, CancellationToken cancellationToken)
+    private static async Task<TokenRead?> TryTronscanTokensAsync(string address, CancellationToken cancellationToken)
     {
         var result = new List<TokenBalance>();
+        var unnamed = new List<string>();
+        var others = 0;
+        var cut = false;
         try
         {
             using var res = await Http.GetAsync(
@@ -1389,20 +1403,27 @@ public sealed class PublicChainBalanceClient
 
             foreach (var token in tokens.EnumerateArray())
             {
-                if (result.Count >= 40) break;
                 var abbr = token.TryGetProperty("tokenAbbr", out var ta) ? ta.GetString() : null;
                 var name = token.TryGetProperty("tokenName", out var tn) ? tn.GetString() : abbr;
                 var contract = token.TryGetProperty("tokenId", out var tid) ? tid.GetString() : null;
                 var decimals = token.TryGetProperty("tokenDecimal", out var td) ? td.GetInt32() : 6;
                 var rawStr = token.TryGetProperty("balance", out var b) ? b.GetString() : null;
-                if (string.IsNullOrWhiteSpace(abbr) || string.IsNullOrWhiteSpace(contract)) continue;
+                if (string.IsNullOrWhiteSpace(contract)) continue;
                 if (!System.Numerics.BigInteger.TryParse(rawStr, out var raw) || raw <= 0) continue;
 
-                decimal divisor = 1m;
-                for (var i = 0; i < Math.Clamp(decimals, 0, 28); i++) divisor *= 10m;
-                decimal amount;
-                try { amount = (decimal)raw / divisor; }
-                catch (OverflowException) { continue; }
+                // Held, but not something a row can be made of: an earlier row for it is left as it was.
+                if (string.IsNullOrWhiteSpace(abbr) || RawAmount.Scale(raw, Math.Clamp(decimals, 0, 28)) is not { } amount)
+                {
+                    unnamed.Add(contract!);
+                    continue;
+                }
+
+                // The known tokens are never crowded out by a list full of airdrops.
+                if (!KnownTrc20.ContainsKey(contract!) && others++ >= TokenListLimit)
+                {
+                    cut = true;
+                    continue;
+                }
 
                 result.Add(new TokenBalance(abbr!.ToUpperInvariant(), name ?? abbr!, amount, contract!, decimals));
             }
@@ -1413,60 +1434,74 @@ public sealed class PublicChainBalanceClient
             return null;   // TronGrid next
         }
 
-        return result;
+        return new TokenRead(result, Complete: !cut, Unread: unnamed);
     }
 
     /// <summary>
     /// Every ERC-20 token held at an Ethereum address, via Blockscout's public (keyless) API. Covers
     /// any token — stablecoins, reward tokens, on-chain tokenised assets — not just the native ETH.
+    /// Null when it did not answer: "nobody said" must never read as "no tokens".
     /// </summary>
-    public async Task<IReadOnlyList<TokenBalance>> GetEthTokensAsync(
+    public async Task<TokenRead?> GetEthTokensAsync(
         string address, CancellationToken cancellationToken = default)
     {
-        var result = new List<TokenBalance>();
         if (string.IsNullOrWhiteSpace(address) || !address.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
-            return result;
+            return new([]);
 
+        var result = new List<TokenBalance>();
+        var unnamed = new List<string>();
         try
         {
             using var res = await Http.GetAsync(
                 $"https://eth.blockscout.com/api/v2/addresses/{Uri.EscapeDataString(address)}/token-balances",
                 cancellationToken);
-            if (!res.IsSuccessStatusCode) return result;
+            if (!res.IsSuccessStatusCode) return null;
             using var doc = await JsonDocument.ParseAsync(
                 await res.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return result;
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
 
+            var cut = false;
             foreach (var entry in doc.RootElement.EnumerateArray())
             {
-                if (result.Count >= 40) break; // some addresses carry thousands of airdropped spam tokens
                 if (!entry.TryGetProperty("token", out var token)) continue;
                 var type = token.TryGetProperty("type", out var ty) ? ty.GetString() : null;
                 if (!string.Equals(type, "ERC-20", StringComparison.OrdinalIgnoreCase)) continue; // skip NFTs
 
                 var symbol = token.TryGetProperty("symbol", out var sy) ? sy.GetString() : null;
                 var name = token.TryGetProperty("name", out var nm) ? nm.GetString() : symbol;
-                var contract = token.TryGetProperty("address", out var ad) ? ad.GetString() : null;
+                var contract = token.TryGetProperty("address_hash", out var ah) ? ah.GetString()
+                    : token.TryGetProperty("address", out var ad) ? ad.GetString() : null;
                 var decimals = token.TryGetProperty("decimals", out var de) && int.TryParse(de.GetString(), out var d) ? d : 18;
                 var rawStr = entry.TryGetProperty("value", out var v) ? v.GetString() : null;
-                if (string.IsNullOrWhiteSpace(symbol) || string.IsNullOrWhiteSpace(contract)) continue;
-                if (!System.Numerics.BigInteger.TryParse(rawStr, out var raw) || raw <= 0) continue;
+                if (string.IsNullOrWhiteSpace(contract))
+                {
+                    cut = true;   // an entry that cannot be told apart: the list vouches only for what it names
+                    continue;
+                }
 
-                decimal divisor = 1m;
-                for (var i = 0; i < Math.Clamp(decimals, 0, 28); i++) divisor *= 10m;
-                decimal amount;
-                try { amount = (decimal)raw / divisor; }
-                catch (OverflowException) { continue; }
+                if (!System.Numerics.BigInteger.TryParse(rawStr, out var raw) || raw <= 0) continue;
+                if (string.IsNullOrWhiteSpace(symbol) || RawAmount.Scale(raw, Math.Clamp(decimals, 0, 28)) is not { } amount)
+                {
+                    unnamed.Add(contract!);
+                    continue;
+                }
+
+                if (result.Count >= TokenListLimit)
+                {
+                    cut = true;
+                    continue;
+                }
 
                 result.Add(new TokenBalance(symbol!.ToUpperInvariant(), name ?? symbol!, amount, contract!, decimals));
             }
+
+            return new TokenRead(result, Complete: !cut, Unread: unnamed);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch
         {
-            // treated as "no tokens"
+            return null;
         }
-
-        return result;
     }
 
     /// <summary>
@@ -1608,31 +1643,75 @@ public sealed class PublicChainBalanceClient
 
     /// <summary>
     /// Every Jetton held at a TON address — USD&#8377; on TON above all, which is how a great many people
-    /// actually hold dollars on Telegram's chain. Keyless, via toncenter's v3 index.
+    /// actually hold dollars on Telegram's chain. Keyless, via toncenter's v3 index. Null when it did not
+    /// answer: "nobody said" must never read as "no jettons".
     /// </summary>
-    public async Task<IReadOnlyList<TokenBalance>> GetTonJettonsAsync(
+    public async Task<TokenRead?> GetTonJettonsAsync(
         string address, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(address)) return [];
+        if (string.IsNullOrWhiteSpace(address)) return new([]);
         var a = address.Trim();
         if (!a.StartsWith("UQ", StringComparison.Ordinal) && !a.StartsWith("EQ", StringComparison.Ordinal))
-            return [];
+            return new([]);
 
         try
         {
             using var res = await Http.GetAsync(
                 $"{TonRoot}/api/v3/jetton/wallets" +
-                $"?owner_address={Uri.EscapeDataString(a)}&limit=50&offset=0",
+                $"?owner_address={Uri.EscapeDataString(a)}&limit={JettonPage}&offset=0",
                 cancellationToken);
-            if (!res.IsSuccessStatusCode) return [];
+            if (!res.IsSuccessStatusCode) return null;
 
-            return ParseTonJettons(await res.Content.ReadAsStringAsync(cancellationToken));
+            return ReadTonJettons(await res.Content.ReadAsStringAsync(cancellationToken));
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch
         {
-            return [];   // treated as "no jettons", never as zero balance
+            return null;
         }
     }
+
+    private const int JettonPage = 50;
+
+    /// <summary>
+    /// The jettons in one page of toncenter's answer, and how far the page can be trusted: a full page may
+    /// have more behind it, and a held jetton without metadata cannot be named — then only the jettons
+    /// that are listed, or listed as empty, are settled. Null when the answer is no jetton list at all.
+    /// </summary>
+    private static TokenRead? ReadTonJettons(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("jetton_wallets", out var wallets) || wallets.ValueKind != JsonValueKind.Array)
+            return null;
+
+        var tokens = ParseTonJettons(json);
+        root.TryGetProperty("address_book", out var addressBook);
+
+        var held = 0;
+        var empty = new List<string>();
+        foreach (var wallet in wallets.EnumerateArray())
+        {
+            var master = wallet.TryGetProperty("jetton", out var j) ? j.GetString() : null;
+            var raw = wallet.TryGetProperty("balance", out var b) ? b.GetString() : null;
+            if (string.IsNullOrWhiteSpace(master) || !BigInteger.TryParse(raw, out var units)) continue;
+            if (units > 0) held++;
+            else empty.Add(FriendlyAddress(addressBook, master!));
+        }
+
+        var complete = wallets.GetArrayLength() < JettonPage && tokens.Count == held;
+        return new TokenRead(tokens, complete, Settled: empty);
+    }
+
+    /// <summary>The user-friendly EQ… form of a raw address, when the answer's address book gives it.</summary>
+    private static string FriendlyAddress(JsonElement addressBook, string raw) =>
+        addressBook.ValueKind == JsonValueKind.Object &&
+        addressBook.TryGetProperty(raw, out var entry) &&
+        entry.TryGetProperty("user_friendly", out var friendly) &&
+        friendly.ValueKind == JsonValueKind.String
+            ? friendly.GetString() ?? raw
+            : raw;
 
     /// <summary>
     /// Turns a toncenter v3 <c>jetton/wallets</c> payload into token balances. Pure, so the shape of a
@@ -1790,6 +1869,30 @@ public sealed record TokenBalance(
     /// <summary>For an SPL token: true when this build can send it — a mint of the original token
     /// program. Token-2022 mints can carry transfer fees and hooks and stay receive-only.</summary>
     bool Sendable = false);
+
+/// <summary>
+/// What a token reader learned about one address. A null instead of this means nobody answered.
+///
+/// <paramref name="Tokens"/> are the holdings found. A <paramref name="Complete"/> reading speaks for
+/// every token the address has, except the <paramref name="Unread"/> ones it named but could not read.
+/// One that is not complete (a list cut at its limit, a fallback that knows only the stablecoins) speaks
+/// only for what it lists and for the <paramref name="Settled"/> contracts. A row the reading does not
+/// speak for is not gone — it is as it was last seen.
+/// </summary>
+public sealed record TokenRead(
+    IReadOnlyList<TokenBalance> Tokens,
+    bool Complete = true,
+    IEnumerable<string>? Settled = null,
+    IEnumerable<string>? Unread = null)
+{
+    /// <summary>True when an earlier row for this contract may be replaced, or removed, by this reading.</summary>
+    public bool Settles(string contract)
+    {
+        bool Same(string other) => string.Equals(other, contract, StringComparison.OrdinalIgnoreCase);
+        if (Tokens.Any(t => Same(t.Contract))) return true;
+        return Complete ? Unread?.Any(Same) != true : Settled?.Any(Same) == true;
+    }
+}
 
 /// <summary>An NFT collection held at an address (name + count only — no image fetch, for privacy).</summary>
 public sealed record NftHolding(string Name, string Symbol, int Count, string Standard, string Network);
