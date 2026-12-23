@@ -186,6 +186,7 @@ Process: **[SECURITY/COORDINATED_DISCLOSURE.md](SECURITY/COORDINATED_DISCLOSURE.
 
 | Date | ID | Severity | Fixed in |
 |---|---|---|---|
+| 2026-12-23 | PHB-2026-14: the Monero service kept its old route after Tor or a proxy was switched on, exposing the IP address to the Monero node | Medium | 4.10.0-beta.11 |
 | 2026-12-20 | PHB-2026-13: an older signed beta could be offered as a newer one (reported by Mohamad Pahrulroji; affects beta.7 and beta.8, **update them by hand**) | Medium | 4.10.0-beta.9 |
 | 2026-12-10 | PHB-2026-12: the Android app never locked itself | **High** | 4.10.0-beta.7 |
 | 2026-10-30 | PHB-2026-11: the duress password's decoy listed the real wallet's history | **High** | 4.10.0-beta.7 |

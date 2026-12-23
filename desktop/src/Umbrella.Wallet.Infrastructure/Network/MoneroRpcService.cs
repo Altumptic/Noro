@@ -95,7 +95,48 @@ public sealed class MoneroRpcService : IDisposable
 
     private readonly HttpClient _http;
 
-    public MoneroRpcService() => _http = CreateRpcClient(_rpcLogin);
+    public MoneroRpcService()
+    {
+        _http = CreateRpcClient(_rpcLogin);
+        PublicHttp.RouteChanged += OnRouteChanged;
+    }
+
+    /// <summary>
+    /// The proxy the running daemon was launched with (null: direct). monero-wallet-rpc takes its route
+    /// once, on the command line, and keeps it for as long as it runs.
+    /// </summary>
+    private string? _launchedProxy;
+
+    /// <summary>
+    /// Raised when the daemon was stopped because the wallet's route changed under it. The caller starts
+    /// it again if Monero is still wanted; <see cref="StartAsync"/> then launches it on the new route,
+    /// or refuses, exactly as a first start would.
+    /// </summary>
+    public event Action? StoppedForRouteChange;
+
+    /// <summary>
+    /// True when a daemon launched with <paramref name="launchedProxy"/> may not go on running under the
+    /// current route: the proxy changed (Tor on, off, restarted on another port, or a custom proxy), or
+    /// the kill-switch is on and the daemon was launched without any proxy. Before this check, turning Tor
+    /// on while Monero ran left monero-wallet-rpc syncing with its node from the real IP address while the
+    /// rest of the wallet, and the status line, had moved to Tor.
+    /// </summary>
+    public static bool RouteIsStale(string? launchedProxy, string? activeProxy, bool requireProxy) =>
+        !string.Equals(launchedProxy, activeProxy, StringComparison.Ordinal) ||
+        (requireProxy && string.IsNullOrWhiteSpace(launchedProxy));
+
+    private void OnRouteChanged()
+    {
+        bool stale;
+        lock (_gate)
+        {
+            stale = _process is { HasExited: false } &&
+                    RouteIsStale(_launchedProxy, PublicHttp.ActiveProxy, PublicHttp.RequireProxy);
+        }
+        if (!stale) return;
+        Stop();
+        StoppedForRouteChange?.Invoke();
+    }
 
     /// <summary>
     /// The client for the local daemon. It never uses a proxy: a default HttpClient honours the system
@@ -175,6 +216,10 @@ public sealed class MoneroRpcService : IDisposable
         {
             return (false, "Bundled monero-wallet-rpc is missing from this build.");
         }
+
+        bool staleRoute;
+        lock (_gate) { staleRoute = RouteIsStale(_launchedProxy, PublicHttp.ActiveProxy, PublicHttp.RequireProxy); }
+        if (IsRunning && staleRoute) Stop();
 
         if (!IsRunning)
         {
@@ -459,7 +504,15 @@ public sealed class MoneroRpcService : IDisposable
             return (false, $"Could not start monero-wallet-rpc: {ex.Message}");
         }
 
-        lock (_gate) { _process = process; }
+        lock (_gate) { _process = process; _launchedProxy = string.IsNullOrWhiteSpace(proxy) ? null : proxy; }
+
+        // The route may have changed between reading it above and the process starting; the change event
+        // found no process then, so the check is made here once the process is recorded.
+        if (RouteIsStale(proxy, PublicHttp.ActiveProxy, PublicHttp.RequireProxy))
+        {
+            Stop();
+            return (false, "The network route changed while the Monero service was starting. Start it again.");
+        }
 
         progress?.Report("Starting Monero wallet service…");
 
@@ -643,6 +696,7 @@ public sealed class MoneroRpcService : IDisposable
 
     public void Dispose()
     {
+        PublicHttp.RouteChanged -= OnRouteChanged;
         Stop();
         _http.Dispose();
     }

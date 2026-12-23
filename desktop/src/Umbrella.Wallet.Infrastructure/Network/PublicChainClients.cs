@@ -138,6 +138,14 @@ public static class PublicHttp
     /// </summary>
     public static bool RequireProxy => _requireProxy;
 
+    /// <summary>
+    /// Raised after the route changes: a new proxy (or none), or the kill-switch turned on or off. The
+    /// shared client follows at once, but a program the wallet started with the old route does not:
+    /// monero-wallet-rpc keeps the <c>--proxy</c> it was launched with, so it listens here and stops
+    /// rather than go on talking to its node over a route the user has just left.
+    /// </summary>
+    public static event Action? RouteChanged;
+
     /// <summary>Turns the Tor-only kill-switch on/off and rebuilds the shared client.</summary>
     public static void SetRequireProxy(bool require)
     {
@@ -147,6 +155,7 @@ public static class PublicHttp
         _shared = Build(ActiveProxy, _requireProxy);
         DiscardIsolated();
         try { old.Dispose(); } catch { /* ignore */ }
+        RouteChanged?.Invoke();
     }
 
     /// <summary>
@@ -161,6 +170,7 @@ public static class PublicHttp
         ActiveProxy = normalized;
         DiscardIsolated();
         try { old.Dispose(); } catch { /* ignore */ }
+        RouteChanged?.Invoke();
     }
 
     /// <summary>

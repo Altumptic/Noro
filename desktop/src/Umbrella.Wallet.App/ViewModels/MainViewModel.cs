@@ -1500,6 +1500,9 @@ public partial class MainViewModel : ViewModelBase
         LoadChainEndpoints();
         // Which machine Monero asks about the chain. Read before anything can start the daemon.
         _monero.NodeAddress = ActiveMoneroNode;
+        // A route change stops the daemon (it cannot move to a new proxy while running); start it again on
+        // the new route if Monero is still switched on, or say why it stays off.
+        _monero.StoppedForRouteChange += () => Avalonia.Threading.Dispatcher.UIThread.Post(RestartMoneroAfterRouteChange);
         LoadMoneroNodeChoice();
         BuildCounterparties();   // who this wallet talks to, from the catalog the tests pin
         Activity.CollectionChanged += (_, _) => NotifyUnreadActivity();
@@ -3258,6 +3261,19 @@ public partial class MainViewModel : ViewModelBase
             RefreshHoldings();
             RecalcBalance();
         }
+    }
+
+    /// <summary>
+    /// The daemon was stopped because the route changed. If Monero is on it starts
+    /// again through <see cref="EnableMoneroAsync"/>, which launches it on the current route, or refuses
+    /// with the reason (vault locked, Tor-only with Tor down) and switches Monero off.
+    /// </summary>
+    private void RestartMoneroAfterRouteChange()
+    {
+        if (!MoneroEnabled) return;
+        MoneroStatus = Loc.Instance["xmr.routeRestart"];
+        MoneroStatusColor = Theming.WarnHex;
+        _ = EnableMoneroAsync();
     }
 
     /// <summary>Stops the Monero daemon — called when the window closes.</summary>
