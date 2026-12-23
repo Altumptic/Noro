@@ -203,6 +203,26 @@ public sealed class BroadcastSettleTests : IDisposable
         Assert.Equal(!inTheEnd, result.Unclear);
     }
 
+    [Theory]
+    [InlineData("<html>Just a moment...</html>")]
+    [InlineData("{\"error\":\"maintenance\"}")]   // JSON, but not a list of coins
+    public async Task A_decred_read_that_is_not_an_answer_goes_to_the_next_server(string first)
+    {
+        using var key = new HdAddressDeriver().DeriveDecredKey(Phrase);
+        var from = DecredAddress.FromPublicKey(key.PubKey.ToBytes());
+        var network = new ScriptedNetwork((request, _) => request.RequestUri!.Host == "dcrdata.decred.org"
+            ? ScriptedNetwork.Html(first)
+            : ScriptedNetwork.Json("[]"));
+
+        var (quote, error) = await new DecredTransactionSender(network.Client(), Clock())
+            .PrepareAsync(from, "DsRTa49EFdRBukVF6oMRLcFaNKYo49SCnAi", 0.001m);
+
+        // The second server said there are no coins, which is an answer about the address.
+        Assert.Null(quote);
+        Assert.DoesNotContain("could not be read", error);
+        Assert.Equal(2, network.Asked.Count);
+    }
+
     // --- Ethereum and its side networks ------------------------------------------------------------------
 
     private static async Task<(EthSendResult Result, ScriptedNetwork Network)> Evm(

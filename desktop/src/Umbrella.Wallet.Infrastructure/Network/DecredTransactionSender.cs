@@ -216,8 +216,11 @@ public sealed class DecredTransactionSender(HttpClient? http = null, TimeProvide
     /// A GET of a dcrdata <paramref name="path"/> from the first server that answers it, each given
     /// <see cref="ExplorerHttp.AttemptDeadline"/>. When a server refused for rate (429) and none answered,
     /// the round is tried once more after a short pause: "not now" is not "no".
+    ///
+    /// An answer is JSON of the <paramref name="shape"/> asked for. A 200 with a challenge page or a
+    /// maintenance notice is not one, and the next server is asked.
     /// </summary>
-    private async Task<(string? Body, string? Error)> GetFromServersAsync(string path, CancellationToken ct)
+    private async Task<(string? Body, string? Error)> GetFromServersAsync(string path, JsonValueKind shape, CancellationToken ct)
     {
         string? lastError = null;
         for (var round = 0; round < 2; round++)
@@ -230,7 +233,14 @@ public sealed class DecredTransactionSender(HttpClient? http = null, TimeProvide
                     using var attempt = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     attempt.CancelAfter(ExplorerHttp.AttemptDeadline);
                     using var res = await ChainHttp.GetAsync(root + path, attempt.Token);
-                    if (res.IsSuccessStatusCode) return (await res.Content.ReadAsStringAsync(attempt.Token), null);
+                    if (res.IsSuccessStatusCode)
+                    {
+                        var body = await res.Content.ReadAsStringAsync(attempt.Token);
+                        if (IsJson(body, shape)) return (body, null);
+                        lastError = "its answer could not be read";
+                        continue;
+                    }
+
                     rateLimited |= (int)res.StatusCode == 429;
                     lastError = $"the explorer answered {(int)res.StatusCode}";
                 }
@@ -251,11 +261,25 @@ public sealed class DecredTransactionSender(HttpClient? http = null, TimeProvide
         return (null, lastError);
     }
 
+    private static bool IsJson(string body, JsonValueKind shape)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.ValueKind == shape;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>The address's unspent coins paying exactly its own script, from the first server that answers.</summary>
     private async Task<(IReadOnlyList<DecredUtxo>? Coins, string? Error)> FetchCoinsAsync(
         string address, byte[] script, CancellationToken ct)
     {
-        var (body, error) = await GetFromServersAsync($"/insight/api/addr/{Uri.EscapeDataString(address)}/utxo", ct);
+        var (body, error) = await GetFromServersAsync(
+            $"/insight/api/addr/{Uri.EscapeDataString(address)}/utxo", JsonValueKind.Array, ct);
         if (body is null) return (null, $"Could not read this address's Decred ({error}). Nothing was sent.");
 
         try
@@ -305,7 +329,7 @@ public sealed class DecredTransactionSender(HttpClient? http = null, TimeProvide
     /// </summary>
     private async Task<(DecredUtxo? Coin, string? Error)> ProveAsync(DecredUtxo coin, byte[] script, CancellationToken ct)
     {
-        var (body, error) = await GetFromServersAsync($"/api/tx/{coin.TxId}", ct);
+        var (body, error) = await GetFromServersAsync($"/api/tx/{coin.TxId}", JsonValueKind.Object, ct);
         if (body is null) return (null, $"Could not read where a coin came from ({error}). Nothing was sent.");
 
         try
