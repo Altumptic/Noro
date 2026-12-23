@@ -110,7 +110,10 @@ public class ZcashSendTests
     // NU7 (ZIP-259), scheduled by Zebra on 2026-10-21.
     [InlineData(3_543_404u, 0x37A5165Bu)]
     [InlineData(3_543_405u, 0x77190AD9u)]
-    [InlineData(9_000_000u, 0x77190AD9u)] // beyond the table: the last known upgrade still applies
+    // NU8 (ZIP-280): the wallet was a whole upgrade behind until 2026-12-23 and every ZEC send was refused.
+    [InlineData(3_684_999u, 0x77190AD9u)]
+    [InlineData(3_685_000u, 0x42E13092u)]
+    [InlineData(9_000_000u, 0x42E13092u)] // beyond the table: the last known upgrade still applies
     public void BranchIdIsTheUpgradeInForceAtThatHeight(uint height, uint expected)
         => Assert.Equal(expected, ZcashTransactions.ConsensusBranchId(height));
 
@@ -127,6 +130,9 @@ public class ZcashSendTests
     // And NU7: a payment signed under NU6.3 must be mined before 3,543,405 or not at all.
     [InlineData(3_543_380u, 3_543_404u)]
     [InlineData(3_543_405u, 3_543_445u)]
+    // And NU8.
+    [InlineData(3_684_975u, 3_684_999u)]
+    [InlineData(3_685_000u, 3_685_040u)]
     public void ExpiryNeverCrossesTheNextUpgrade(uint nextHeight, uint expected)
         => Assert.Equal(expected, ZcashTransactions.ExpiryHeight(nextHeight));
 
