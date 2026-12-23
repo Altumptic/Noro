@@ -19,9 +19,8 @@ safely.
 
 ## 1. Download
 
-The current build is the **Beta**, a GitHub *pre-release*: get it from its
-**[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)**. (GitHub's "Latest" label points at the last full release, 4.9.0, until a
-full 4.10.0 is out.)
+The current release is **4.10.0**: get it from its
+**[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)**.
 
 | Platform | File |
 |---|---|
@@ -30,8 +29,7 @@ full 4.10.0 is out.)
 | Linux | `PhobiaWallet-4.10.0-linux-x64.tar.gz` — Tor and Monero included |
 | Android | `PhobiaWallet-4.10.0-android.apk` — Android 7.0+, see the [Android guide](guides/android.md) |
 
-Also download **`SHA256SUMS-4.10.0.txt`** from the same release. Files with `Beta` or
-`Beta-11` in the name are the same bytes, kept for older copies' updaters — you can ignore them. The files still
+Also download **`SHA256SUMS-4.10.0.txt`** from the same release. The files still
 say `PhobiaWallet`, the wallet's former name, because installed copies look for that name when they update.
 
 ## 2. Verify the file

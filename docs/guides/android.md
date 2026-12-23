@@ -26,7 +26,7 @@ It is a **beta**, installed from the release page (an APK), not from a store.
 
 ## Install
 
-1. On the phone, open the **[Beta release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)**
+1. On the phone, open the **[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)**
    and download **`PhobiaWallet-4.10.0-android.apk`**. Android 7.0 or newer, 64-bit or 32-bit ARM —
    practically every phone from the last eight years.
 2. Check the file before you open it. Its SHA-256 must match the `PhobiaWallet-4.10.0-android.apk` line
@@ -149,7 +149,7 @@ the phone with an app that shows signing certificates. Anything else is not an o
 
 **A copy installed before 7 October 2026 needs one reinstall.** The first beta's APK (2 October) was
 signed with a key made for that one build, so Android refuses a newer APK over it ("conflicts with an
-existing package"). Make sure your recovery phrase is written down, uninstall Noro, install the Beta and
+existing package"). Make sure your recovery phrase is written down, uninstall Noro, install the new one and
 import the phrase. Every update after that installs over the old copy and keeps its data.
 
 ## Questions

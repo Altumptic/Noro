@@ -95,9 +95,8 @@ There is **no funded bounty programme**, and none is implied:
 
 | Line | Gets | For how long |
 |---|---|---|
-| 4.10.0 betas (Noro **Beta**) | fixes in the next Beta | the newest Beta only; no backports |
-| 4.9.x, the latest stable | every fix | until 4.10.0 ships |
-| 4.9.x, after 4.10.0 ships | security and data-loss fixes | 90 days from that day |
+| 4.10.x, the latest stable | every fix, in the next release | until the next minor version ships |
+| 4.9.x | security and data-loss fixes | 90 days from the day 4.10.0 ships |
 | 4.8.x and older | nothing: update | ended |
 
 A support period with a fixed end date, as the EU Cyber Resilience Act will ask, is not set yet. It will be

@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [4.10.0] — 23 December 2026
+
+The first full release since 4.9.0. It contains everything in the 4.10.0 betas below, and this since beta 11.
+
 ### Security
 
 - **A new wallet's vault costs more to guess.** Its key is derived with 128 MiB of memory and 3 passes of Argon2id

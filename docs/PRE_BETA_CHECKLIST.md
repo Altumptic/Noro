@@ -1,9 +1,9 @@
 # Public-beta checklist
 
-**Status date:** 2026-12-23 · **Next public build:** 4.10.0-beta.11; published before it: 4.10.0-beta.10 (Noro), 2026-12-23  
+**Status date:** 2026-12-23 · **Release:** 4.10.0, the first full one since 4.9.0  
 **Repository:** [Altumptic/Noro](https://github.com/Altumptic/Noro)
 
-This is the gate for telling people to download a beta. Each line says what is true today and what proves it.
+This is the gate for telling people to download a release. Each line says what is true today and what proves it.
 The rows use the IDs of [ROADMAP.md](ROADMAP.md). The standard is [PSB.md](PSB.md).
 
 ---
