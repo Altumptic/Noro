@@ -23,12 +23,18 @@ public static class ThreeXpl
     private static DateTimeOffset _last = DateTimeOffset.MinValue;
 
     /// <summary>The body of a successful answer; null when it was refused, failed, or was no answer.</summary>
-    public static Task<string?> GetAsync(HttpClient http, string url, CancellationToken ct) =>
-        GetAsync(async (u, c) =>
+    public static Task<string?> GetAsync(HttpClient http, string url, CancellationToken ct)
+    {
+        // Refused by the kill-switch on this machine: the 1.1 s spacing would only delay that answer.
+        if (PublicHttp.RefusesEveryConnection(http))
+            return Task.FromException<string?>(new HttpRequestException(PublicHttp.KillSwitchRefusal));
+
+        return GetAsync(async (u, c) =>
         {
             using var res = await http.GetAsync(u, c);
             return ((int)res.StatusCode, res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(c) : null);
-        }, url, PublicHttp.RefusesEverything ? TimeSpan.Zero : Spacing, RefusedWait, ct);
+        }, url, Spacing, RefusedWait, ct);
+    }
 
     /// <summary>The same, over any way of asking — which is what the tests drive.</summary>
     public static async Task<string?> GetAsync(
