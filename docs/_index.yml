@@ -52,6 +52,8 @@ documentation:
   security:
     - title: Threat Model
       file: ../THREAT_MODEL.md
+    - title: Cold Signing Threat Model
+      file: COLD_SIGNING_THREAT_MODEL.md
     - title: Security Model
       file: security-model.md
     - title: Vulnerability Reporting

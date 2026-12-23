@@ -35,6 +35,7 @@ public partial class MainViewModel
         PhraseCheckInput = string.Empty;
         PhraseCheckResult = string.Empty;
         PhraseCheckOk = false;
+        EndDrill();
     }
 
     [RelayCommand]

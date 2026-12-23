@@ -218,6 +218,40 @@ public sealed class PsbtTests
         Assert.Contains(review.Problems, p => p.Contains("describes your coin"));
     }
 
+    /// <summary>A signature may cover less than the whole transaction, and a PSBT can ask for that. With NONE the
+    /// outputs are not covered, so whoever holds the result could send the coin anywhere.</summary>
+    [Theory]
+    [InlineData(SigHash.None, UtxoScriptKind.Default)]
+    [InlineData(SigHash.Single, UtxoScriptKind.Default)]
+    [InlineData(SigHash.All | SigHash.AnyoneCanPay, UtxoScriptKind.Default)]
+    [InlineData(SigHash.None | SigHash.AnyoneCanPay, UtxoScriptKind.Default)]
+    public void A_PSBT_that_asks_for_a_partial_signature_is_refused(SigHash asked, UtxoScriptKind kind)
+    {
+        var coin = Coin(3, 500_000, kind: kind);
+        var (psbt, _, _) = Unsigned(coin);
+        psbt.Inputs[0].SighashType = asked;
+
+        var review = PsbtReviewer.Review(psbt, [coin], Own(), Network.Main);
+        var (signed, _, _, _) = Spender.SignOwnInputs(Phrase, psbt, [coin]);
+
+        Assert.False(review.CanSign);
+        Assert.NotEmpty(review.Problems);
+        Assert.Null(signed);
+    }
+
+    [Theory]
+    [InlineData(TaprootSigHash.None)]
+    [InlineData(TaprootSigHash.All | TaprootSigHash.AnyoneCanPay)]
+    public void A_PSBT_that_asks_for_a_partial_Taproot_signature_is_refused(TaprootSigHash asked)
+    {
+        var coin = Coin(3, 500_000, kind: UtxoScriptKind.Taproot);
+        var (psbt, _, _) = Unsigned(coin);
+        psbt.Inputs[0].TaprootSighashType = asked;
+
+        Assert.False(PsbtReviewer.Review(psbt, [coin], Own(), Network.Main).CanSign);
+        Assert.Null(Spender.SignOwnInputs(Phrase, psbt, [coin]).Signed);
+    }
+
     [Fact]
     public void Our_address_with_a_coin_the_scan_did_not_find_is_refused()
     {

@@ -1471,6 +1471,34 @@
                    FontWeight="SemiBold" TextWrapping="Wrap"
                    Foreground="{Binding PhraseCheckColor, Converter={StaticResource ThemeBrush}}"/>
 
+        <!-- Roadmap Q.5: a recovery practised on a wallet with nothing in it. Nothing is stored or sent. -->
+        <Border Background="#22FFFFFF" Height="1" Margin="0,12,0,4"/>
+        <TextBlock Classes="eyebrow" TextWrapping="Wrap" Text="{Binding [drill.title], Source={x:Static app:Loc.Instance}}"/>
+        <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
+                   Text="{Binding [drill.hint], Source={x:Static app:Loc.Instance}}"/>
+        <Button Classes="ghost" HorizontalAlignment="Left" IsVisible="{Binding DrillIdle}"
+                Content="{Binding [drill.start], Source={x:Static app:Loc.Instance}}" Command="{Binding StartDrillCommand}"/>
+        <StackPanel Spacing="8" IsVisible="{Binding DrillWriting}">
+          <TextBlock FontSize="12.5" TextWrapping="Wrap" Text="{Binding [drill.write], Source={x:Static app:Loc.Instance}}"/>
+          <TextBlock Classes="mono" FontSize="14" LineHeight="26" TextWrapping="Wrap" Text="{Binding DrillPhrase}"/>
+          <TextBlock Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}" Text="{Binding DrillAddresses}"/>
+          <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource UmWarn}" Text="{Binding [drill.noMoney], Source={x:Static app:Loc.Instance}}"/>
+          <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding [drill.lose], Source={x:Static app:Loc.Instance}}"
+                  Command="{Binding LoseDrillWalletCommand}"/>
+        </StackPanel>
+        <StackPanel Spacing="8" IsVisible="{Binding DrillRestoring}">
+          <TextBlock FontSize="12.5" TextWrapping="Wrap" Text="{Binding [drill.lost], Source={x:Static app:Loc.Instance}}"/>
+          <TextBlock Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}" Text="{Binding DrillAddresses}"/>
+          <TextBox Text="{Binding DrillInput}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                   Watermark="{Binding [backup.check.placeholder], Source={x:Static app:Loc.Instance}}"/>
+          <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding [drill.restore], Source={x:Static app:Loc.Instance}}"
+                  Command="{Binding RestoreDrillWalletCommand}"/>
+          <TextBlock IsVisible="{Binding HasDrillResult}" Text="{Binding DrillResult}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{Binding DrillColor, Converter={StaticResource ThemeBrush}}"/>
+        </StackPanel>
+        <Button Classes="ghost" HorizontalAlignment="Left" IsVisible="{Binding !DrillIdle}"
+                Content="{Binding [drill.end], Source={x:Static app:Loc.Instance}}" Command="{Binding EndDrillCommand}"/>
+
         <!-- Secondary, clearly-optional: Monero keys, folded into the same card. -->
         <Border Background="#22FFFFFF" Height="1" Margin="0,12,0,4"/>
         <TextBlock Classes="eyebrow" Foreground="{DynamicResource UmTextDim}"
