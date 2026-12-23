@@ -12,7 +12,6 @@
   <StackPanel Classes="page" Spacing="12">
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Classes="serif" FontSize="26" VerticalAlignment="Center" Text="{Binding [nav.activity], Source={x:Static app:Loc.Instance}}"/>
-      <lottie:Lottie Path="avares://Umbrella.Wallet.App/Assets/stickers/fear-10.json" Width="42" Height="42" RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}" VerticalAlignment="Center"/>
     </StackPanel>
     <!-- What the feed holds: a note that closes for good (Settings → Appearance → Interface brings it back). -->
     <Border Classes="note" IsVisible="{Binding ShowActivityIntro}">
