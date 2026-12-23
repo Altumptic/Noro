@@ -110,7 +110,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | R.1 | Windows certificate from a certificate authority (SmartScreen) | 📅 The current certificate is self-signed, so Windows shows an unknown publisher. The pipeline already signs with it. A CA certificate for an individual developer is the next step; the maintainer applies. |
 | R.2 | EV signing and Microsoft Store (R.6, R.7) | 📅 Optional. Without EV, GitHub side-loading stays the main channel. |
 | R.3 | External security audit | 📅 AUDIT:NONE. Scope written 2026-12-02 ([AUDIT_SCOPE.md](AUDIT_SCOPE.md)): three tiers, about 4,300 lines of key and storage code first. Next: send it to two firms by 2026-12-31. Until a review is done, nothing is described as audited. |
-| R.4 | Reproducible installers (R.1 in the old numbering) | 📅 Managed assemblies are byte-identical (CI). Installers, the apphost and the APK are not yet. |
+| R.4 | Reproducible installers (R.1 in the old numbering) | 🟡 Managed assemblies and, after 4.10.0, the whole Linux download are byte-identical (CI). The Windows installer and the APK are not: they are signed. |
 | R.5 | Linux package signing with PGP (L.6) | ⏳ Needed for Flatpak, Snap and distribution repositories. |
 | R.6 | Store compliance (L.4, L.5, L.7) | 📅 L.4 at store submission. L.5 and L.7 after legal review. See §10. |
 | R.7 | Security email address (PSB E-2) | ✅ altumptic@gmail.com with a PGP key, closed 2026-12-10. |

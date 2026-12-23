@@ -33,6 +33,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Security
 
+- **The Linux download can be rebuilt bit for bit** from its tag, Tor and Monero included, so its checksum can be checked
+  against the source and not only against the release page. CI packs every change twice and compares.
+  How: [BUILD_VERIFY.md](docs/BUILD_VERIFY.md).
 - **How many addresses a wallet has used is sealed with that wallet's own key**, on every system. It was one plain
   file for all wallets. That file is still read, and left in place: it can be what finds money on a far address.
 - **Linux: wallet names, the watchlist, your servers and proxy are sealed** with a key in the desktop's keyring, as they
