@@ -1438,9 +1438,26 @@ public sealed class PublicChainBalanceClient
     }
 
     /// <summary>
-    /// Every ERC-20 token held at an Ethereum address, via Blockscout's public (keyless) API. Covers
-    /// any token — stablecoins, reward tokens, on-chain tokenised assets — not just the native ETH.
-    /// Null when it did not answer: "nobody said" must never read as "no tokens".
+    /// The Ethereum tokens whose contracts the wallet can vouch for, read from the chain itself so they
+    /// never depend on an indexer. Each contract's symbol() and decimals() were checked on chain on
+    /// 2026-12-23; a wrong decimals value is an amount wrong by powers of ten.
+    /// </summary>
+    public static IReadOnlyList<(string Symbol, string Name, string Contract, int Decimals)> VerifiedEthTokens { get; } =
+    [
+        ("USDT", "Tether USD", "0xdAC17F958D2ee523a2206206994597C13D831ec7", 6),
+        ("USDC", "USD Coin", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", 6),
+        ("DAI", "Dai Stablecoin", "0x6B175474E89094C44Da98b954EedeAC495271d0F", 18),
+        ("WETH", "Wrapped Ether", "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", 18),
+        ("WBTC", "Wrapped BTC", "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599", 8),
+        ("LINK", "Chainlink", "0x514910771AF9Ca656af840dff83E8264EcF986CA", 18),
+        ("UNI", "Uniswap", "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984", 18),
+    ];
+
+    /// <summary>
+    /// Every ERC-20 token held at an Ethereum address. The verified ones are read by <c>balanceOf</c> from
+    /// the Ethereum servers; all others come from a token indexer — Blockscout, or Routescan when
+    /// Blockscout does not answer (it began answering some connections with a browser check). Null when
+    /// nobody answered anything: "nobody said" must never read as "no tokens".
     /// </summary>
     public async Task<TokenRead?> GetEthTokensAsync(
         string address, CancellationToken cancellationToken = default)
@@ -1448,8 +1465,116 @@ public sealed class PublicChainBalanceClient
         if (string.IsNullOrWhiteSpace(address) || !address.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
             return new([]);
 
-        var result = new List<TokenBalance>();
-        var unnamed = new List<string>();
+        var onChain = ReadVerifiedEthTokensAsync(address, cancellationToken);
+        var listed = ReadEthTokenListAsync(address, cancellationToken);
+        return MergeEthTokens(await onChain, await listed);
+    }
+
+    /// <summary>The chain's own figure wins over an indexer's for a verified token: it is the balance,
+    /// the indexer's is a copy that may be behind.</summary>
+    private static TokenRead? MergeEthTokens(Dictionary<string, decimal> onChain, TokenRead? listed)
+    {
+        if (listed is null && onChain.Count == 0) return null;
+
+        var tokens = new List<TokenBalance>();
+        foreach (var (symbol, name, contract, decimals) in VerifiedEthTokens)
+        {
+            if (onChain.TryGetValue(contract, out var amount))
+            {
+                if (amount > 0) tokens.Add(new TokenBalance(symbol, name, amount, contract, decimals));
+            }
+            else if (listed?.Tokens.FirstOrDefault(t => IsContract(t, contract)) is { } seen)
+            {
+                tokens.Add(seen);
+            }
+        }
+
+        tokens.AddRange(listed?.Tokens.Where(t => VerifiedEthToken(t.Contract) is null) ?? []);
+        return listed is { Complete: true }
+            ? new TokenRead(tokens, Unread: listed.Unread?.Where(c => !onChain.ContainsKey(c)).ToList())
+            : new TokenRead(tokens, Complete: false, Settled: [.. onChain.Keys, .. listed?.Settled ?? []]);
+
+        static bool IsContract(TokenBalance token, string contract) =>
+            string.Equals(token.Contract, contract, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static (string Symbol, string Name, string Contract, int Decimals)? VerifiedEthToken(string contract)
+    {
+        foreach (var token in VerifiedEthTokens)
+            if (string.Equals(token.Contract, contract, StringComparison.OrdinalIgnoreCase)) return token;
+        return null;
+    }
+
+    /// <summary>The servers asked for a token's balance: only the user's own when they chose one — a
+    /// chosen server is not replaced by a public one (docs/security-model.md).</summary>
+    private static IReadOnlyList<string> EthTokenRpcs =>
+        ChainEndpoints.OverrideFor("ETH") is { } chosen ? [chosen] : EthRpcs;
+
+    /// <summary>The verified tokens' balances at the address, for those a server answered.</summary>
+    private static async Task<Dictionary<string, decimal>> ReadVerifiedEthTokensAsync(string address, CancellationToken ct)
+    {
+        var read = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        if (address.Length != 42) return read;
+        var data = "0x70a08231" + address[2..].ToLowerInvariant().PadLeft(64, '0');
+
+        foreach (var rpc in EthTokenRpcs)
+        {
+            var missing = VerifiedEthTokens.Where(t => !read.ContainsKey(t.Contract)).ToList();
+            if (missing.Count == 0) break;
+
+            // Three calls to a request: the most some free servers take in one.
+            var answers = await Task.WhenAll(missing.Chunk(3).Select(batch => CallBalanceOfAsync(rpc, batch, data, ct)));
+            foreach (var (contract, amount) in answers.SelectMany(a => a)) read[contract] = amount;
+        }
+
+        return read;
+    }
+
+    private static async Task<List<(string Contract, decimal Amount)>> CallBalanceOfAsync(
+        string rpc, (string Symbol, string Name, string Contract, int Decimals)[] tokens, string data,
+        CancellationToken ct)
+    {
+        var read = new List<(string, decimal)>();
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(ExplorerHttp.AttemptDeadline);
+            var batch = tokens.Select((token, i) => new
+            {
+                jsonrpc = "2.0", id = i, method = "eth_call",
+                @params = new object[] { new { to = token.Contract, data }, "latest" },
+            }).ToArray();
+            using var res = await Http.PostAsJsonAsync(rpc, batch, deadline.Token);
+            if (!res.IsSuccessStatusCode) return read;
+            using var doc = await JsonDocument.ParseAsync(
+                await res.Content.ReadAsStreamAsync(deadline.Token), cancellationToken: deadline.Token);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return read;
+
+            foreach (var answer in doc.RootElement.EnumerateArray())
+            {
+                if (!answer.TryGetProperty("id", out var id) || !id.TryGetInt32(out var i) ||
+                    i < 0 || i >= tokens.Length) continue;
+                if (answer.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.String &&
+                    RawAmount.FromHex(result.GetString(), tokens[i].Decimals) is { } amount)
+                    read.Add((tokens[i].Contract, amount));
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch
+        {
+            // the next server
+        }
+
+        return read;
+    }
+
+    /// <summary>The tokens an indexer lists. A public indexer is not added to a server the user chose.</summary>
+    private static async Task<TokenRead?> ReadEthTokenListAsync(string address, CancellationToken ct) =>
+        await TryBlockscoutTokensAsync(address, ct)
+        ?? (ChainEndpoints.OverrideFor("ETH") is null ? await TryRoutescanTokensAsync(address, ct) : null);
+
+    private static async Task<TokenRead?> TryBlockscoutTokensAsync(string address, CancellationToken cancellationToken)
+    {
         try
         {
             using var res = await Http.GetAsync(
@@ -1460,48 +1585,127 @@ public sealed class PublicChainBalanceClient
                 await res.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
             if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
 
-            var cut = false;
+            var list = new EthTokenList();
             foreach (var entry in doc.RootElement.EnumerateArray())
             {
                 if (!entry.TryGetProperty("token", out var token)) continue;
                 var type = token.TryGetProperty("type", out var ty) ? ty.GetString() : null;
                 if (!string.Equals(type, "ERC-20", StringComparison.OrdinalIgnoreCase)) continue; // skip NFTs
 
-                var symbol = token.TryGetProperty("symbol", out var sy) ? sy.GetString() : null;
-                var name = token.TryGetProperty("name", out var nm) ? nm.GetString() : symbol;
-                var contract = token.TryGetProperty("address_hash", out var ah) ? ah.GetString()
-                    : token.TryGetProperty("address", out var ad) ? ad.GetString() : null;
-                var decimals = token.TryGetProperty("decimals", out var de) && int.TryParse(de.GetString(), out var d) ? d : 18;
-                var rawStr = entry.TryGetProperty("value", out var v) ? v.GetString() : null;
-                if (string.IsNullOrWhiteSpace(contract))
-                {
-                    cut = true;   // an entry that cannot be told apart: the list vouches only for what it names
-                    continue;
-                }
-
-                if (!System.Numerics.BigInteger.TryParse(rawStr, out var raw) || raw <= 0) continue;
-                if (string.IsNullOrWhiteSpace(symbol) || RawAmount.Scale(raw, Math.Clamp(decimals, 0, 28)) is not { } amount)
-                {
-                    unnamed.Add(contract!);
-                    continue;
-                }
-
-                if (result.Count >= TokenListLimit)
-                {
-                    cut = true;
-                    continue;
-                }
-
-                result.Add(new TokenBalance(symbol!.ToUpperInvariant(), name ?? symbol!, amount, contract!, decimals));
+                list.Add(
+                    token.TryGetProperty("address_hash", out var ah) ? ah.GetString()
+                        : token.TryGetProperty("address", out var ad) ? ad.GetString() : null,
+                    token.TryGetProperty("symbol", out var sy) ? sy.GetString() : null,
+                    token.TryGetProperty("name", out var nm) ? nm.GetString() : null,
+                    token.TryGetProperty("decimals", out var de) && int.TryParse(de.GetString(), out var d) ? d : 18,
+                    entry.TryGetProperty("value", out var v) ? v.GetString() : null);
             }
 
-            return new TokenRead(result, Complete: !cut, Unread: unnamed);
+            return list.Read();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch
         {
             return null;
         }
+    }
+
+    /// <summary>How many pages of 100 are followed: what is past them is dust on an address buried in
+    /// airdrops, and the verified tokens are read from the chain anyway.</summary>
+    private const int RoutescanPages = 3;
+
+    /// <summary>
+    /// Routescan's keyless holdings list. An entry it has no name or decimals for cannot make a row, so an
+    /// earlier row for that contract is left as it was.
+    /// </summary>
+    private static async Task<TokenRead?> TryRoutescanTokensAsync(string address, CancellationToken ct)
+    {
+        const string root = "https://api.routescan.io";
+        var list = new EthTokenList();
+        var next = $"/v2/network/mainnet/evm/1/address/{Uri.EscapeDataString(address)}/erc20-holdings?limit=100";
+        try
+        {
+            for (var page = 0; next is not null; page++)
+            {
+                if (page == RoutescanPages)
+                {
+                    list.Cut = true;
+                    break;
+                }
+
+                using var res = await Http.GetAsync(root + next, ct);
+                if (!res.IsSuccessStatusCode) return null;   // half a list is no list
+                using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+                if (!doc.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+                    return null;
+
+                foreach (var item in items.EnumerateArray())
+                {
+                    list.Add(
+                        item.TryGetProperty("tokenAddress", out var a) ? a.GetString() : null,
+                        item.TryGetProperty("tokenSymbol", out var sy) ? sy.GetString() : null,
+                        item.TryGetProperty("tokenName", out var nm) ? nm.GetString() : null,
+                        item.TryGetProperty("tokenDecimals", out var de) && de.TryGetInt32(out var d) ? d : -1,
+                        item.TryGetProperty("tokenQuantity", out var q) ? q.GetString() : null);
+                }
+
+                // The next page is a path on the same server; anything else is not followed.
+                next = doc.RootElement.TryGetProperty("link", out var link) &&
+                       link.TryGetProperty("next", out var n) && n.GetString() is { } path &&
+                       path.StartsWith("/v2/", StringComparison.Ordinal)
+                    ? path
+                    : null;
+            }
+
+            return list.Read();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>An indexer's entries made into one reading, whatever its field names are.</summary>
+    private sealed class EthTokenList
+    {
+        private readonly List<TokenBalance> _tokens = [];
+        private readonly List<string> _unread = [];
+        private int _others;
+
+        /// <summary>Set when the list vouches only for what it names.</summary>
+        public bool Cut { get; set; }
+
+        public void Add(string? contract, string? symbol, string? name, int decimals, string? rawUnits)
+        {
+            if (string.IsNullOrWhiteSpace(contract))
+            {
+                Cut = true;   // an entry that cannot be told apart
+                return;
+            }
+
+            if (!System.Numerics.BigInteger.TryParse(rawUnits, out var raw) || raw <= 0) return;
+
+            var verified = VerifiedEthToken(contract);
+            if (verified is { } known) (symbol, name, decimals) = (known.Symbol, known.Name, known.Decimals);
+            if (string.IsNullOrWhiteSpace(symbol) || decimals < 0 ||
+                RawAmount.Scale(raw, Math.Min(decimals, 28)) is not { } amount)
+            {
+                _unread.Add(contract);
+                return;
+            }
+
+            // A list cut at the limit must not cut the verified tokens off.
+            if (verified is null && _others++ >= TokenListLimit)
+            {
+                Cut = true;
+                return;
+            }
+
+            _tokens.Add(new TokenBalance(symbol.ToUpperInvariant(), name ?? symbol, amount, contract, decimals));
+        }
+
+        public TokenRead Read() => new(_tokens, Complete: !Cut, Unread: _unread);
     }
 
     /// <summary>
