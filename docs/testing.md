@@ -83,7 +83,7 @@ passed; the one left was an explorer rate-limiting this machine after a day of t
 | `AmountInput` | locale cases | `"0,5"` read as `5` — ten times the intended amount |
 | Spend planning | fee and dust rules of each chain | A fee below the relay floor; change below dust; coins the user excluded spent |
 | Partial scans | explorer failure cases | A degraded network read shown as "your balance went down" |
-| Broadcast answers | each explorer's wording | "Already in the mempool" read as a failure — and a retry that pays twice |
+| Broadcast answers | each explorer's wording; senders against scripted servers | "Already in the mempool" read as a failure — and a retry that pays twice; a web page read as "sent"; a "no" believed while a silent server may hold the payment |
 
 ### Privacy
 

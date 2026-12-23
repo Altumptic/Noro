@@ -37,12 +37,13 @@ public sealed record DcrSendResult(bool Ok, string? TxId, string? Error, bool Un
 /// whose "fraud proof" disagrees with its own record — so those are read for each chosen coin from the
 /// transaction that created it, and its output is checked to pay this address with that amount.
 /// </summary>
-public sealed class DecredTransactionSender
+public sealed class DecredTransactionSender(HttpClient? http = null, TimeProvider? time = null)
 {
     private const string DefaultRoot = "https://dcrdata.decred.org";
 
-    private static HttpClient ChainHttp => PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
-    private static HttpClient BroadcastHttp => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private HttpClient ChainHttp => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
+    private HttpClient BroadcastHttp => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private TimeProvider Time => time ?? TimeProvider.System;
 
     /// <summary>Where a finished transaction can be looked at.</summary>
     public static string ExplorerFor(string txId) => $"https://dcrdata.decred.org/tx/{txId}";
@@ -124,18 +125,21 @@ public sealed class DecredTransactionSender
 
         var hex = Convert.ToHexString(raw).ToLowerInvariant();
         string? lastWords = null;
+        // A server that may have taken the bytes without saying so: a later "no" is then not the last word.
+        var silent = false;
 
         // The same signed bytes to each server in turn until one gives a clear answer; one transaction id.
         foreach (var root in Roots)
         {
             bool httpOk;
+            int status;
             string body;
             try
             {
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 attempt.CancelAfter(ExplorerHttp.AttemptDeadline + TimeSpan.FromSeconds(7));
                 using var res = await BroadcastHttp.PostAsJsonAsync($"{root}/insight/api/tx/send", new { rawtx = hex }, attempt.Token);
-                httpOk = res.IsSuccessStatusCode;
+                (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
                 body = (await res.Content.ReadAsStringAsync(ct)).Trim();
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -145,17 +149,22 @@ public sealed class DecredTransactionSender
             catch (Exception ex)
             {
                 lastWords = ex.Message;
+                silent = true;
                 continue;   // gone with no answer: the next server gets the same bytes
             }
 
-            switch (UtxoBroadcast.Classify(httpOk, body))
+            switch (UtxoBroadcast.Classify(httpOk, body, status, txId))
             {
                 case UtxoBroadcastAnswer.Accepted:
                     return new DcrSendResult(true, txId, null);
-                case UtxoBroadcastAnswer.Rejected:
+                case UtxoBroadcastAnswer.Rejected when !silent:
                     return new DcrSendResult(false, null, $"Decred refused the transaction: {Trim(body)}");
+                case UtxoBroadcastAnswer.Rejected:
+                    // An earlier server may have it: ask the network before believing this one.
+                    return await SettleAsync(txId, Trim(body), ct);
                 default:
                     lastWords = Trim(body);
+                    silent |= status is not (429 or 430);
                     break;
             }
         }
@@ -208,7 +217,7 @@ public sealed class DecredTransactionSender
     /// <see cref="ExplorerHttp.AttemptDeadline"/>. When a server refused for rate (429) and none answered,
     /// the round is tried once more after a short pause: "not now" is not "no".
     /// </summary>
-    private static async Task<(string? Body, string? Error)> GetFromServersAsync(string path, CancellationToken ct)
+    private async Task<(string? Body, string? Error)> GetFromServersAsync(string path, CancellationToken ct)
     {
         string? lastError = null;
         for (var round = 0; round < 2; round++)
@@ -236,14 +245,14 @@ public sealed class DecredTransactionSender
             }
 
             if (!rateLimited) break;
-            await Task.Delay(TimeSpan.FromSeconds(3), ct);
+            await Task.Delay(TimeSpan.FromSeconds(3), Time, ct);
         }
 
         return (null, lastError);
     }
 
     /// <summary>The address's unspent coins paying exactly its own script, from the first server that answers.</summary>
-    private static async Task<(IReadOnlyList<DecredUtxo>? Coins, string? Error)> FetchCoinsAsync(
+    private async Task<(IReadOnlyList<DecredUtxo>? Coins, string? Error)> FetchCoinsAsync(
         string address, byte[] script, CancellationToken ct)
     {
         var (body, error) = await GetFromServersAsync($"/insight/api/addr/{Uri.EscapeDataString(address)}/utxo", ct);
@@ -294,7 +303,7 @@ public sealed class DecredTransactionSender
     /// — and a check that its output really pays this address that amount, so a server that misreported
     /// the coin cannot make the wallet sign for something else.
     /// </summary>
-    private static async Task<(DecredUtxo? Coin, string? Error)> ProveAsync(DecredUtxo coin, byte[] script, CancellationToken ct)
+    private async Task<(DecredUtxo? Coin, string? Error)> ProveAsync(DecredUtxo coin, byte[] script, CancellationToken ct)
     {
         var (body, error) = await GetFromServersAsync($"/api/tx/{coin.TxId}", ct);
         if (body is null) return (null, $"Could not read where a coin came from ({error}). Nothing was sent.");
@@ -343,11 +352,11 @@ public sealed class DecredTransactionSender
     /// Asks the servers whether the transaction is there after an answer that settled nothing. Found means
     /// sent; not found means unclear — never failed, because it may still be in a mempool.
     /// </summary>
-    private static async Task<DcrSendResult> SettleAsync(string txId, string? reason, CancellationToken ct)
+    private async Task<DcrSendResult> SettleAsync(string txId, string? reason, CancellationToken ct)
     {
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), ct);
+            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), Time, ct);
             foreach (var root in Roots)
             {
                 try
@@ -355,7 +364,9 @@ public sealed class DecredTransactionSender
                     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     deadline.CancelAfter(ExplorerHttp.AttemptDeadline);
                     using var res = await ChainHttp.GetAsync($"{root}/api/tx/{txId}", deadline.Token);
-                    if (res.IsSuccessStatusCode) return new DcrSendResult(true, txId, null);
+                    if (res.IsSuccessStatusCode &&
+                        UtxoBroadcast.IsTransaction(await res.Content.ReadAsStringAsync(deadline.Token), txId))
+                        return new DcrSendResult(true, txId, null);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {

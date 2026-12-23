@@ -43,11 +43,12 @@ public sealed record ZecSendResult(bool Ok, string? TxId, string? Error, bool Un
 /// This is Zcash's PUBLIC side. Nothing here is shielded, and the wallet says so rather than letting
 /// the coin's reputation imply privacy it is not providing.
 /// </summary>
-public sealed class ZcashTransactionSender
+public sealed class ZcashTransactionSender(HttpClient? http = null, TimeProvider? time = null)
 {
     private const string Api = "https://api.blockchair.com/zcash";
 
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private HttpClient Http => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private TimeProvider Time => time ?? TimeProvider.System;
 
     /// <summary>Where a finished transaction can be looked at.</summary>
     public static string ExplorerFor(string txId) => $"blockchair.com/zcash/transaction/{txId}";
@@ -134,12 +135,13 @@ public sealed class ZcashTransactionSender
         var hex = Convert.ToHexString(raw).ToLowerInvariant();
 
         bool httpOk;
+        int status;
         string body;
         try
         {
             using var content = new FormUrlEncodedContent(new[] { new KeyValuePair<string, string>("data", hex) });
             using var res = await Http.PostAsync($"{Api}/push/transaction", content, ct);
-            httpOk = res.IsSuccessStatusCode;
+            (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
             body = await res.Content.ReadAsStringAsync(ct);
         }
         catch (Exception ex)
@@ -148,7 +150,7 @@ public sealed class ZcashTransactionSender
             return await SettleAsync(txId, $"Zcash did not answer: {ex.Message}", ct);
         }
 
-        return UtxoBroadcast.Classify(httpOk, body) switch
+        return UtxoBroadcast.Classify(httpOk, body, status, txId) switch
         {
             UtxoBroadcastAnswer.Accepted => new ZecSendResult(true, txId, null),
             UtxoBroadcastAnswer.Rejected => new ZecSendResult(false, null, Explain(body)),
@@ -190,7 +192,7 @@ public sealed class ZcashTransactionSender
     /// Asks the chain whether the transaction is there after an answer that settled nothing. Found
     /// means sent; not found means unclear — never failed, because it may still be in a mempool.
     /// </summary>
-    private static async Task<ZecSendResult> SettleAsync(string txId, string? reason, CancellationToken ct)
+    private async Task<ZecSendResult> SettleAsync(string txId, string? reason, CancellationToken ct)
     {
         try
         {
@@ -221,7 +223,7 @@ public sealed class ZcashTransactionSender
     }
 
     /// <summary>The address's unspent coins, or why they could not be read.</summary>
-    private static async Task<(IReadOnlyList<ZcashUtxo>? Utxos, string? Error)> FetchUtxosAsync(
+    private async Task<(IReadOnlyList<ZcashUtxo>? Utxos, string? Error)> FetchUtxosAsync(
         string address, CancellationToken ct)
     {
         try
@@ -274,7 +276,7 @@ public sealed class ZcashTransactionSender
     }
 
     /// <summary>The chain tip, or null when it could not be read.</summary>
-    private static async Task<long?> FetchHeightAsync(CancellationToken ct)
+    private async Task<long?> FetchHeightAsync(CancellationToken ct)
     {
         try
         {

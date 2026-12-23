@@ -209,5 +209,5 @@ public sealed class DecredSendTests
     [InlineData(false, "SendRawTransaction failed: \"-1: rejected transaction 306a7fcf: failed to validate input 306a7fcf:0 which references output c4bc2eb0:0", UtxoBroadcastAnswer.Rejected)]
     [InlineData(false, "", UtxoBroadcastAnswer.Unclear)]
     public void What_dcrd_answers_through_dcrdata_is_read_for_what_it_means(bool ok, string body, UtxoBroadcastAnswer expected) =>
-        Assert.Equal(expected, UtxoBroadcast.Classify(ok, body));
+        Assert.Equal(expected, UtxoBroadcast.Classify(ok, body, txId: "ab"));
 }
