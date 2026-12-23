@@ -108,7 +108,7 @@ can receive, send, show its balance and read its history.
 - **Monero** through the real `monero-wallet-rpc` on your machine; Bitcoin with coin control, Taproot, PSBT and PayJoin.
 - Tokens: every **ERC-20, TRC-20, SPL** (Token-2022 too) and TON jetton you hold.
 - **Swaps** between any coins, each on its own network, to your own address — the route named before you pay.
-- **Staking** for TRX, SOL, ATOM, NEAR, ADA, DOT and TON, signed in the wallet. **No platform fee**, ever.
+- **Staking** for TRX, SOL and ATOM, signed in the wallet; NEAR, ADA, DOT and TON come with the release after 4.10.0. **No platform fee**, ever.
 
 **Every day**
 - An exchange-style market chart, a history of transfers with fiat values
@@ -376,7 +376,7 @@ Each row says when it was measured. Re-run them yourself with the commands in
 |---|---|
 | ✅ Shipped | 18 chains with send and history · Tor + kill-switch · Monero full wallet · swaps · staking · Security Center · Privacy Radar · PSBT and PayJoin · duress password · signed, attested releases with SBOM |
 | 🆕 New in 4.10 | Key file as a second factor · sync between your devices · Seedless watch-only wallets · panic password · private broadcast · your own explorer key · updates the wallet refuses unless the project signed them · history and activity encrypted per wallet · Zcash sends work after NU8 · paying a Silent Payments address · price alerts · THORChain swaps followed to the end |
-| 🔜 Next | Ledger / Trezor · NEAR staking on the Staking screen |
+| 🔜 Next | Staking on NEAR, Cardano, Polkadot and TON, and your own Electrum server (both in `main`) · Ledger / Trezor |
 | 🧪 Beta | Android, with its own Tor and Monero service |
 | 🗓 Planned | Byte-for-byte reproducible installers · a CA-issued Windows certificate · an external security audit |
 | ❌ Never | Advertising · telemetry · custody of your funds · venture funding |

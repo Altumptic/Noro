@@ -39,16 +39,16 @@ public sealed class TextColourTests
             Assert.True(Contrast(colour, page) >= 4.5, $"{colour} on {page}: {Contrast(colour, page):0.0}");
     }
 
-    [Theory]
-    [InlineData("ViewModelTypes.cs")]
-    [InlineData("MainViewModel.cs")]
-    public void No_view_model_writes_text_in_a_pale_fixed_colour(string file)
+    [Fact]
+    public void No_view_model_writes_text_in_a_pale_fixed_colour()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "VERSION"))) dir = dir.Parent;
-        var source = File.ReadAllText(Path.Combine(dir!.FullName, "desktop", "src", "Umbrella.Wallet.App", "ViewModels", Path.GetFileName(file)));
+        var files = Directory.GetFiles(Path.Combine(dir!.FullName, "desktop", "src", "Umbrella.Wallet.App", "ViewModels"), "*.cs");
+        Assert.True(files.Length > 50, "the view models were not found");
 
+        foreach (var file in files)
         foreach (var pale in new[] { "#E8E8EE", "#8FB8CB", "#9AB0D6", "#5FA8D3" })
-            Assert.DoesNotContain(pale, source);
+            Assert.False(File.ReadAllText(file).Contains(pale, StringComparison.Ordinal), $"{Path.GetFileName(file)} uses {pale}");
     }
 }

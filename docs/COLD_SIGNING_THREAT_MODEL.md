@@ -1,6 +1,6 @@
 # Threat model: cold signing with a phone
 
-**Status:** design, 2026-12-23. Roadmap P2.6. Steps 1 and 2 of the work are code without a screen; nothing here is a feature you can use today.
+**Status:** design, 2026-12-23. Roadmap P2.6. Steps 1 and 2 of the work, and the format of step 3, are code without a screen; nothing here is a feature you can use today.
 **Audience:** whoever writes P2.6, and whoever reviews it. Each requirement (C-…) must have its test before the
 feature leaves its flag.
 
@@ -54,8 +54,8 @@ against the published certificate).
 
 | # | Attack | Answer |
 |---|---|---|
-| B1 | A malformed or huge code crashes or stalls the phone | Limits before allocation: number of parts, bytes per part, total 1,000,000 bytes, and time. Seeded fuzzing in CI like the other parsers (C-9) |
-| B2 | Parts of two payments are mixed | Every part carries the payment's hash and total; a part of another payment is refused, and the whole is checked before parsing (C-9) |
+| B1 | A malformed or huge code crashes or stalls the phone | Limits before allocation: number of parts, bytes per part, 100,000 bytes in total. A larger payment goes as a file. Seeded fuzzing in CI like the other parsers (C-9) |
+| B2 | Parts of two payments are mixed | Every part carries the total and the start of the payment's SHA-256 (128 bits); a part of another payment is refused, and the whole is checked before parsing (C-9) |
 | B3 | The code carries something else: a link, a phrase, an account key | One format on this screen. Nothing else is opened, followed or saved (C-9) |
 | B4 | The picture decoder itself has a flaw | It is the only code that reads the camera image. Prefer managed code; if it is native, pin it by hash like Tor and Monero, and list it in the SBOM (C-10) |
 | B5 | Someone films the QR codes | They hold no keys. They do show the amounts and addresses, and a filmed signed payment can be broadcast by anyone, which pays the same payee |
@@ -98,7 +98,8 @@ verifies every signature, then broadcasts through the same route check as any se
 
 1. ✅ `WatchPsbt` includes previous transactions, checked against the scan.
 2. ✅ `ColdReviewer`: C-2, C-3, C-5 and the warnings of C-7, offline, on top of `PsbtReviewer`. Asking twice (C-7) belongs to the screens.
-3. QR sequence, with fuzzing (C-9), then the decoder choice (C-10).
+3. ✅ QR sequence, with fuzzing (C-9): `QrSequence`, a format of our own between two copies of Noro. Hardware wallets use other
+   formats (BC-UR, BBQr), and supporting them is separate work. Next: the decoder choice (C-10).
 4. The two screens behind a flag, then C-6, C-8, C-11 and C-12.
 5. A test on two real devices with a small amount. Only then the flag goes and the feature is named anywhere.
 
