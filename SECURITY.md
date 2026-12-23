@@ -146,7 +146,7 @@ CA-issued one replaces it, so Windows still shows an unknown publisher; the thum
 | Signed checksum list `SHA256SUMS-<label>.txt.sig` | 4.10.0-beta.7, 2026-12-10 |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro
 ```
 
 That checks, against a public transparency log rather than against anything we say, that those exact

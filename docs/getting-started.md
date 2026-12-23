@@ -47,7 +47,7 @@ Get-FileHash .\PhobiaWallet-Setup-Beta.exe -Algorithm SHA256
 # Linux / macOS
 sha256sum -c SHA256SUMS-Beta.txt --ignore-missing
 # and who built it — every file carries a GitHub build attestation
-gh attestation verify PhobiaWallet-Beta-linux-x64.tar.gz --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Beta-linux-x64.tar.gz --repo Altumptic/Noro
 ```
 
 Details: [SECURITY.md — Verifying what you run](../SECURITY.md#verifying-what-you-run).
