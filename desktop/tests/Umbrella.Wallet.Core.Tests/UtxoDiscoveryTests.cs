@@ -125,14 +125,21 @@ public sealed class UtxoDiscoveryTests
             .ToHashSet();
         var explorer = new WatchedExplorer();
 
-        var scan = new UtxoAccountScanner(deriver, gapLimit: 3).ScanAsync(Phrase, ChainId.Ltc, explorer, UtxoScanFloors.None);
-        deriver.ActivePassphrase = "";   // locked, or another wallet opened
-        var here = Environment.CurrentManagedThreadId;
-        scan.Wait();                     // this thread stays busy, so nothing else can run on it
+        // A thread of its own, which no background work can borrow.
+        var window = 0;
+        Task<UtxoScanResult>? scan = null;
+        var thread = new Thread(() =>
+        {
+            window = Environment.CurrentManagedThreadId;
+            scan = new UtxoAccountScanner(deriver, gapLimit: 3).ScanAsync(Phrase, ChainId.Ltc, explorer, UtxoScanFloors.None);
+            deriver.ActivePassphrase = "";   // locked, or another wallet opened
+        });
+        thread.Start();
+        thread.Join();
 
-        Assert.False((await scan).Partial);
+        Assert.False((await scan!).Partial);
         Assert.Equal(expected, explorer.Asked.Select(a => a.Address).ToHashSet());
-        Assert.DoesNotContain(here, explorer.Asked.Select(a => a.Thread));
+        Assert.DoesNotContain(window, explorer.Asked.Select(a => a.Thread));
     }
 
     private sealed class WatchedExplorer : IUtxoExplorer
