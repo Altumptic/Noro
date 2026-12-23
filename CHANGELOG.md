@@ -74,6 +74,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Fixed
 
+- **The figures of your other wallets price only what is what it says.** After a switch, a token nobody knows could
+  take a coin's price by its ticker in the switcher and in "All wallets". A wallet not opened yet shows a dash when
+  nothing could be read, not $0.00, and "at least" when only the first address of each coin was read.
+- **Locking while the password is being changed no longer leaves the new password in memory**, and the fields of that
+  form are emptied on every lock.
 - **A removed main wallet stays removed**: it came back at the next start. A restored backup lists it without the
   name, colour, picture and Monero scan height of a different wallet.
 - **The Cardano stake pool list loads again.** One large question to the server took longer than the wallet waits.
