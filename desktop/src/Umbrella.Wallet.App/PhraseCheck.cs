@@ -29,7 +29,7 @@ public static class PhraseCheck
     {
         if (string.IsNullOrWhiteSpace(text)) return Array.Empty<string>();
         var normalized = text.Normalize(NormalizationForm.FormKC).ToLowerInvariant();
-        var tokens = normalized.Split([' ', '\t', '\r', '\n', ',', ';', '　', '、'], StringSplitOptions.RemoveEmptyEntries);
+        var tokens = normalized.Split(new[] { ' ', '\t', '\r', '\n', ',', ';', '　', '、' }, StringSplitOptions.RemoveEmptyEntries);
         var words = new List<string>(tokens.Length);
         foreach (var raw in tokens)
         {

@@ -261,7 +261,7 @@ public static class ChainEndpoints
         applied = 0;
         var wanted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var bad = new List<string>();
-        foreach (var entry in (text ?? string.Empty).Split([';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var entry in (text ?? string.Empty).Split(new[] { ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var eq = entry.IndexOf('=');
             var symbol = eq > 0 ? entry[..eq].Trim().ToUpperInvariant() : string.Empty;
