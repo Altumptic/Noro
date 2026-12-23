@@ -10,10 +10,11 @@ namespace Umbrella.Wallet.Core.Tests;
 public sealed class ElectrumLiveTests(ITestOutputHelper output)
 {
     private const string Electrum = "ssl://electrum.blockstream.info:50002";
-    private const string Esplora = "https://mempool.space/api";
+    private const string Esplora = "https://blockstream.info/api";
 
-    // The BIP-173 example address: public, used by many, never a wallet of ours.
-    private const string Address = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
+    // A public vanity address (it spells pi), never a wallet of ours: it holds coins to compare and its history
+    // is short enough for a public Esplora to answer in time (a busy address is not).
+    private const string Address = "3P14159f73E4gFr7JterCCQh9QjiTjiZrG";
 
     [Fact]
     public async Task An_electrum_server_and_an_esplora_one_say_the_same()
@@ -34,8 +35,11 @@ public sealed class ElectrumLiveTests(ITestOutputHelper output)
         var client = new OnChainHistoryClient();
         var x = await client.GetEsploraAsync(Electrum, Address, own, "BTC", "", default);
         var y = await client.GetEsploraAsync(Esplora, Address, own, "BTC", "", default);
-        Assert.NotEmpty(x);
-        Assert.Equal(y.Select(t => (t.Hash, t.Kind, t.Amount)).Order(), x.Select(t => (t.Hash, t.Kind, t.Amount)).Order());
+        // A page is 25 over Electrum; a public Esplora may put more on its first one. Every entry of the
+        // Electrum page must read the same there.
+        Assert.Equal(Math.Min(25, y.Count), x.Count);
+        Assert.Subset(y.Select(t => (t.Hash, t.Kind, t.Amount)).ToHashSet(), x.Select(t => (t.Hash, t.Kind, t.Amount)).ToHashSet());
+        Assert.NotEmpty(a);
         output.WriteLine($"{a.Count} coins, {x.Count} transactions agree");
     }
 }

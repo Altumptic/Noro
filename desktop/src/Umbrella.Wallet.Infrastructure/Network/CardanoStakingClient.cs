@@ -31,8 +31,16 @@ public sealed class CardanoStakingClient
 {
     private static HttpClient Read => PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
 
+    private readonly HttpClient? _pools;
+
+    /// <param name="pools">The client the pool list is read with; a test passes its own.</param>
+    public CardanoStakingClient(HttpClient? pools = null) => _pools = pools;
+
     private const int PageSize = 1000;   // Koios answers at most this many rows
     private const int Shown = 40;
+    // Koios works out a pool's saturation when asked. About 80 pools in one question took over a minute
+    // (no list at all); this many, asked for those two fields only, takes seconds.
+    private const int PerQuestion = 30;
 
     /// <summary>The stake account behind this address. Null when Koios did not answer — never a guessed zero.</summary>
     public async Task<AdaStakePosition?> PositionAsync(string address, CancellationToken ct = default)
@@ -52,7 +60,7 @@ public sealed class CardanoStakingClient
         {
             using var page = await GetAsync(
                 "pool_list?select=pool_id_bech32,ticker,margin,fixed_cost,active_stake,pool_status,retiring_epoch" +
-                $"&pool_status=eq.registered&order=pool_id_bech32.asc&limit={PageSize}&offset={offset}", ct);
+                $"&pool_status=eq.registered&order=pool_id_bech32.asc&limit={PageSize}&offset={offset}", ct, _pools);
             if (page is null || page.RootElement.ValueKind != JsonValueKind.Array) return [];
             all.AddRange(ParsePools(page.RootElement));
             if (page.RootElement.GetArrayLength() < PageSize) break;
@@ -60,9 +68,14 @@ public sealed class CardanoStakingClient
 
         var largest = all.Where(p => p.MarginPercent <= 10m).OrderByDescending(p => p.Stake).Take(2 * Shown).ToList();
         if (largest.Count == 0) return [];
-        using var info = await PostAsync("pool_info", new { _pool_bech32_ids = largest.Select(p => p.Id) }, ct);
-        if (info is null) return [];
-        var saturation = ParseSaturation(info.RootElement);
+        var answers = await Task.WhenAll(largest.Chunk(PerQuestion).Select(async group =>
+        {
+            using var info = await PostAsync("pool_info?select=pool_id_bech32,live_saturation",
+                new { _pool_bech32_ids = group.Select(p => p.Id) }, ct, _pools);
+            return info is null ? null : ParseSaturation(info.RootElement);
+        }));
+        // A group that got no answer drops its pools from the list; a pool of unknown saturation is not offered.
+        var saturation = answers.Where(a => a is not null).SelectMany(a => a!).ToDictionary(kv => kv.Key, kv => kv.Value);
         return largest
             .Select(p => p with { Saturation = saturation.TryGetValue(p.Id, out var s) ? s : null })
             .Where(p => p.Saturation is < 95m)
@@ -271,11 +284,11 @@ public sealed class CardanoStakingClient
     private static ulong? Lovelace(JsonElement row, string name) =>
         ulong.TryParse(Text(row, name), NumberStyles.None, CultureInfo.InvariantCulture, out var v) ? v : null;
 
-    private static Task<JsonDocument?> GetAsync(string path, CancellationToken ct) =>
-        AskAsync(() => Read.GetAsync($"{CardanoTransactionSender.Koios}/{path}", ct), ct);
+    private static Task<JsonDocument?> GetAsync(string path, CancellationToken ct, HttpClient? http = null) =>
+        AskAsync(() => (http ?? Read).GetAsync($"{CardanoTransactionSender.Koios}/{path}", ct), ct);
 
-    private static Task<JsonDocument?> PostAsync(string path, object body, CancellationToken ct) =>
-        AskAsync(() => Read.PostAsJsonAsync($"{CardanoTransactionSender.Koios}/{path}", body, ct), ct);
+    private static Task<JsonDocument?> PostAsync(string path, object body, CancellationToken ct, HttpClient? http = null) =>
+        AskAsync(() => (http ?? Read).PostAsJsonAsync($"{CardanoTransactionSender.Koios}/{path}", body, ct), ct);
 
     private static async Task<JsonDocument?> AskAsync(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
     {
