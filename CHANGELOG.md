@@ -24,6 +24,9 @@ For the next beta (4.10.0-beta.11).
 - **Zcash sends work again.** Since the NU8 upgrade at block 3,685,000 the network refused every ZEC
   transfer this wallet made (nothing was spent): it still signed with NU7's branch id. Transfers now carry NU8's
   (0x42E13092), checked against a Zebra node. Reported by Yonkoo11 (#203).
+- **With Tor-only on and Tor down, opening or switching a wallet no longer stalls for about ten seconds.** Every
+  request is refused on the device, but Litecoin and Dogecoin lookups still waited their turn for BlockCypher's
+  rate limit (and 3xpl's for some balances) before being refused. Switching now takes under a second there.
 - The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
   `Split` calls were ambiguous to the older compiler.
 - `scripts/verify-published-release.sh` and [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) name `Altumptic/Noro`
