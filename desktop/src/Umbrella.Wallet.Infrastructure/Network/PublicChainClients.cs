@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Umbrella.Wallet.Core.Amounts;
 using Umbrella.Wallet.Core.Chains;
 using Umbrella.Wallet.Core.Safety;
 
@@ -1006,9 +1007,9 @@ public sealed class PublicChainBalanceClient
                     using var res = await Http.PostAsJsonAsync(rpc, payload, ct);
                     if (!res.IsSuccessStatusCode) continue;
                     using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                    if (!doc.RootElement.TryGetProperty("result", out var r) || r.GetString() is not { Length: > 2 } hex) continue;
-                    var raw = System.Numerics.BigInteger.Parse("0" + hex[2..], NumberStyles.HexNumber);
-                    return (token, (decimal?)((decimal)raw / (decimal)System.Numerics.BigInteger.Pow(10, token.Decimals)));
+                    if (!doc.RootElement.TryGetProperty("result", out var r) ||
+                        RawAmount.FromHex(r.GetString(), token.Decimals) is not { } amount) continue;
+                    return (token, (decimal?)amount);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch
@@ -1111,10 +1112,7 @@ public sealed class PublicChainBalanceClient
                 if (!res.IsSuccessStatusCode) continue;
                 using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
                 if (!doc.RootElement.TryGetProperty("result", out var result)) continue;
-                var hex = result.GetString();
-                if (string.IsNullOrWhiteSpace(hex)) continue;
-                var wei = System.Numerics.BigInteger.Parse(hex.AsSpan(2), NumberStyles.HexNumber);
-                var eth = (decimal)wei / 1_000_000_000_000_000_000m;
+                if (RawAmount.FromHex(result.GetString(), 18) is not { } eth) continue;
                 return new ChainBalance(ChainId.Eth, address, eth, "ETH");
             }
             catch
@@ -1207,10 +1205,8 @@ public sealed class PublicChainBalanceClient
                 if (!res.IsSuccessStatusCode) continue;
                 using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
                 if (!doc.RootElement.TryGetProperty("result", out var result)) continue;
-                var hex = result.GetString();
-                if (string.IsNullOrWhiteSpace(hex) || hex.Length < 3) continue;
-                var wei = System.Numerics.BigInteger.Parse(hex.AsSpan(2), NumberStyles.HexNumber);
-                return (decimal)wei / 1_000_000_000_000_000_000m;
+                if (RawAmount.FromHex(result.GetString(), 18) is not { } amount) continue;
+                return amount;
             }
             catch
             {
