@@ -162,6 +162,7 @@ public sealed class ExplorerResilienceTests
 
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests, true)]
+    [InlineData((HttpStatusCode)430, true)]
     [InlineData(HttpStatusCode.BadGateway, true)]
     [InlineData(HttpStatusCode.ServiceUnavailable, true)]
     [InlineData(HttpStatusCode.NotFound, false)]

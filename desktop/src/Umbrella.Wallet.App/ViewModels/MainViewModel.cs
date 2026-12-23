@@ -1648,6 +1648,21 @@ public partial class MainViewModel : ViewModelBase
         _ = RefreshLiveDataAsync();
     }
 
+    private async Task OnAutoRefreshTickAsync()
+    {
+        EnsureTorAlive();
+        await RefreshMarketAsync();
+        // Balances every other tick. The free explorers this wallet reads rate-limit hard — one
+        // IP-blacklisted this machine for a day — and a refused read is a balance the user cannot
+        // see. Every action that changes a balance (unlock, switch, send) refreshes at once anyway.
+        // Never over a refresh still running: a new one cancels it, so on a slow route a long address
+        // scan was dropped and begun again each time, and might never finish.
+        if (IsUnlocked && !PendingPhraseBackup && !IsRefreshing && (++_autoRefreshTicks % 2 == 0))
+        {
+            await RefreshLiveDataAsync();
+        }
+    }
+
     private void StartAutoRefresh()
     {
         try
@@ -1656,18 +1671,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 Interval = TimeSpan.FromSeconds(60),
             };
-            _autoRefreshTimer.Tick += async (_, _) =>
-            {
-                EnsureTorAlive();
-                await RefreshMarketAsync();
-                // Balances every other tick. The free explorers this wallet reads rate-limit hard — one
-                // IP-blacklisted this machine for a day — and a refused read is a balance the user cannot
-                // see. Every action that changes a balance (unlock, switch, send) refreshes at once anyway.
-                if (IsUnlocked && !PendingPhraseBackup && (++_autoRefreshTicks % 2 == 0))
-                {
-                    await RefreshLiveDataAsync();
-                }
-            };
+            _autoRefreshTimer.Tick += async (_, _) => await OnAutoRefreshTickAsync();
             _autoRefreshTimer.Start();
         }
         catch
@@ -3653,6 +3657,7 @@ public partial class MainViewModel : ViewModelBase
         _watchSpec = null;
         _watchSources.Clear();
         _watchScans.Clear();
+        _watchFloors.Clear();
         WatchPsbtAccounts.Clear();
         ClearWatchPsbt();
         ForgetExplorerKey();
@@ -4634,9 +4639,9 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Identity of a cached holding. The network matters: ETH on mainnet, Arbitrum, Base,
     /// Optimism and Linea all carry the symbol "ETH" at the same 0x address and are five different
-    /// balances.</summary>
-    private static string CacheKey(string symbol, string address, string network) =>
-        symbol + "|" + address + "|" + network;
+    /// balances. So does the contract: a token by the coin's ticker is not the coin.</summary>
+    private static string CacheKey(string symbol, string address, string network, string contract) =>
+        symbol + "|" + address + "|" + network + "|" + contract;
 
     /// <summary>Apply the last-seen balances/prices for the active wallet so the total is right the
     /// instant it unlocks — before the live refresh returns — instead of flashing $0. Matched to
@@ -4651,16 +4656,25 @@ public partial class MainViewModel : ViewModelBase
         // It already did - Ethereum and its L2 rollups all report symbol "ETH" at the SAME 0x address,
         // so a cache holding ETH on both Arbitrum and Base threw "an item with the same key has already
         // been added" and took the whole unlock down with it. A display cache must never be able to do
-        // that, so the newest row wins and a malformed file costs nothing.
-        var byKey = cached
-            .GroupBy(e => CacheKey(e.Symbol, e.Address, e.Network), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
+        // that. The first row wins: rows are written as the wallet holds them, its own coins before any
+        // token, and a file from before contracts were saved cannot tell a fake "ETH" from the coin.
+        var rows = cached
+            .GroupBy(e => CacheKey(e.Symbol, e.Address, e.Network, e.Contract), StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .ToList();
+        var byKey = rows.ToDictionary(e => CacheKey(e.Symbol, e.Address, e.Network, e.Contract),
+            StringComparer.OrdinalIgnoreCase);
 
         var touched = false;
         for (var i = 0; i < Accounts.Count; i++)
         {
             var a = Accounts[i];
-            if (byKey.TryGetValue(CacheKey(a.Symbol, a.Address, a.Chain), out var e))
+            // A watched account shows its next unused receive address, which moves: its row is the same
+            // row by its account, not by the address it happened to show last time.
+            var e = a.Derivation.StartsWith(WatchXpubPrefix, StringComparison.Ordinal)
+                ? cached.LastOrDefault(c => c.Symbol == a.Symbol && c.Derivation == a.Derivation)
+                : byKey.GetValueOrDefault(CacheKey(a.Symbol, a.Address, a.Chain, a.Contract));
+            if (e is not null)
             {
                 // Marked CACHED, not live: this is the last number the wallet saw, and until the
                 // refresh answers it is not entitled to be presented as the current one (P0.6).
@@ -4671,8 +4685,43 @@ public partial class MainViewModel : ViewModelBase
                 touched = true;
             }
         }
+
+        // Tokens and side-network coins have rows only once a source has answered. Without bringing them
+        // back, each was missing from the list and the total at every unlock until it answered again —
+        // and for good while it did not. Only those at this wallet's own addresses: a row of a watched
+        // address may be one the user has since removed.
+        var own = Accounts.Where(a => a.Contract.Length == 0).ToList();
+        foreach (var e in rows)
+        {
+            if (CoinUnder(e) is not { } coin ||
+                !own.Any(a => a.Symbol == coin && a.Derivation != EvmSideDerivation &&
+                              a.Address.Equals(e.Address, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            Accounts.Add(new WalletAccountViewModel(
+                e.Symbol, e.Name.Length > 0 ? e.Name : e.Symbol,
+                e.Status.Length > 0 ? e.Status : "Receive only",
+                e.Address, e.Derivation, e.Price, e.Amount, e.Network, e.Change, e.Spam, BalanceRead.Cached,
+                e.Contract, e.Decimals, e.TokenWallet));
+            touched = true;
+        }
+
         if (touched) { RefreshHoldings(); RecalcBalance(); }
     }
+
+    /// <summary>The coin at whose address a saved token or side-network row sits; null for a row that is
+    /// neither (a coin of the wallet's own, a watched address, an exchange).</summary>
+    private static string? CoinUnder(BalanceStore.Entry e) => e.Derivation switch
+    {
+        EvmSideDerivation => "ETH",
+        _ when e.Contract.Length == 0 => null,   // a token row without its contract cannot be told apart
+        "TRC20 on TRON" => "TRX",
+        "Jetton on TON" => "TON",
+        "SPL on Solana" => "SOL",
+        _ => e.Derivation.StartsWith("ERC20 on ", StringComparison.Ordinal) ? "ETH" : null,
+    };
 
     /// <summary>"All wallets: $X" over the switcher list, when every wallet's balance is shown.</summary>
     [ObservableProperty] private string _allWalletsTotalLabel = string.Empty;
@@ -4714,9 +4763,13 @@ public partial class MainViewModel : ViewModelBase
     {
         if (_accountsWalletKey is null || _accountsWalletKey != ActiveWalletCacheKey) return;
         if (_dataKey is not { } key || key.WalletId != _accountsWalletKey) return;
+        // A balance nobody has read is not written down: saved with its price and 0, it came back at the
+        // next unlock as a last known amount of nothing.
         var entries = Accounts
-            .Where(a => a.Amount > 0 || a.Price > 0)
-            .Select(a => new BalanceStore.Entry(a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain));
+            .Where(a => a.Balance != BalanceRead.Unknown && (a.Amount > 0 || a.Price > 0))
+            .Select(a => new BalanceStore.Entry(
+                a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation, a.Contract,
+                a.Name, a.SupportStatus, a.TokenDecimals, a.TokenWallet, a.IsSuspectedSpam));
         _balanceStore.Save(key, entries);
         if (ShowAllWalletTotals) RefreshWalletList();   // the open wallet's figure in the switcher
     }
@@ -4785,10 +4838,8 @@ public partial class MainViewModel : ViewModelBase
             // across every address), not by the single-address balance call — otherwise change sent to
             // an internal address would vanish from the shown balance. That was still happening to BCH
             // and DOGE, which spend to change like the others but were being read one address deep.
-            var balanceTargets = Accounts.ToList()
-                .Where(a => a.SupportStatus is "Ready" or "Receive only" && ParseChain(a.Symbol) is not null
-                            && !UtxoScanChains.Contains(a.Symbol, StringComparer.OrdinalIgnoreCase))
-                .ToList();
+            // Never by ticker alone: the rollups' rows also say "ETH", and a token can call itself anything.
+            var balanceTargets = Accounts.ToList().Where(CanReadAlone).ToList();
 
             // Each balance is shown the moment its chain answers — at the newest price known then — rather
             // than after the slowest chain AND the price round-trip, which over Tor could hold every figure
@@ -4860,17 +4911,25 @@ public partial class MainViewModel : ViewModelBase
             };
             if (IsWatchWallet) steps.Add(RefreshWatchAccountsAsync(prices, ct));
 
+            // The token reads nobody answered are asked again with the unread balances, further down.
+            var silentTokens = new List<Func<Task<bool>>>();
+            async Task ReadTokens(Func<Task<bool>> read)
+            {
+                if (await read()) return;
+                lock (silentTokens) silentTokens.Add(read);
+            }
+
             // Every TRC-20 token on our OWN derived TRON account — not just USDT.
             var tronAccount = Accounts.FirstOrDefault(a => a.Symbol == "TRX" && a.SupportStatus == "Ready");
             if (tronAccount is not null && IsRealAddress(tronAccount.Address))
-                steps.Add(AddTronTokenRowsAsync(tronAccount.Address, "Ready", prices, ct));
+                steps.Add(ReadTokens(() => AddTronTokenRowsAsync(tronAccount.Address, "Ready", prices, ct)));
 
             // ERC-20 tokens on our OWN Ethereum account, the native coins of the EVM side-chains, and
             // USDT/USDC on the other EVM networks — all at the same 0x address.
             var ethAccount = Accounts.FirstOrDefault(a => a.Symbol == "ETH" && a.SupportStatus == "Ready");
             if (ethAccount is not null && IsRealAddress(ethAccount.Address))
             {
-                steps.Add(AddEthTokenRowsAsync(ethAccount.Address, "Ready", prices, ct));
+                steps.Add(ReadTokens(() => AddEthTokenRowsAsync(ethAccount.Address, "Ready", prices, ct)));
                 steps.Add(AddEvmSideRowsAsync(ethAccount.Address, prices, ct));
                 steps.Add(AddEvmStablecoinRowsAsync(ethAccount.Address, prices, ct));
             }
@@ -4878,12 +4937,12 @@ public partial class MainViewModel : ViewModelBase
             // SPL tokens at the wallet's Solana address (roadmap N.3).
             var solAccount = Accounts.FirstOrDefault(a => a.Symbol == "SOL" && a.SupportStatus == "Ready");
             if (solAccount is not null && IsRealAddress(solAccount.Address))
-                steps.Add(AddSolTokenRowsAsync(solAccount.Address, "Receive only", prices, ct));
+                steps.Add(ReadTokens(() => AddSolTokenRowsAsync(solAccount.Address, "Receive only", prices, ct)));
 
             // Jettons on our OWN TON account (USD-tether on TON among them).
             var tonAccount = Accounts.FirstOrDefault(a => a.Symbol == "TON" && a.SupportStatus == "Ready");
             if (tonAccount is not null && IsRealAddress(tonAccount.Address))
-                steps.Add(AddTonJettonRowsAsync(tonAccount.Address, "Receive only", prices, ct));
+                steps.Add(ReadTokens(() => AddTonJettonRowsAsync(tonAccount.Address, "Receive only", prices, ct)));
 
             async Task ShowWhenDone(Task step)
             {
@@ -4923,7 +4982,7 @@ public partial class MainViewModel : ViewModelBase
                 var (usd, change) = prices.GetValueOrDefault(nativeSymbol);
                 var existing = Accounts.FirstOrDefault(a =>
                     a.Address.Equals(watch.Address, StringComparison.OrdinalIgnoreCase) &&
-                    a.Symbol == nativeSymbol);
+                    a.Symbol == nativeSymbol && a.Contract.Length == 0);
                 // Same rule as the wallet's own accounts: an unanswered lookup is not a zero balance.
                 var (watchAmount, watchState) = BalanceReadout.Apply(
                     bal?.NativeAmount, existing?.Amount ?? 0, existing?.Balance ?? BalanceRead.Unknown);
@@ -4991,13 +5050,16 @@ public partial class MainViewModel : ViewModelBase
                     .Where(t => IndexOfAccount(t) is var at and >= 0 && Accounts[at].Balance != BalanceRead.Live)
                     .ToList();
                 var unreadUtxo = Accounts.Any(a =>
-                    UtxoScanChains.Contains(a.Symbol, StringComparer.OrdinalIgnoreCase) &&
+                    a.Contract.Length == 0 && UtxoScanChains.Contains(a.Symbol, StringComparer.OrdinalIgnoreCase) &&
                     a.SupportStatus == "Ready" && a.Balance != BalanceRead.Live);
-                if (unread.Count == 0 && !unreadUtxo) break;
+                if (unread.Count == 0 && !unreadUtxo && silentTokens.Count == 0) break;
 
                 await Task.Delay(wait, ct);
                 var again = unread.Select(ShowBalanceWhenRead).ToList();
                 if (unreadUtxo) again.Add(RefreshUtxoWalletsAsync(prices, ct));
+                var tokensAgain = silentTokens.ToList();
+                silentTokens.Clear();
+                again.AddRange(tokensAgain.Select(ReadTokens));
                 await Task.WhenAll(again.Select(ShowWhenDone));
                 ct.ThrowIfCancellationRequested();
                 SaveBalanceCache();
@@ -5022,35 +5084,69 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>
     /// Adds/refreshes a Holdings row for every TRC-20 token at a TRON address (own or watch-only),
     /// so any token — reward tokens, other stablecoins, tokenised assets — shows up, not just USDT.
+    /// Like the other token passes, false when nobody answered.
     /// </summary>
-    private async Task AddTronTokenRowsAsync(
+    private async Task<bool> AddTronTokenRowsAsync(
         string address, string status,
         IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices, CancellationToken ct, string? owner = null) =>
-        AddTokenRows(await _balances.GetTronTokensAsync(address, ct),
+        ShowTokenRead(await _balances.GetTronTokensAsync(address, ct),
             address, status, prices, marker: "TRC20 on TRON", chain: "TRON", suffix: owner ?? "TRC20", ct: ct);
 
-    private async Task AddEthTokenRowsAsync(
+    private async Task<bool> AddEthTokenRowsAsync(
         string address, string status,
         IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices, CancellationToken ct, string? owner = null) =>
-        AddTokenRows(await _balances.GetEthTokensAsync(address, ct),
+        ShowTokenRead(await _balances.GetEthTokensAsync(address, ct),
             address, status, prices, marker: "ERC20 on Ethereum", chain: "Ethereum", suffix: owner ?? "ERC20", ct: ct);
 
     /// <summary>Adds/refreshes a Holdings row for every Jetton at a TON address. Read-only: this build
     /// reads jetton balances but does not send them, which the row's status says plainly.</summary>
-    private async Task AddTonJettonRowsAsync(
+    private async Task<bool> AddTonJettonRowsAsync(
         string address, string status,
         IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices, CancellationToken ct) =>
-        AddTokenRows(await _balances.GetTonJettonsAsync(address, ct),
+        ShowTokenRead(await _balances.GetTonJettonsAsync(address, ct),
             address, status, prices, marker: "Jetton on TON", chain: "TON", suffix: "Jetton", ct: ct);
 
-    /// <summary>Adds/refreshes a Holdings row for every SPL token at a Solana address. A failed read
-    /// leaves the previous rows in place — "could not read" must not look like "sold everything".</summary>
-    private async Task AddSolTokenRowsAsync(
+    /// <summary>Adds/refreshes a Holdings row for every SPL token at a Solana address.</summary>
+    private async Task<bool> AddSolTokenRowsAsync(
         string address, string status,
         IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices, CancellationToken ct)
     {
-        if (await _balances.GetSolTokensAsync(address, ct) is { } tokens)
-            AddTokenRows(tokens, address, status, prices, marker: "SPL on Solana", chain: "Solana", suffix: "SPL", ct: ct);
+        var tokens = await _balances.GetSolTokensAsync(address, ct);   // all of them, or null
+        return ShowTokenRead(tokens is null ? null : new TokenRead(tokens),
+            address, status, prices, marker: "SPL on Solana", chain: "Solana", suffix: "SPL", ct: ct);
+    }
+
+    /// <summary>
+    /// One address's token reading onto its rows. No answer changes no amount: the rows stay, marked as
+    /// last known — "could not read" must not look like "sold everything".
+    /// </summary>
+    private bool ShowTokenRead(
+        TokenRead? read, string address, string status,
+        IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices,
+        string marker, string chain, string suffix, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();   // an answer for a wallet no longer open is not written
+        if (read is null)
+        {
+            foreach (var row in TokenRowsAt(address, marker)) MarkLastKnown(row);
+            return false;
+        }
+
+        AddTokenRows(read.Tokens, address, status, prices, marker, chain, suffix, ct, read.Settles);
+        return true;
+    }
+
+    private List<WalletAccountViewModel> TokenRowsAt(string address, string marker) =>
+        Accounts.Where(a => a.Derivation == marker &&
+                            a.Address.Equals(address, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    /// <summary>A row nobody spoke for this time: its amount stands, but no longer as a current one (P0.6).</summary>
+    private void MarkLastKnown(WalletAccountViewModel row)
+    {
+        if (row.Balance != BalanceRead.Live) return;
+        var at = Accounts.IndexOf(row);
+        if (at >= 0) Accounts[at] = row with { Balance = BalanceRead.Cached };
     }
 
     /// <summary>Refreshes the NFT list from the wallet's Ethereum address (names + counts only).</summary>
@@ -5135,16 +5231,16 @@ public partial class MainViewModel : ViewModelBase
     private void AddTokenRows(
         IReadOnlyList<TokenBalance> tokens, string address, string status,
         IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices,
-        string marker, string chain, string suffix, CancellationToken ct = default)
+        string marker, string chain, string suffix, CancellationToken ct = default,
+        Func<string, bool>? settles = null)
     {
         ct.ThrowIfCancellationRequested();   // an answer for a wallet no longer open is not written
-        // Drop previous token rows for this address+network so removed or zeroed tokens don't linger.
-        foreach (var stale in Accounts
-                     .Where(a => a.Derivation == marker &&
-                                 a.Address.Equals(address, StringComparison.OrdinalIgnoreCase))
-                     .ToList())
+        // Drop previous token rows for this address+network so removed or zeroed tokens don't linger —
+        // the ones this answer speaks for. The others are still there as far as anyone knows.
+        foreach (var stale in TokenRowsAt(address, marker))
         {
-            Accounts.Remove(stale);
+            if (settles is null || settles(stale.Contract)) Accounts.Remove(stale);
+            else MarkLastKnown(stale);
         }
 
         foreach (var tok in tokens)
@@ -5201,12 +5297,13 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private async Task RefreshExchangeBalancesAsync(CancellationToken ct)
     {
-        if (Exchanges.Count == 0) return;
-
-        // Drop previous exchange rows so removed or zeroed assets don't linger.
-        foreach (var stale in Accounts.Where(a => a.SupportStatus == "Exchange").ToList())
+        // Rows of an exchange that is no longer connected go; the others wait for their own exchange to
+        // answer. Removing every row before asking took an exchange's funds off the list, the total and
+        // the saved figures whenever it did not answer.
+        foreach (var gone in Accounts.Where(a => a.SupportStatus == "Exchange" &&
+                                                 !Exchanges.Any(c => IsRowOf(a, c))).ToList())
         {
-            Accounts.Remove(stale);
+            Accounts.Remove(gone);
         }
 
         foreach (var credential in Exchanges.ToList())
@@ -5218,16 +5315,16 @@ public partial class MainViewModel : ViewModelBase
             if (!result.Ok)
             {
                 ExchangeError = result.Error ?? $"{credential.Exchange}: could not refresh.";
+                foreach (var row in Accounts.Where(a => IsRowOf(a, credential)).ToList()) MarkLastKnown(row);
                 continue;
             }
-
-            if (result.Assets.Count == 0) continue;
 
             // The shared, fixed price list: asking for exactly what sits on the exchange account would tell
             // the price source what that account holds.
             var prices = await PricesAsync();
             ct.ThrowIfCancellationRequested();
 
+            foreach (var stale in Accounts.Where(a => IsRowOf(a, credential)).ToList()) Accounts.Remove(stale);
             foreach (var asset in result.Assets)
             {
                 var (usd, change) = prices.GetValueOrDefault(asset.Symbol);
@@ -5246,6 +5343,9 @@ public partial class MainViewModel : ViewModelBase
             }
         }
     }
+
+    private static bool IsRowOf(WalletAccountViewModel row, ExchangeCredential credential) =>
+        row.SupportStatus == "Exchange" && row.Derivation == credential.Exchange && row.Address == credential.Label;
 
     [RelayCommand]
     private async Task CopyPrimaryAddressAsync()

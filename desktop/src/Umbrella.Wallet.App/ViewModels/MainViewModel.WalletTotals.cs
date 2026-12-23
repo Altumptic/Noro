@@ -84,7 +84,8 @@ public partial class MainViewModel
             var price = prices.TryGetValue(e.Symbol, out var p) ? p : e.Price;
             var chain = ParseChain(e.Symbol);
             var info = chain is null ? null : ChainCatalog.All.FirstOrDefault(c => c.Id == chain);
-            var isBase = info is not null && (e.Network.Length == 0 || e.Network == info.Name);
+            var isBase = info is not null && e.Contract.Length == 0 &&
+                         (e.Network.Length == 0 || e.Network == info.Name);
             var keep = !isBase || (fromCache && UtxoScanChains.Contains(e.Symbol, StringComparer.OrdinalIgnoreCase));
             if (keep) return e with { Price = price };
 
