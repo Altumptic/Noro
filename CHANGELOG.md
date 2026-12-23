@@ -6,27 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
-## [4.10.0-beta.10] — 23 December 2026 (a GitHub pre-release) — Noro: a new name and a new look
-
-Phobia Wallet is now **Noro**, by Altumptic. The wallet, the keys, the data folder and the way updates work are the
-same; installed copies update in place. The design is written down in [docs/NORO-DESIGN.md](docs/NORO-DESIGN.md).
-
-### Changed
-
-- **A new look, dark by default.** One blue, graphite surfaces, **Source Serif 4** for balances and headings and
-  **Inter** for everything else (both bundled, with their licences). Glints and the card shine are off by default.
-  Whoever still used the old default paper theme moves to Noro once; a theme you chose stays.
-- **The phone home screen**: the account chip with its short address, one big balance, four round actions
-  (Receive, Send, Swap, Buy), a safety tip only while a protection is really off, and the tokens as cards.
-  The bottom bar is Wallet · Collections · Swap · History · Market.
-- **The desktop home screen**: a 248 px menu with the account switcher, search, the balance with its actions in one
-  row, the tokens as cards, and a Market panel beside them on a wide window. Security and Discover stay under the menu.
-- **The review before a transfer** shows what changes in your balance (outflows in red), the whole destination and
-  the network, and a card of what Noro checked. Every line of that card comes from a check the wallet ran; it turns
-  amber, with the reason, when one fails. Cancel and Confirm sit side by side.
-- **Tokens are shown as their ticker on a coloured circle** on the home screens, never another project's logo.
-- **The logo and the app icon** are the Noro mark (`brand/noro.svg`, with dark and indigo variants); the author
-  line in the app and the files says Altumptic.
+For the next beta (4.10.0-beta.11).
 
 ### Security
 
@@ -51,6 +31,29 @@ same; installed copies update in place. The design is written down in [docs/NORO
 - [docs/COMPARISON.md](docs/COMPARISON.md): Noro next to Cake Wallet, Feather, Exodus, Trust Wallet, Electrum
   and Sparrow, with a measured cost of one offline password guess for each (`scripts/bench-vault-kdf.py`).
 - [docs/COMPLIANCE.md](docs/COMPLIANCE.md): Ukrainian law, the EU travel rule and the European Accessibility Act.
+
+
+## [4.10.0-beta.10] — 23 December 2026 (a GitHub pre-release) — Noro: a new name and a new look
+
+Phobia Wallet is now **Noro**, by Altumptic. The wallet, the keys, the data folder and the way updates work are the
+same; installed copies update in place. The design is written down in [docs/NORO-DESIGN.md](docs/NORO-DESIGN.md).
+
+### Changed
+
+- **A new look, dark by default.** One blue, graphite surfaces, **Source Serif 4** for balances and headings and
+  **Inter** for everything else (both bundled, with their licences). Glints and the card shine are off by default.
+  Whoever still used the old default paper theme moves to Noro once; a theme you chose stays.
+- **The phone home screen**: the account chip with its short address, one big balance, four round actions
+  (Receive, Send, Swap, Buy), a safety tip only while a protection is really off, and the tokens as cards.
+  The bottom bar is Wallet · Collections · Swap · History · Market.
+- **The desktop home screen**: a 248 px menu with the account switcher, search, the balance with its actions in one
+  row, the tokens as cards, and a Market panel beside them on a wide window. Security and Discover stay under the menu.
+- **The review before a transfer** shows what changes in your balance (outflows in red), the whole destination and
+  the network, and a card of what Noro checked. Every line of that card comes from a check the wallet ran; it turns
+  amber, with the reason, when one fails. Cancel and Confirm sit side by side.
+- **Tokens are shown as their ticker on a coloured circle** on the home screens, never another project's logo.
+- **The logo and the app icon** are the Noro mark (`brand/noro.svg`, with dark and indigo variants); the author
+  line in the app and the files says Altumptic.
 
 ### Not changed on purpose
 

@@ -1,6 +1,6 @@
 # Noro compared with other self-custody wallets
 
-**Status date:** 2026-12-23 · **Noro version compared:** 4.10.0-beta.10 · **Review:** every minor release
+**Status date:** 2026-12-23 · **Noro version compared:** 4.10.0-beta.10, with the fixes queued for 4.10.0-beta.11 · **Review:** every minor release
 
 This page compares Noro with six wallets people choose for the same job. It has two parts: one measured
 on a machine, and one read from each project's own pages. Every cell says where it comes from. A dash
