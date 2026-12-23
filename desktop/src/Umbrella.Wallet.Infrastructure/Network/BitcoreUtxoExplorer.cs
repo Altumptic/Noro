@@ -23,13 +23,19 @@ public sealed class BitcoreUtxoExplorer : IUtxoExplorer
 
     public BitcoreUtxoExplorer(string chain) => _base = BaseFor(chain);
 
+    /// <summary>Bitcore takes a Bitcoin Cash address without its "bitcoincash:" scheme.</summary>
+    private static string Bare(string address) =>
+        address.StartsWith("bitcoincash:", StringComparison.OrdinalIgnoreCase)
+            ? address["bitcoincash:".Length..]
+            : address;
+
     /// <summary>The API root for a chain, e.g. <c>https://api.bitcore.io/api/DOGE/mainnet</c>.</summary>
     public static string BaseFor(string chain) => $"{Root}/api/{chain.ToUpperInvariant()}/mainnet";
 
     public async Task<AddressActivity> GetActivityAsync(string address, CancellationToken ct)
     {
         // Every coin the address ever received, spent or not; one is enough to know it was used.
-        using var res = await ExplorerHttp.GetAsync(Http, $"{_base}/address/{Uri.EscapeDataString(address)}/?limit=1", ct);
+        using var res = await ExplorerHttp.GetAsync(Http, $"{_base}/address/{Uri.EscapeDataString(Bare(address))}/?limit=1", ct);
         res.EnsureSuccessStatusCode();
         using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
@@ -43,7 +49,7 @@ public sealed class BitcoreUtxoExplorer : IUtxoExplorer
         // A generous limit so a busy address is not silently cut short (that would under-report the
         // balance and could strand coins).
         using var res = await ExplorerHttp.GetAsync(Http,
-            $"{_base}/address/{Uri.EscapeDataString(address)}/?unspent=true&limit=2000", ct);
+            $"{_base}/address/{Uri.EscapeDataString(Bare(address))}/?unspent=true&limit=2000", ct);
         res.EnsureSuccessStatusCode();
         using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
         return ParseUtxos(doc.RootElement);
@@ -131,6 +137,19 @@ public sealed class FailoverUtxoExplorer : IUtxoExplorer
             (EsploraUtxoExplorer.DefaultBaseUrlFor("LTC"), EsploraUtxoExplorer.For("LTC")),
             (BitcoreUtxoExplorer.BaseFor("LTC"), new BitcoreUtxoExplorer("LTC")),
             (BlockCypherUtxoExplorer.DefaultRoot + "/v1/ltc", BlockCypherUtxoExplorer.For("LTC")));
+    }
+
+    /// <summary>
+    /// Bitcoin Cash: Haskoin, then Bitcore. Haskoin was the only source, so its bad day was a balance nobody
+    /// could read. A server the user chose is the only one asked.
+    /// </summary>
+    public static IUtxoExplorer ForBitcoinCash()
+    {
+        if (Umbrella.Wallet.Core.Safety.ChainEndpoints.OverrideFor("BCH") is not null)
+            return HaskoinUtxoExplorer.For("BCH");
+        return new FailoverUtxoExplorer(
+            (HaskoinUtxoExplorer.DefaultRoot, HaskoinUtxoExplorer.For("BCH")),
+            (BitcoreUtxoExplorer.BaseFor("BCH"), new BitcoreUtxoExplorer("BCH")));
     }
 
     public Task<AddressActivity> GetActivityAsync(string address, CancellationToken ct) =>

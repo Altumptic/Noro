@@ -6949,7 +6949,7 @@ public partial class MainViewModel : ViewModelBase
             "DOGE" => FailoverUtxoExplorer.ForDogecoin(),
             "LTC" => FailoverUtxoExplorer.ForLitecoin(),
             "BTC" => FailoverUtxoExplorer.ForBitcoin(),
-            "BCH" => HaskoinUtxoExplorer.For(symbol),
+            "BCH" => FailoverUtxoExplorer.ForBitcoinCash(),
             _ => EsploraUtxoExplorer.For(symbol),
         };
 

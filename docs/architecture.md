@@ -69,7 +69,7 @@ Infrastructure/
   Network/
     PublicHttp                  the ONE http client. Tor-aware.
     EsploraUtxoExplorer         BTC / LTC (several instances, or the one the user chose)
-    BitcoreUtxoExplorer         BTC / LTC / DOGE, behind FailoverUtxoExplorer (healthiest first)
+    BitcoreUtxoExplorer         BTC / LTC / DOGE / BCH, behind FailoverUtxoExplorer (healthiest first)
     HaskoinUtxoExplorer         BCH
     BlockCypherUtxoExplorer     DOGE / LTC
     PublicChainClients          balances, prices, candles

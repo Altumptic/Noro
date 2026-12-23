@@ -485,7 +485,7 @@ public sealed class PublicChainBalanceClient
                 ChainId.Btc => await GetBtcAsync(address, cancellationToken),
                 ChainId.Ltc => await GetLtcAsync(address, cancellationToken),
                 ChainId.Doge => await GetDogeAsync(address, cancellationToken),
-                ChainId.Bch => await GetHaskoinAsync("bch", ChainId.Bch, "BCH", address, cancellationToken),
+                ChainId.Bch => await GetBchAsync(address, cancellationToken),
                 ChainId.Zec => await GetZecAsync(address, cancellationToken),
                 ChainId.Eth => await GetEthAsync(address, cancellationToken),
                 ChainId.Tron => await GetTronAsync(address, cancellationToken),
@@ -624,6 +624,15 @@ public sealed class PublicChainBalanceClient
             if (ex is OperationCanceledException || ExplorerHttp.IsTransient(ex)) ExplorerHttp.Bench(server);
             return null;
         }
+    }
+
+    /// <summary>The first of these sources with an answer: those not refusing right now first, otherwise in
+    /// the order given. Null when none of them had one.</summary>
+    private static async Task<decimal?> FirstBalanceAsync(IEnumerable<(string Url, Func<Task<decimal?>> Read)> sources)
+    {
+        foreach (var (_, read) in sources.OrderBy(s => ExplorerHttp.IsBenched(s.Url)).ToList())
+            if (await read() is { } answer) return answer;
+        return null;
     }
 
     private static void BenchIfBusy(string server, HttpResponseMessage res)
@@ -796,32 +805,89 @@ public sealed class PublicChainBalanceClient
     /// <summary>The TON index root: the user's chosen server, or toncenter.</summary>
     private static string TonRoot => ChainEndpoints.Resolve("TON", "https://toncenter.com");
 
-    /// <summary>TON native balance via toncenter (returns nanoTON as a string).</summary>
+    /// <summary>TON native balance: toncenter (nanoTON as a string), then tonapi when the user chose no server.</summary>
     private static async Task<ChainBalance?> GetTonAsync(string address, CancellationToken ct)
     {
-        var url = $"{TonRoot}/api/v2/getAddressBalance?address={Uri.EscapeDataString(address)}";
-        var ton = await AskAsync(url, token => Http.GetAsync(url, token), root =>
+        var center = $"{TonRoot}/api/v2/getAddressBalance?address={Uri.EscapeDataString(address)}";
+        var sources = new List<(string Url, Func<Task<decimal?>> Read)>
         {
-            if (!root.TryGetProperty("result", out var r)) return null;
-            var nano = r.ValueKind == JsonValueKind.String ? r.GetString() : r.GetRawText();
-            return decimal.TryParse(nano, NumberStyles.Any, CultureInfo.InvariantCulture, out var raw)
-                ? raw / 1_000_000_000m
-                : null;
-        }, ct);
+            (center, () => AskAsync(center, token => Http.GetAsync(center, token), root =>
+            {
+                if (!root.TryGetProperty("result", out var r)) return null;
+                var nano = r.ValueKind == JsonValueKind.String ? r.GetString() : r.GetRawText();
+                return decimal.TryParse(nano, NumberStyles.Any, CultureInfo.InvariantCulture, out var raw)
+                    ? raw / 1_000_000_000m
+                    : null;
+            }, ct)),
+        };
+        if (ChainEndpoints.OverrideFor("TON") is null)
+        {
+            var tonApi = $"https://tonapi.io/v2/accounts/{Uri.EscapeDataString(address)}";
+            sources.Add((tonApi, () => AskAsync(tonApi, token => Http.GetAsync(tonApi, token), root =>
+                root.TryGetProperty("balance", out var b) && b.TryGetInt64(out var nano) ? nano / 1_000_000_000m : null, ct)));
+        }
+
+        var ton = await FirstBalanceAsync(sources);
         return ton is { } amount ? new ChainBalance(ChainId.Ton, address, amount, "TON") : null;
     }
 
-    /// <summary>Cardano native (ADA) balance via Koios (returns lovelace as a string).</summary>
+    /// <summary>Cardano native (ADA) balance: Koios (lovelace as a string), then 3xpl when the user chose no
+    /// server.</summary>
     private static async Task<ChainBalance?> GetAdaAsync(string address, CancellationToken ct)
     {
-        var url = $"{ChainEndpoints.Resolve("ADA", "https://api.koios.rest")}/api/v1/address_info";
-        var ada = await AskAsync(url, async token =>
+        var koios = $"{ChainEndpoints.Resolve("ADA", "https://api.koios.rest")}/api/v1/address_info";
+        var sources = new List<(string Url, Func<Task<decimal?>> Read)>
         {
-            using var body = new StringContent(
-                $"{{\"_addresses\":[\"{address}\"]}}", Encoding.UTF8, "application/json");
-            return await Http.PostAsync(url, body, token);
-        }, ParseKoiosBalance, ct);
+            (koios, () => AskAsync(koios, async token =>
+            {
+                using var body = new StringContent(
+                    $"{{\"_addresses\":[\"{address}\"]}}", Encoding.UTF8, "application/json");
+                return await Http.PostAsync(koios, body, token);
+            }, ParseKoiosBalance, ct)),
+        };
+        if (ChainEndpoints.OverrideFor("ADA") is null)
+            sources.Add((ThreeXpl.Root, () => Get3xplAdaAsync(address, ct)));
+
+        var ada = await FirstBalanceAsync(sources);
         return ada is { } amount ? new ChainBalance(ChainId.Ada, address, amount, "ADA") : null;
+    }
+
+    private static async Task<decimal?> Get3xplAdaAsync(string address, CancellationToken ct)
+    {
+        try
+        {
+            var json = await ThreeXpl.GetAsync(
+                Http, $"{ThreeXpl.Root}/cardano/address/{Uri.EscapeDataString(address)}?data=address,balances", ct);
+            if (json is null) return null;
+            using var doc = JsonDocument.Parse(json);
+            return Parse3xplAda(doc.RootElement);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>3xpl's Cardano answer, in ADA: <c>data.balances["cardano-main"].cardano.balance</c> in
+    /// lovelace; an address it has never seen answers <c>"cardano-main": []</c>. Anything else is no answer.</summary>
+    public static decimal? Parse3xplAda(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
+            !data.TryGetProperty("balances", out var balances) || balances.ValueKind != JsonValueKind.Object ||
+            !balances.TryGetProperty("cardano-main", out var main))
+            return null;
+        if (main.ValueKind == JsonValueKind.Array) return main.GetArrayLength() == 0 ? 0m : null;
+        if (main.ValueKind != JsonValueKind.Object ||
+            !main.TryGetProperty("cardano", out var coin) || coin.ValueKind != JsonValueKind.Object ||
+            !coin.TryGetProperty("balance", out var balance))
+            return null;
+
+        return decimal.TryParse(balance.ValueKind == JsonValueKind.String ? balance.GetString() : balance.GetRawText(),
+            NumberStyles.None, CultureInfo.InvariantCulture, out var lovelace)
+            ? lovelace / 1_000_000m
+            : null;
     }
 
     /// <summary>
@@ -908,18 +974,30 @@ public sealed class PublicChainBalanceClient
     /// Haskoin instead. Haskoin takes a CashAddr with or without the "bitcoincash:" prefix; we strip it so
     /// the ':' never has to be URL-encoded into the path. Returns the CONFIRMED balance in satoshi.
     /// </summary>
-    private static async Task<ChainBalance?> GetHaskoinAsync(
-        string coin, ChainId chain, string symbol, string address, CancellationToken ct)
+    /// <summary>One Bitcoin Cash address: Haskoin (or the user's own server), then Bitcore when they chose none.</summary>
+    private static async Task<ChainBalance?> GetBchAsync(string address, CancellationToken ct)
     {
-        var query = address.StartsWith("bitcoincash:", StringComparison.OrdinalIgnoreCase)
+        var bare = Uri.EscapeDataString(address.StartsWith("bitcoincash:", StringComparison.OrdinalIgnoreCase)
             ? address["bitcoincash:".Length..]
-            : address;
-        using var res = await Http.GetAsync(
-            $"https://api.haskoin.com/{coin}/address/{Uri.EscapeDataString(query)}/balance", ct);
-        if (!res.IsSuccessStatusCode) return null;
-        using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        if (!doc.RootElement.TryGetProperty("confirmed", out var c) || !c.TryGetInt64(out var sats)) return null;
-        return new ChainBalance(chain, address, sats / 100_000_000m, symbol);
+            : address);
+        var haskoin = $"{ChainEndpoints.Resolve("BCH", HaskoinUtxoExplorer.DefaultRoot)}/bch/address/{bare}/balance";
+        var sources = new List<(string Url, Func<Task<decimal?>> Read)>
+        {
+            (haskoin, () => AskAsync(haskoin, token => Http.GetAsync(haskoin, token), ConfirmedUnits, ct)),
+        };
+        if (ChainEndpoints.OverrideFor("BCH") is null)
+        {
+            var bitcore = $"{BitcoreUtxoExplorer.BaseFor("BCH")}/address/{bare}/balance";
+            sources.Add((bitcore, () => AskAsync(bitcore, token => Http.GetAsync(bitcore, token), ConfirmedUnits, ct)));
+        }
+
+        return await FirstBalanceAsync(sources) is { } units
+            ? new ChainBalance(ChainId.Bch, address, units / 100_000_000m, "BCH")
+            : null;
+
+        // Both answer {"confirmed": satoshi, ...}.
+        static decimal? ConfirmedUnits(JsonElement root) =>
+            root.TryGetProperty("confirmed", out var c) && c.TryGetInt64(out var units) ? units : null;
     }
 
     /// <summary>
@@ -1044,6 +1122,14 @@ public sealed class PublicChainBalanceClient
         new("USDC", "USD Coin", "AVAX", "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E", 6),
     ];
 
+    /// <summary>Further servers for reading only, after the sender's own list: on a network whose DNS filter
+    /// blocks some of them, Polygon and Base were down to one that answered.</summary>
+    private static readonly Dictionary<string, string[]> StablecoinReadSpares = new()
+    {
+        ["MATIC"] = ["https://polygon.gateway.tenderly.co"],
+        ["BASE"] = ["https://base.drpc.org"],
+    };
+
     /// <summary>Each token's balance at <paramref name="address"/>; null where the network gave no answer
     /// (which the caller must not read as zero).</summary>
     public async Task<IReadOnlyList<(EvmToken Token, decimal? Amount)>> GetEvmStablecoinsAsync(
@@ -1053,7 +1139,9 @@ public sealed class PublicChainBalanceClient
         var data = "0x70a08231" + address[2..].ToLowerInvariant().PadLeft(64, '0');
         var reads = await Task.WhenAll(EvmStablecoins.Select(async token =>
         {
-            foreach (var rpc in ExplorerHttp.HealthyFirst(EthTransactionSender.Chains[token.ChainKey].Rpcs))
+            IReadOnlyList<string> servers =
+                [.. EthTransactionSender.Chains[token.ChainKey].Rpcs, .. StablecoinReadSpares.GetValueOrDefault(token.ChainKey) ?? []];
+            foreach (var rpc in ExplorerHttp.HealthyFirst(servers))
             {
                 var payload = new
                 {
@@ -1171,13 +1259,13 @@ public sealed class PublicChainBalanceClient
     private static readonly (string Symbol, string Network, bool CanSend, string[] Rpcs)[] EvmSideChains =
     [
         ("BNB",   "BSC",        true,  ["https://bsc-dataseed.binance.org", "https://bsc-dataseed1.defibit.io", "https://bsc-rpc.publicnode.com"]),
-        ("MATIC", "Polygon",    true,  ["https://polygon.drpc.org", "https://1rpc.io/matic", "https://polygon-bor-rpc.publicnode.com"]),
+        ("MATIC", "Polygon",    true,  ["https://polygon.drpc.org", "https://1rpc.io/matic", "https://polygon-bor-rpc.publicnode.com", "https://polygon.gateway.tenderly.co"]),
         ("AVAX",  "Avalanche",  true,  ["https://api.avax.network/ext/bc/C/rpc", "https://avalanche-c-chain-rpc.publicnode.com"]),
         ("FTM",   "Fantom",     true,  ["https://rpcapi.fantom.network", "https://fantom.drpc.org", "https://1rpc.io/ftm"]),
         ("CRO",   "Cronos",     true,  ["https://evm.cronos.org", "https://cronos-evm-rpc.publicnode.com"]),
         ("ETH",   "Arbitrum",   true,  ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com"]),
         ("ETH",   "Optimism",   true,  ["https://mainnet.optimism.io", "https://optimism-rpc.publicnode.com"]),
-        ("ETH",   "Base",       true,  ["https://mainnet.base.org", "https://base.publicnode.com"]),
+        ("ETH",   "Base",       true,  ["https://mainnet.base.org", "https://base.publicnode.com", "https://base.drpc.org"]),
         // Linea is EVM-equivalent: EIP-155 signing and the same 21,000 intrinsic gas as mainnet, so
         // the existing signer covers it unchanged and sending is enabled alongside the balance.
         ("ETH",   "Linea",      true,  ["https://rpc.linea.build", "https://linea.drpc.org"]),
@@ -1246,20 +1334,51 @@ public sealed class PublicChainBalanceClient
             method = "getBalance",
             @params = new object[] { address },
         };
-        var server = ChainEndpoints.Resolve("SOL", "https://api.mainnet-beta.solana.com");
-        var sol = await AskAsync(server, token => Http.PostAsJsonAsync(server, payload, token), root =>
-            root.TryGetProperty("result", out var result) && result.TryGetProperty("value", out var value)
-                ? value.GetInt64() / 1_000_000_000m
-                : null, ct);
+        var servers = ChainEndpoints.OverrideFor("SOL") is { } chosen
+            ? new[] { chosen }
+            : ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
+        var sol = await FirstBalanceAsync(servers.Select(server => (server, new Func<Task<decimal?>>(() =>
+            AskAsync(server, token => Http.PostAsJsonAsync(server, payload, token), root =>
+                root.TryGetProperty("result", out var result) && result.TryGetProperty("value", out var value)
+                    ? value.GetInt64() / 1_000_000_000m
+                    : null, ct)))));
         return sol is { } amount ? new ChainBalance(ChainId.Sol, address, amount, "SOL") : null;
     }
 
     private static async Task<ChainBalance?> GetTronAsync(string address, CancellationToken ct)
     {
-        var url = $"https://apilist.tronscanapi.com/api/account?address={Uri.EscapeDataString(address)}";
-        var trx = await AskAsync(url, token => Http.GetAsync(url, token), root =>
-            root.TryGetProperty("balance", out var balance) ? balance.GetInt64() / 1_000_000m : null, ct);
+        var scan = $"https://apilist.tronscanapi.com/api/account?address={Uri.EscapeDataString(address)}";
+        var sources = new List<(string Url, Func<Task<decimal?>> Read)>
+        {
+            (scan, () => AskAsync(scan, token => Http.GetAsync(scan, token), root =>
+                root.TryGetProperty("balance", out var balance) ? balance.GetInt64() / 1_000_000m : null, ct)),
+        };
+        if (ChainEndpoints.OverrideFor("TRX") is null)
+        {
+            var grid = $"https://api.trongrid.io/v1/accounts/{Uri.EscapeDataString(address)}";
+            sources.Add((grid, () => AskAsync(grid, token => Http.GetAsync(grid, token), ParseTronGridAccount, ct)));
+        }
+
+        var trx = await FirstBalanceAsync(sources);
         return trx is { } amount ? new ChainBalance(ChainId.Tron, address, amount, "TRX") : null;
+    }
+
+    /// <summary>
+    /// TronGrid's account answer, in TRX. An account that was never activated is an empty list with
+    /// <c>success</c> — it can hold no TRX — and a zero balance is left out of the record altogether.
+    /// </summary>
+    public static decimal? ParseTronGridAccount(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("success", out var ok) || ok.ValueKind != JsonValueKind.True ||
+            !root.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+            return null;
+        if (data.GetArrayLength() == 0) return 0m;
+
+        var account = data[0];
+        if (account.ValueKind != JsonValueKind.Object || !account.TryGetProperty("address", out _)) return null;
+        if (!account.TryGetProperty("balance", out var balance)) return 0m;
+        return balance.TryGetInt64(out var sun) ? sun / 1_000_000m : null;
     }
 
     /// <summary>
