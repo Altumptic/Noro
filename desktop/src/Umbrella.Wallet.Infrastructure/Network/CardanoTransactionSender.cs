@@ -5,6 +5,7 @@ using System.Text.Json;
 using Umbrella.Wallet.Core.Cardano;
 using Umbrella.Wallet.Core.Derivation;
 using Umbrella.Wallet.Core.Safety;
+using Umbrella.Wallet.Core.Utxo;
 
 namespace Umbrella.Wallet.Infrastructure.Network;
 
@@ -147,14 +148,15 @@ public sealed class CardanoTransactionSender
     {
         // The id is fixed by the signed body, so it is known whatever the network answers.
         var txId = Convert.ToHexString(hash).ToLowerInvariant();
+        int status;
         string respBody;
         try
         {
             using var content = new ByteArrayContent(signed);
             content.Headers.ContentType = new MediaTypeHeaderValue("application/cbor");
             using var res = await Http.PostAsync($"{Koios}/submittx", content, ct);
+            status = (int)res.StatusCode;
             respBody = (await res.Content.ReadAsStringAsync(ct)).Trim();
-            if (res.IsSuccessStatusCode) return (true, txId, null, false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -165,17 +167,33 @@ public sealed class CardanoTransactionSender
             return await SettleAsync(txId, $"The network did not answer ({ex.Message}).", ct);
         }
 
-        // The ledger's own validation failures mean this transaction can never be in a block.
+        return ReadSubmit(status, respBody, txId) switch
+        {
+            UtxoBroadcastAnswer.Accepted => (true, txId, null, false),
+            UtxoBroadcastAnswer.Rejected => (false, null, $"Koios rejected the transaction: {respBody}", false),
+            _ => await SettleAsync(txId, $"Koios's answer was unclear: {respBody}", ct),
+        };
+    }
+
+    /// <summary>
+    /// What Koios's answer to a submitted transaction means. Taken is a success that names this
+    /// transaction; a 200 alone is what a challenge page answers too. Refused is the ledger's own
+    /// validation failure, which means the transaction can never be in a block.
+    /// </summary>
+    public static UtxoBroadcastAnswer ReadSubmit(int status, string body, string txId)
+    {
+        if (status is 429 or >= 500 || body.StartsWith('<')) return UtxoBroadcastAnswer.Unclear;
+        if (status is >= 200 and < 300 && body.Contains(txId, StringComparison.OrdinalIgnoreCase))
+            return UtxoBroadcastAnswer.Accepted;
+
         var refused = new[]
         {
             "ValueNotConservedUTxO", "BadInputsUTxO", "FeeTooSmallUTxO", "OutsideValidityIntervalUTxO",
             "MissingVKeyWitnessesUTXOW", "OutputTooSmallUTxO", "MaxTxSizeUTxO", "ExpiredUTxO",
             "StakeKeyRegistered", "StakeKeyNotRegistered", "StakeKeyHasNonZero", "DelegateeStakePoolNotRegistered",
             "IncorrectDeposit", "IncorrectKeyDeposit", "WithdrawalsNotInRewards", "WdrlNotDelegatedToDRep",
-        }.Any(e => respBody.Contains(e, StringComparison.OrdinalIgnoreCase));
-        return refused
-            ? (false, null, $"Koios rejected the transaction: {respBody}", false)
-            : await SettleAsync(txId, $"Koios's answer was unclear: {respBody}", ct);
+        }.Any(e => body.Contains(e, StringComparison.OrdinalIgnoreCase));
+        return refused ? UtxoBroadcastAnswer.Rejected : UtxoBroadcastAnswer.Unclear;
     }
 
     /// <summary>

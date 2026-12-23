@@ -43,11 +43,12 @@ public sealed record ZecSendResult(bool Ok, string? TxId, string? Error, bool Un
 /// This is Zcash's PUBLIC side. Nothing here is shielded, and the wallet says so rather than letting
 /// the coin's reputation imply privacy it is not providing.
 /// </summary>
-public sealed class ZcashTransactionSender
+public sealed class ZcashTransactionSender(HttpClient? http = null, TimeProvider? time = null)
 {
     private const string Api = "https://api.blockchair.com/zcash";
 
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private HttpClient Http => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private TimeProvider Time => time ?? TimeProvider.System;
 
     /// <summary>Where a finished transaction can be looked at.</summary>
     public static string ExplorerFor(string txId) => $"blockchair.com/zcash/transaction/{txId}";
@@ -74,7 +75,7 @@ public sealed class ZcashTransactionSender
         if (!ZcashTransactions.TryToZatoshi(amount, out var amountZat))
             return (null, "Enter a positive ZEC amount with at most 8 decimal places.");
 
-        var (utxos, utxoError) = await FetchUtxosAsync(fromAddress.Trim(), ct);
+        var (utxos, total, utxoError) = await FetchUtxosAsync(fromAddress.Trim(), ct);
         if (utxos is null) return (null, utxoError);
 
         var height = await FetchHeightAsync(ct);
@@ -82,7 +83,14 @@ public sealed class ZcashTransactionSender
             return (null, "Could not read the Zcash chain tip, and a transaction cannot be dated without it.");
 
         var (plan, planError) = ZcashSendRules.Plan(utxos, amountZat, to.ScriptPubKey, from.ScriptPubKey);
-        if (plan is null) return (null, planError);
+        if (plan is null)
+        {
+            // Part of a wallet is never planned as the whole of it: the listed coins may pay this, but
+            // when they cannot, the reason is that the rest were not listed, not that there is too little.
+            return (null, utxos.Count < total && amountZat >= ZcashSendRules.DustThreshold(to.ScriptPubKey.Length)
+                ? $"The explorer lists only {utxos.Count} of this address's {total} coins, and they are not enough for this amount. Nothing was sent."
+                : planError);
+        }
 
         // Signed for the upgrade in force at the NEXT block — the earliest it can be mined — and set to
         // expire before any upgrade that follows, so it can never outlive the rules it was signed under.
@@ -134,12 +142,13 @@ public sealed class ZcashTransactionSender
         var hex = Convert.ToHexString(raw).ToLowerInvariant();
 
         bool httpOk;
+        int status;
         string body;
         try
         {
             using var content = new FormUrlEncodedContent(new[] { new KeyValuePair<string, string>("data", hex) });
             using var res = await Http.PostAsync($"{Api}/push/transaction", content, ct);
-            httpOk = res.IsSuccessStatusCode;
+            (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
             body = await res.Content.ReadAsStringAsync(ct);
         }
         catch (Exception ex)
@@ -148,7 +157,7 @@ public sealed class ZcashTransactionSender
             return await SettleAsync(txId, $"Zcash did not answer: {ex.Message}", ct);
         }
 
-        return UtxoBroadcast.Classify(httpOk, body) switch
+        return UtxoBroadcast.Classify(httpOk, body, status, txId) switch
         {
             UtxoBroadcastAnswer.Accepted => new ZecSendResult(true, txId, null),
             UtxoBroadcastAnswer.Rejected => new ZecSendResult(false, null, Explain(body)),
@@ -187,16 +196,19 @@ public sealed class ZcashTransactionSender
     }
 
     /// <summary>
-    /// Asks the chain whether the transaction is there after an answer that settled nothing. Found
-    /// means sent; not found means unclear — never failed, because it may still be in a mempool.
+    /// Asks the chain whether the transaction is there after an answer that settled nothing, a few times
+    /// with waits — an explorer takes a moment to see a new transaction. Found means sent; not found
+    /// means unclear — never failed, because it may still be in a mempool.
     /// </summary>
-    private static async Task<ZecSendResult> SettleAsync(string txId, string? reason, CancellationToken ct)
+    private async Task<ZecSendResult> SettleAsync(string txId, string? reason, CancellationToken ct)
     {
-        try
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            using var res = await Http.GetAsync($"{Api}/dashboards/transaction/{txId}", ct);
-            if (res.IsSuccessStatusCode)
+            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), Time, ct);
+            try
             {
+                using var res = await Http.GetAsync($"{Api}/dashboards/transaction/{txId}", ct);
+                if (!res.IsSuccessStatusCode) continue;
                 using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
                 if (doc.RootElement.TryGetProperty("data", out var data) &&
                     data.ValueKind == JsonValueKind.Object &&
@@ -208,10 +220,14 @@ public sealed class ZcashTransactionSender
                     return new ZecSendResult(true, txId, null);
                 }
             }
-        }
-        catch (Exception)
-        {
-            // Still unclear — fall through.
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                // Still unclear — ask again.
+            }
         }
 
         var because = reason is null ? string.Empty : $": {reason}";
@@ -220,26 +236,59 @@ public sealed class ZcashTransactionSender
             Unclear: true);
     }
 
-    /// <summary>The address's unspent coins, or why they could not be read.</summary>
-    private static async Task<(IReadOnlyList<ZcashUtxo>? Utxos, string? Error)> FetchUtxosAsync(
+    /// <summary>The address's unspent coins and how many it has in all, or why they could not be read.</summary>
+    private async Task<(IReadOnlyList<ZcashUtxo>? Utxos, long Total, string? Error)> FetchUtxosAsync(
         string address, CancellationToken ct)
     {
         try
         {
+            // Blockchair's two limits are transactions and coins. A single "0" means none of EITHER, so
+            // an address with money answered with an empty list; 100 coins is the most it gives at once.
             using var res = await Http.GetAsync(
-                $"{Api}/dashboards/address/{Uri.EscapeDataString(address)}?limit=0", ct);
+                $"{Api}/dashboards/address/{Uri.EscapeDataString(address)}?limit=0,100", ct);
             if ((int)res.StatusCode is 429 or 430)
-                return (null, "Zcash's public explorer is rate-limiting this device. Wait a minute and try again.");
+                return (null, 0, "Zcash's public explorer is rate-limiting this device. Wait a minute and try again.");
             if (!res.IsSuccessStatusCode)
-                return (null, $"Could not read this address's coins (the explorer answered {(int)res.StatusCode}).");
+                return (null, 0, $"Could not read this address's coins (the explorer answered {(int)res.StatusCode}).");
 
             using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
-            return (ParseUtxos(doc.RootElement), null);
+            return ReadAddress(doc.RootElement) is { } read
+                ? (read.Listed, read.Total, null)
+                : (null, 0, "The explorer's list of this address's coins could not be read. Nothing was sent.");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
-            return (null, $"Could not reach the Zcash explorer: {ex.Message}");
+            return (null, 0, $"Could not reach the Zcash explorer: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// The coins an address dashboard lists, and how many the address has
+    /// (<c>unspent_output_count</c>). Null when the answer does not say both — which is never "no coins".
+    /// </summary>
+    public static (IReadOnlyList<ZcashUtxo> Listed, long Total)? ReadAddress(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("data", out var data) ||
+            data.ValueKind != JsonValueKind.Object)
+            return null;
+
+        foreach (var entry in data.EnumerateObject())
+        {
+            if (entry.Value.ValueKind != JsonValueKind.Object ||
+                !entry.Value.TryGetProperty("utxo", out var list) || list.ValueKind != JsonValueKind.Array)
+                continue;
+            return entry.Value.TryGetProperty("address", out var address) && address.ValueKind == JsonValueKind.Object &&
+                   address.TryGetProperty("unspent_output_count", out var n) && n.ValueKind == JsonValueKind.Number &&
+                   n.TryGetInt64(out var total) && total >= 0
+                ? (ParseUtxos(root), total)
+                : null;
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -274,7 +323,7 @@ public sealed class ZcashTransactionSender
     }
 
     /// <summary>The chain tip, or null when it could not be read.</summary>
-    private static async Task<long?> FetchHeightAsync(CancellationToken ct)
+    private async Task<long?> FetchHeightAsync(CancellationToken ct)
     {
         try
         {

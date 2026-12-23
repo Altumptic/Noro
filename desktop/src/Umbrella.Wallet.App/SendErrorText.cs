@@ -68,6 +68,9 @@ public static class SendErrorText
         "senderr.nanoCannotRead",
         "senderr.nanoUnreadable",
         "senderr.nanoNoAnswerDetail",
+        "senderr.nanoUnverified",
+        "senderr.nanoPocket",
+        "senderr.nanoUnsure",
         "senderr.xlmUnfunded",
         "senderr.xrpInactive",
         "senderr.nearNoAccount",
@@ -94,6 +97,7 @@ public static class SendErrorText
         "senderr.unconfirmedCoin",
         "senderr.cosmosCongested",
         "senderr.zecT1",
+        "senderr.zecPartial",
         "senderr.dcrDs",
         "senderr.nodeRefused",
         "senderr.blockhashExpired",
@@ -134,6 +138,7 @@ public static class SendErrorText
         "senderr.xlmUnclear",
         "senderr.tonUnclear",
         "senderr.trxUnclear",
+        "senderr.trxDifferent",
         "senderr.xrpUnclear",
         "senderr.zecUnclear"
     ];

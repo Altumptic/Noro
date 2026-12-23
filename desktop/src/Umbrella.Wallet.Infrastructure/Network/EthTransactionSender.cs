@@ -40,7 +40,7 @@ public sealed record EvmChain(string Symbol, string Name, long ChainId, string E
 /// the signed raw bytes are broadcast. The private key never leaves the process.
 /// The signer is pinned to the official EIP-155 test vector in the test suite.
 /// </summary>
-public sealed class EthTransactionSender
+public sealed class EthTransactionSender(HttpClient? http = null, TimeProvider? time = null)
 {
     private const long ChainId = 1;
     private const long TransferGasLimit = 21_000;
@@ -99,7 +99,7 @@ public sealed class EthTransactionSender
     public static string ExplorerTxForChainId(long chainId) =>
         Chains.Values.FirstOrDefault(c => c.ChainId == chainId)?.ExplorerTx ?? "etherscan.io/tx/";
 
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private HttpClient Http => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
 
     /// <summary>
     /// Prepares a send: validates inputs, fetches balance / nonce / gas price, and returns a
@@ -468,12 +468,14 @@ public sealed class EthTransactionSender
     /// what was wanted. Anything else is unclear, and then the chain is asked about this exact hash
     /// rather than the user being told it failed.
     /// </summary>
-    private static async Task<EthSendResult> BroadcastAsync(
+    private async Task<EthSendResult> BroadcastAsync(
         string signedHex, IReadOnlyList<string> rpcs, CancellationToken ct)
     {
         var raw = signedHex.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? signedHex : "0x" + signedHex;
         var hash = EvmBroadcast.Hash(raw);
         string? refusal = null;
+        // A node that may have taken it without saying so: a later "no" is then not the last word.
+        var silent = false;
 
         foreach (var rpc in rpcs)
         {
@@ -486,7 +488,11 @@ public sealed class EthTransactionSender
                     method = "eth_sendRawTransaction",
                     @params = new object[] { raw },
                 }, ct);
-                if (!res.IsSuccessStatusCode) continue;   // no answer from this node; ask the next
+                if (!res.IsSuccessStatusCode)
+                {
+                    silent |= (int)res.StatusCode >= 500;
+                    continue;   // no answer from this node; ask the next
+                }
 
                 using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
                 if (doc.RootElement.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.String)
@@ -505,12 +511,17 @@ public sealed class EthTransactionSender
                     {
                         case EvmBroadcastAnswer.Accepted:
                             return new EthSendResult(true, hash, null);
-                        case EvmBroadcastAnswer.Rejected:
+                        case EvmBroadcastAnswer.Rejected when !silent:
                             return new EthSendResult(false, null, message ?? "The node refused the transaction.");
                         default:
                             refusal = message;   // unclear: keep it for the message, then ask the chain
+                            silent = true;
                             break;
                     }
+                }
+                else
+                {
+                    silent = true;
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -520,6 +531,7 @@ public sealed class EthTransactionSender
             catch
             {
                 // The request may have reached the node before the connection failed.
+                silent = true;
             }
         }
 
@@ -535,7 +547,7 @@ public sealed class EthTransactionSender
 
     /// <summary>Asks every node about this hash for a while: a transaction that was accepted shows up in
     /// the mempool within seconds.</summary>
-    private static async Task<bool> FoundOnChainAsync(string hash, IReadOnlyList<string> rpcs, CancellationToken ct)
+    private async Task<bool> FoundOnChainAsync(string hash, IReadOnlyList<string> rpcs, CancellationToken ct)
     {
         for (var attempt = 0; attempt < 6; attempt++)
         {
@@ -562,13 +574,13 @@ public sealed class EthTransactionSender
                 }
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            await Task.Delay(TimeSpan.FromSeconds(5), time ?? TimeProvider.System, ct);
         }
 
         return false;
     }
 
-    private static async Task<string?> CallAsync(string rpc, string method, object[] args, CancellationToken ct)
+    private async Task<string?> CallAsync(string rpc, string method, object[] args, CancellationToken ct)
     {
         using var res = await Http.PostAsJsonAsync(rpc, new
         {

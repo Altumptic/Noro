@@ -40,6 +40,13 @@ public sealed record DotContext(
 /// </summary>
 public static class PolkadotTransactions
 {
+    /// <summary>Polkadot Asset Hub's genesis block: the chain a DOT signature from this wallet is for.</summary>
+    private static readonly byte[] AssetHubGenesis =
+        Convert.FromHexString("68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f");
+
+    /// <summary>Whether a node's genesis hash is Asset Hub's.</summary>
+    public static bool IsAssetHub(ReadOnlySpan<byte> genesis) => genesis.SequenceEqual(AssetHubGenesis);
+
     /// <summary>The extensions, in order, this wallet fills in — Asset Hub's list since the migration
     /// (runtime 2005000). Those not named in <see cref="CheckExtensions"/> must carry no data at all.</summary>
     public static readonly string[] KnownExtensions =
@@ -128,6 +135,9 @@ public static class PolkadotTransactions
     public static byte[] Additional(DotContext t)
     {
         if (t.GenesisHash.Length != 32 || t.EraBlockHash.Length != 32) throw new ArgumentException("Hashes are 32 bytes.");
+        // The genesis hash is what ties a signature to one chain, and it came from the node: a node that
+        // names another chain must not get a signature that is good there.
+        if (!IsAssetHub(t.GenesisHash)) throw new InvalidOperationException("The node is not on Polkadot Asset Hub.");
         return [.. Scale.U32(t.SpecVersion), .. Scale.U32(t.TransactionVersion), .. t.GenesisHash, .. t.EraBlockHash, 0x00];
     }
 

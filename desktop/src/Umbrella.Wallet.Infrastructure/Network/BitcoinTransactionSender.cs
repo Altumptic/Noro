@@ -50,16 +50,23 @@ public sealed record PayjoinOutcome(
 /// </summary>
 public sealed class BitcoinTransactionSender
 {
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private static HttpClient Shared => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
 
     private readonly HdAddressDeriver _deriver;
     private readonly HdUtxoSpender _spender;
+    private readonly HttpClient? _http;
+    private readonly TimeProvider _time;
 
-    public BitcoinTransactionSender(HdAddressDeriver? deriver = null)
+    public BitcoinTransactionSender(HdAddressDeriver? deriver = null, HttpClient? http = null, TimeProvider? time = null)
     {
         _deriver = deriver ?? new HdAddressDeriver();
         _spender = new HdUtxoSpender(_deriver);
+        _http = http;
+        _time = time ?? TimeProvider.System;
     }
+
+    /// <summary>For the broadcast and the lookups after it; fee estimates use the shared client.</summary>
+    private HttpClient Http => _http ?? Shared;
 
     private static ChainId ChainOf(string symbol) => symbol.ToUpperInvariant() switch
     {
@@ -424,6 +431,10 @@ public sealed class BitcoinTransactionSender
         var hex = tx.ToHex();
         bool httpOk;
         string body;
+        int? status = null;
+        // A server that may have taken the bytes without saying so: a later "no" is then not the last word.
+        var silent = false;
+        UtxoBroadcastAnswer Read() => UtxoBroadcast.Classify(httpOk, body, status, txid);
 
         try
         {
@@ -431,7 +442,7 @@ public sealed class BitcoinTransactionSender
             {
                 using var content = new StringContent(hex, Encoding.ASCII, "text/plain");
                 using var res = await Http.PostAsync($"{ExplorerFor(symbol)}/transactions", content, ct);
-                httpOk = res.IsSuccessStatusCode;
+                (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
                 body = (await res.Content.ReadAsStringAsync(ct)).Trim();
             }
             else if (IsBlockCypher(symbol))
@@ -441,13 +452,14 @@ public sealed class BitcoinTransactionSender
                 {
                     using var content = new StringContent($"{{\"tx\":\"{hex}\"}}", Encoding.UTF8, "application/json");
                     using var res = await Http.PostAsync($"{ExplorerFor(symbol)}/txs/push", content, ct);
-                    httpOk = res.IsSuccessStatusCode;
+                    (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
                     body = (await res.Content.ReadAsStringAsync(ct)).Trim();
                     refused = (int)res.StatusCode == 429 || (int)res.StatusCode >= 500;
+                    silent = (int)res.StatusCode >= 500;   // a 429 did not take it; a broken server may have
                 }
                 catch (Exception) when (!ct.IsCancellationRequested)
                 {
-                    (httpOk, body, refused) = (false, "", true);
+                    (httpOk, status, body, refused, silent) = (false, null, "", true, true);
                 }
 
                 // BlockCypher's free tier runs out ("Limits reached", 429) — the same signed bytes then go
@@ -456,7 +468,7 @@ public sealed class BitcoinTransactionSender
                 {
                     using var content = new StringContent($"{{\"rawTx\":\"{hex}\"}}", Encoding.UTF8, "application/json");
                     using var res = await Http.PostAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/send", content, ct);
-                    httpOk = res.IsSuccessStatusCode;
+                    (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
                     body = (await res.Content.ReadAsStringAsync(ct)).Trim();
                 }
             }
@@ -474,24 +486,25 @@ public sealed class BitcoinTransactionSender
                         deadline.CancelAfter(ExplorerHttp.AttemptDeadline + TimeSpan.FromSeconds(7));
                         using var content = new StringContent(hex, Encoding.UTF8, "text/plain");
                         using var res = await Http.PostAsync($"{host}/tx", content, deadline.Token);
-                        httpOk = res.IsSuccessStatusCode;
+                        (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
                         body = (await res.Content.ReadAsStringAsync(ct)).Trim();
-                        if (UtxoBroadcast.Classify(httpOk, body) != UtxoBroadcastAnswer.Unclear) break;
+                        if (Read() != UtxoBroadcastAnswer.Unclear) break;
+                        silent |= status is not (429 or 430);
                         ExplorerHttp.Bench(host);
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                     catch
                     {
-                        (httpOk, body) = (false, "");
+                        (httpOk, status, body, silent) = (false, null, "", true);
                         ExplorerHttp.Bench(host);   // not answering: the next server
                     }
                 }
 
-                if (UtxoBroadcast.Classify(httpOk, body) == UtxoBroadcastAnswer.Unclear && UsesBitcoreBackup(symbol))
+                if (Read() == UtxoBroadcastAnswer.Unclear && UsesBitcoreBackup(symbol))
                 {
                     using var content = new StringContent($"{{\"rawTx\":\"{hex}\"}}", Encoding.UTF8, "application/json");
                     using var res = await Http.PostAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/send", content, ct);
-                    httpOk = res.IsSuccessStatusCode;
+                    (httpOk, status) = (res.IsSuccessStatusCode, (int)res.StatusCode);
                     body = (await res.Content.ReadAsStringAsync(ct)).Trim();
                 }
             }
@@ -506,11 +519,11 @@ public sealed class BitcoinTransactionSender
             return await SettleAsync(symbol, txid, $"The network did not answer ({ex.Message}).", ct);
         }
 
-        switch (UtxoBroadcast.Classify(httpOk, body))
+        switch (Read())
         {
             case UtxoBroadcastAnswer.Accepted:
                 return (true, txid, null, false);
-            case UtxoBroadcastAnswer.Rejected:
+            case UtxoBroadcastAnswer.Rejected when !silent:
                 return (false, null, $"Explorer rejected the transaction: {body}", false);
             default:
                 return await SettleAsync(symbol, txid, $"The explorer's answer was unclear: {body}", ct);
@@ -523,7 +536,7 @@ public sealed class BitcoinTransactionSender
     {
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), ct);
+            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), _time, ct);
             try
             {
                 if (UsesBitcoreBackup(symbol))
@@ -534,7 +547,7 @@ public sealed class BitcoinTransactionSender
                     using var round = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     round.CancelAfter(ExplorerHttp.AttemptDeadline);
                     var asks = EsploraHosts(symbol).Append(BitcoreUtxoExplorer.BaseFor(symbol))
-                        .Select(host => KnowsAsync($"{host}/tx/{txid}", round.Token))
+                        .Select(host => KnowsAsync($"{host}/tx/{txid}", txid, round.Token))
                         .ToList();
                     while (asks.Count > 0)
                     {
@@ -552,14 +565,11 @@ public sealed class BitcoinTransactionSender
 
                 var url = IsBlockCypher(symbol) ? $"{ExplorerFor(symbol)}/txs/{txid}" : $"{ExplorerFor(symbol)}/tx/{txid}";
                 if (IsHaskoin(symbol)) url = $"{ExplorerFor(symbol)}/transaction/{txid}";
-                using var res = await Http.GetAsync(url, ct);
-                if (res.IsSuccessStatusCode) return (true, txid, null, false);
+                if (await KnowsAsync(url, txid, ct)) return (true, txid, null, false);
                 // BlockCypher out of requests is not "not there": ask Bitcore too.
-                if (IsBlockCypher(symbol) && Umbrella.Wallet.Core.Safety.ChainEndpoints.OverrideFor(symbol) is null)
-                {
-                    using var alt = await Http.GetAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/{txid}", ct);
-                    if (alt.IsSuccessStatusCode) return (true, txid, null, false);
-                }
+                if (IsBlockCypher(symbol) && Umbrella.Wallet.Core.Safety.ChainEndpoints.OverrideFor(symbol) is null &&
+                    await KnowsAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/tx/{txid}", txid, ct))
+                    return (true, txid, null, false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -577,13 +587,14 @@ public sealed class BitcoinTransactionSender
             true);
     }
 
-    /// <summary>Whether a server answers this transaction's URL with success; any failure is "not known here".</summary>
-    private static async Task<bool> KnowsAsync(string url, CancellationToken ct)
+    /// <summary>Whether a server answers this transaction's URL with the transaction itself; anything else is
+    /// "not known here".</summary>
+    private async Task<bool> KnowsAsync(string url, string txid, CancellationToken ct)
     {
         try
         {
             using var res = await Http.GetAsync(url, ct);
-            return res.IsSuccessStatusCode;
+            return res.IsSuccessStatusCode && UtxoBroadcast.IsTransaction(await res.Content.ReadAsStringAsync(ct), txid);
         }
         catch
         {
@@ -617,7 +628,7 @@ public sealed class BitcoinTransactionSender
             double ltc = 2.0;
             try
             {
-                using var res = await Http.GetAsync(explorer, ct);
+                using var res = await Shared.GetAsync(explorer, ct);
                 if (res.IsSuccessStatusCode)
                 {
                     using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
@@ -641,7 +652,7 @@ public sealed class BitcoinTransactionSender
             double doge = 1000.0; // 0.01 DOGE/kB default
             try
             {
-                using var res = await Http.GetAsync(explorer, ct);
+                using var res = await Shared.GetAsync(explorer, ct);
                 if (res.IsSuccessStatusCode)
                 {
                     using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
@@ -666,7 +677,7 @@ public sealed class BitcoinTransactionSender
                 {
                     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     deadline.CancelAfter(ExplorerHttp.AttemptDeadline);
-                    using var res = await Http.GetAsync($"{host}/fee-estimates", deadline.Token);
+                    using var res = await Shared.GetAsync($"{host}/fee-estimates", deadline.Token);
                     if (!res.IsSuccessStatusCode) continue;
                     using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
                     foreach (var target in new[] { "6", "10", "12", "3" })
@@ -687,7 +698,7 @@ public sealed class BitcoinTransactionSender
             // Bitcore's estimate (BTC per kB for a 6-block target) when no Esplora answered.
             if (!found && UsesBitcoreBackup(symbol))
             {
-                using var res = await Http.GetAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/fee/6", ct);
+                using var res = await Shared.GetAsync($"{BitcoreUtxoExplorer.BaseFor(symbol)}/fee/6", ct);
                 if (res.IsSuccessStatusCode)
                 {
                     using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);

@@ -241,6 +241,27 @@ public sealed class NetworkCounterpartyTests
     }
 
     [Fact]
+    public void A_host_a_sender_names_is_declared_as_seeing_broadcasts()
+    {
+        // The picker's list above does not hold every server a send goes through: the Ethereum side
+        // networks' RPCs and Zcash's Blockchair are written in the senders themselves.
+        var root = FindSourceRoot();
+        Assert.NotNull(root);
+        var hosts = HostsInSource(root!)
+            .Where(h => h.File.EndsWith("Sender.cs", StringComparison.Ordinal))
+            .Select(h => h.Host)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        Assert.Contains("api.blockchair.com", hosts);
+        Assert.Empty(hosts
+            .Where(h => !NetworkCounterpartyCatalog.All.Any(c =>
+                string.Equals(NetworkCounterpartyCatalog.HostOf(c), h, StringComparison.OrdinalIgnoreCase) &&
+                c.Learns.HasFlag(CounterpartyLearns.WhereYourTransactionEntered)))
+            .OrderBy(h => h, StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void Every_explorer_a_sent_transaction_links_to_is_declared()
     {
         // The Send screen builds a link to the new transaction on an explorer. The wallet never opens it
