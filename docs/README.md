@@ -1,4 +1,4 @@
-# Phobia Wallet — documentation
+# Noro — documentation
 
 Phobia is a self-custody crypto wallet (.NET 8 + Avalonia) for **Windows and Linux, with an Android
 beta** built from the same code. There is **no web app and no backend server** — nothing to sign in to

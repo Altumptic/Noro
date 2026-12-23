@@ -1,6 +1,6 @@
 # Getting started
 
-Install Phobia Wallet, verify the download, create or import a wallet, and make a first small send
+Install Noro, verify the download, create or import a wallet, and make a first small send
 safely.
 
 <!-- TOC -->

@@ -2,8 +2,8 @@
 ; Produces a Windows installer that lets the user choose the install folder,
 ; create a desktop / Start-menu shortcut, and uninstall cleanly.
 
-#define AppName "Phobia Wallet"
-#define AppPublisher "the fear"
+#define AppName "Noro"
+#define AppPublisher "Altumptic"
 #define AppExe "Phobia.exe"
 
 ; SourceDir = the published `app` folder; DistDir = where the installer is written.
@@ -56,7 +56,7 @@ VersionInfoProductName={#AppName}
 VersionInfoVersion={#AppNumericVersion}
 VersionInfoCompany={#AppPublisher}
 DefaultDirName={autopf}\Phobia Wallet
-DefaultGroupName=Phobia Wallet
+DefaultGroupName=Noro
 DisableProgramGroupPage=no
 AllowNoIcons=yes
 ; This is what gives the "choose where to install" page:
@@ -88,6 +88,14 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "data\*,data"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [InstallDelete]
+; An upgrade from Phobia Wallet: its shortcuts go, so the Start menu and desktop show one wallet, Noro.
+Type: files; Name: "{userprograms}\Phobia Wallet\Phobia Wallet.lnk"
+Type: files; Name: "{userprograms}\Phobia Wallet\Uninstall Phobia Wallet.lnk"
+Type: files; Name: "{commonprograms}\Phobia Wallet\Phobia Wallet.lnk"
+Type: files; Name: "{commonprograms}\Phobia Wallet\Uninstall Phobia Wallet.lnk"
+Type: files; Name: "{autodesktop}\Phobia Wallet.lnk"
+Type: dirifempty; Name: "{userprograms}\Phobia Wallet"
+Type: dirifempty; Name: "{commonprograms}\Phobia Wallet"
 ; An upgrade from Umbrella Wallet: its shortcuts go, so the Start menu and desktop show one wallet.
 Type: files; Name: "{group}\Umbrella Wallet.lnk"
 Type: files; Name: "{group}\Uninstall Umbrella Wallet.lnk"
@@ -96,9 +104,9 @@ Type: files; Name: "{autodesktop}\Umbrella Wallet.lnk"
 Type: files; Name: "{app}\Umbrella.exe"
 
 [Icons]
-Name: "{group}\Phobia Wallet"; Filename: "{app}\{#AppExe}"
-Name: "{group}\Uninstall Phobia Wallet"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Phobia Wallet"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{group}\Noro"; Filename: "{app}\{#AppExe}"
+Name: "{group}\Uninstall Noro"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Noro"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch Phobia Wallet"; Flags: nowait postinstall skipifsilent

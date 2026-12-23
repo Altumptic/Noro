@@ -33,16 +33,16 @@ public sealed class PublisherAttributionTests
     public void The_assembly_carries_the_copyright_line()
     {
         var copyright = App.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? "";
-        Assert.Contains("the fear", copyright);
-        Assert.Contains("thefear078", copyright);
+        Assert.Contains("Altumptic", copyright);
     }
 
     [Fact]
-    public void The_product_is_phobia_wallet()
+    public void The_product_is_noro()
     {
-        // Renamed from Umbrella Wallet in 4.10.0; the publisher, the AppId and the data folder stayed.
+        // Phobia Wallet became Noro in the redesign (Umbrella Wallet before 4.10.0); the publisher, the AppId,
+        // the data folder, the package id and the update file names stayed, so existing installs keep updating.
         var product = App.GetCustomAttribute<AssemblyProductAttribute>()?.Product;
-        Assert.Equal("Phobia Wallet", product);
+        Assert.Equal("Noro", product);
     }
 
     /// <summary>

@@ -100,7 +100,7 @@ public partial class MainViewModel : ViewModelBase
     private void ToggleSpamTokens() => ShowSpamTokens = !ShowSpamTokens;
     /// <summary>How the Holdings list is ordered: "Default" (catalog), "Value", "Change" or "Name".</summary>
     [ObservableProperty] private string _holdingsSort = "Default";
-    [ObservableProperty] private string _walletLabel = "Phobia Wallet";
+    [ObservableProperty] private string _walletLabel = "Noro";
     [ObservableProperty] private string _shortAddress = "—";
     [ObservableProperty] private string _totalBalanceMain = "0";
     [ObservableProperty] private string _totalBalanceCents = "00";
@@ -1109,12 +1109,12 @@ public partial class MainViewModel : ViewModelBase
     private readonly DeveloperFeeConfig _devFee = DeveloperFeeConfig.Load();
 
     /// <summary>Version shown in the status bar — read from the assembly so it never drifts from the csproj.</summary>
-    public string AppVersionLabel => $"Phobia Wallet {VersionDisplay} · Altumptic";
+    public string AppVersionLabel => $"Noro {VersionDisplay} · Altumptic";
 
     /// <summary>Just the version, for the sidebar's foot.</summary>
     public string AppVersionShort => VersionDisplay;
 
-    /// <summary>The version as the tag and the file names carry it: "v4.10.0-beta.9".</summary>
+    /// <summary>The version as the tag and the file names carry it: "v4.10.0-beta.10".</summary>
     private static string VersionDisplay => $"v{CurrentVersion}";
 
     /// <summary>The full version with any pre-release label ("4.10.0-beta.1"), from the informational
@@ -1178,8 +1178,9 @@ public partial class MainViewModel : ViewModelBase
             var hint = e.Kind == SendEffectKind.ChangeReturned ? Loc.Instance["sim.changeHint"] : string.Empty;
             var emphasis = e.Kind is SendEffectKind.TotalLeaving or SendEffectKind.BalanceAfter;
 
+            var outflow = e.Kind is SendEffectKind.NetworkFee or SendEffectKind.TotalLeaving;
             SendSimulationRows.Add(new SendSimulationRow(
-                label, $"{Fmt(e.Amount)} {symbol}", hint, emphasis));
+                label, $"{(outflow ? "−" : string.Empty)}{Fmt(e.Amount)} {symbol}", hint, emphasis, outflow));
         }
 
         foreach (var w in sim.Warnings)
@@ -1451,6 +1452,7 @@ public partial class MainViewModel : ViewModelBase
         Umbrella.Wallet.Infrastructure.Network.BitcoinTransactionSender.PrivateRelay = _uiSettings.PrivateRelay;
 
         _registry = registry;
+        HookNoro();
         _vault = BuildActiveVault();
         SelfHealWallets();
         HasVault = _vault.Exists;

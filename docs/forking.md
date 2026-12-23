@@ -13,7 +13,7 @@ Why we opened the licence: [LICENSE_CHANGE.md](../LICENSE_CHANGE.md).
 | ✅ | Submit pull requests upstream |
 | ✅ | Build and run locally for audit |
 | ❌ | Ship a product that looks like official Phobia (name, icons, splash, store listing) |
-| ❌ | Use “Phobia Wallet”, “the fear”, or “thefear078” branding without written permission |
+| ❌ | Use “Noro”, “the fear”, or “thefear078” branding without written permission |
 | ❌ | Quietly change fee recipients, RNG, or Tor behaviour while still looking official |
 
 A wallet is a trust object. A clone that keeps the Phobia look while changing the money path is how

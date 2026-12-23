@@ -1,4 +1,4 @@
-# Build & Verify Phobia Wallet
+# Build & Verify Noro
 
 *Don't trust — verify.* You never have to take anyone's word that the file you run is the one this
 repository built. Each check below is independent; the more you run, the less you are trusting.
@@ -18,7 +18,7 @@ that already has files). If a file on a release page ever changes, that is the s
 
 ## A. Checksum
 
-Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.0-beta.9.txt`, `SHA256SUMS-4.10.0.txt`)
+Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.0-beta.10.txt`, `SHA256SUMS-4.10.0.txt`)
 listing every file on the page, the SBOM included. A beta also carries the same files under the names older
 copies' updaters look for (`PhobiaWallet-Setup-Beta.exe` with a signed `SHA256SUMS-Beta.txt`, and
 `PhobiaWallet-Setup-Beta-9.exe` with `SHA256SUMS-Beta-9.txt`). The release workflow writes it only after checking
@@ -26,12 +26,12 @@ the set of files is complete, and checks every line against the file before publ
 
 ```bash
 # Linux / macOS, in the folder with the download and the sums file
-sha256sum -c SHA256SUMS-4.10.0-beta.9.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
 ```
 
 ```powershell
 # Windows: compare with the matching line of the sums file
-Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.9.exe -Algorithm SHA256
+Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.10.exe -Algorithm SHA256
 ```
 
 A mismatch means: do not run it. A match proves the file is the one on the page — not who put it there.
@@ -55,7 +55,7 @@ whose secrets hold any other key, or no key, fails instead of publishing.
 **Windows** (PowerShell):
 
 ```powershell
-Get-AuthenticodeSignature .\PhobiaWallet-Setup-4.10.0-beta.9.exe |
+Get-AuthenticodeSignature .\PhobiaWallet-Setup-4.10.0-beta.10.exe |
   Format-List Status, @{n='Thumbprint';e={$_.SignerCertificate.Thumbprint}}, @{n='Timestamped';e={[bool]$_.TimeStamperCertificate}}
 ```
 
@@ -69,7 +69,7 @@ pipeline needs then: [CODE_SIGNING.md](CODE_SIGNING.md).
 **Android** (any machine with the Android SDK's build-tools):
 
 ```bash
-apksigner verify --print-certs PhobiaWallet-4.10.0-beta.9-android.apk
+apksigner verify --print-certs PhobiaWallet-4.10.0-beta.10-android.apk
 ```
 
 `Signer #1 certificate SHA-256 digest` must equal the fingerprint above. Android itself enforces it from
@@ -82,8 +82,8 @@ updater makes before it downloads anything:
 
 ```bash
 curl -LO https://raw.githubusercontent.com/Altumptic/Phobia-Wallet/main/keys/phobia-release-signing.pem
-openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.0-beta.9.txt.sig SHA256SUMS-4.10.0-beta.9.txt
-sha256sum -c SHA256SUMS-4.10.0-beta.9.txt --ignore-missing
+openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.0-beta.10.txt.sig SHA256SUMS-4.10.0-beta.10.txt
+sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
 ```
 
 `Verified OK`, then `OK` for each file you downloaded. The key file is the public key of the certificate
@@ -102,14 +102,14 @@ name at the time of the build, so for **Beta 6 and older** use `--repo thefear07
 commands below; releases built after the move use the new name.
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.9.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet
 ```
 
 Since 4.10.0-beta.6 the signed attestation itself is on the release page too, as
 `provenance-<label>.sigstore.json`, so it can be checked without asking GitHub for it:
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.9.exe --repo Altumptic/Phobia-Wallet --bundle provenance-4.10.0-beta.9.sigstore.json
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet --bundle provenance-4.10.0-beta.10.sigstore.json
 ```
 
 Each release also carries `PhobiaWallet-<label>-sbom.spdx.json`: every package that release builds from,
@@ -123,7 +123,7 @@ You need the .NET SDK pinned in [`global.json`](../global.json) (8.0.423, latest
 ```bash
 git clone https://github.com/Altumptic/Phobia-Wallet.git
 cd Phobia-Wallet
-git checkout v4.10.0-beta.9          # the tag on the release page — never a moving branch
+git checkout v4.10.0-beta.10          # the tag on the release page — never a moving branch
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
 ```
 

@@ -63,13 +63,12 @@
 
     <!-- Square icon buttons in the header. -->
     <Style Selector="Button.micon">
-      <Setter Property="Width" Value="46"/>
-      <Setter Property="Height" Value="46"/>
+      <Setter Property="Width" Value="48"/>
+      <Setter Property="Height" Value="48"/>
       <Setter Property="Padding" Value="0"/>
-      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="CornerRadius" Value="24"/>
       <Setter Property="Background" Value="{DynamicResource UmCard}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource UmBorder2}"/>
-      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
@@ -83,33 +82,74 @@
       <Setter Property="Stretch" Value="Uniform"/>
     </Style>
 
-    <!-- The four quick actions under the chart. -->
+    <!-- The four actions under the balance: a card with a round icon on top and the name below. -->
     <Style Selector="Button.mtile">
-      <Setter Property="Height" Value="84"/>
+      <Setter Property="MinHeight" Value="88"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
-      <Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="CornerRadius" Value="16"/>
       <Setter Property="Background" Value="{DynamicResource UmCard}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource UmBorder}"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Padding" Value="4,10"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="4,12"/>
     </Style>
-    <Style Selector="Button.mtile Path">
-      <Setter Property="Stroke" Value="{DynamicResource UmAccentBright}"/>
-      <Setter Property="StrokeThickness" Value="1.8"/>
-      <Setter Property="StrokeLineCap" Value="Round"/>
-      <Setter Property="StrokeJoin" Value="Round"/>
-      <Setter Property="Width" Value="26"/>
-      <Setter Property="Height" Value="26"/>
-      <Setter Property="Stretch" Value="Uniform"/>
+    <Style Selector="Button.mtile:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource UmCardAlt}"/>
+    </Style>
+    <Style Selector="Border.mdisc">
+      <Setter Property="Width" Value="36"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="Background" Value="{DynamicResource UmNavActiveFill}"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
+    <Style Selector="Border.mdisc.main">
+      <Setter Property="Background" Value="{DynamicResource UmPrimaryFill}"/>
+    </Style>
+    <Style Selector="Border.mdisc Path">
+      <Setter Property="Stroke" Value="{DynamicResource UmAccentBright}"/>
+      <Setter Property="StrokeThickness" Value="1.9"/>
+      <Setter Property="StrokeLineCap" Value="Round"/>
+      <Setter Property="StrokeJoin" Value="Round"/>
+      <Setter Property="Width" Value="18"/>
+      <Setter Property="Height" Value="18"/>
+      <Setter Property="Stretch" Value="Uniform"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.mdisc.main Path">
+      <Setter Property="Stroke" Value="#FFFFFF"/>
+    </Style>
     <Style Selector="Button.mtile TextBlock">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="12.5"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- The account chip, a token card and a flat card (tips). -->
+    <Style Selector="Button.mchipacc">
+      <Setter Property="Background" Value="{DynamicResource UmCard}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="20"/>
+      <Setter Property="Padding" Value="8,6,14,6"/>
+      <Setter Property="MinHeight" Value="48"/>
+    </Style>
+    <Style Selector="Button.mtoken">
+      <Setter Property="Background" Value="{DynamicResource UmCard}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="Padding" Value="14,13"/>
+      <Setter Property="MinHeight" Value="68"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Button.mtoken:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource UmCardAlt}"/>
+    </Style>
+    <Style Selector="Border.mcard2">
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="Background" Value="{DynamicResource UmCard}"/>
     </Style>
 
     <!-- Segmented range picker and filter chips. -->
@@ -157,12 +197,13 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="0,8"/>
+      <Setter Property="MinHeight" Value="56"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
-      <Setter Property="Foreground" Value="{DynamicResource UmTextDim}"/>
+      <Setter Property="Foreground" Value="{DynamicResource UmInactiveIcon}"/>
     </Style>
     <Style Selector="Button.mnav Path">
-      <Setter Property="Stroke" Value="{DynamicResource UmTextDim}"/>
+      <Setter Property="Stroke" Value="{DynamicResource UmInactiveIcon}"/>
       <Setter Property="StrokeThickness" Value="1.7"/>
       <Setter Property="StrokeLineCap" Value="Round"/>
       <Setter Property="StrokeJoin" Value="Round"/>
@@ -172,7 +213,7 @@
       <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
     <Style Selector="Button.mnav TextBlock">
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="11.5"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="Margin" Value="0,5,0,0"/>
     </Style>
@@ -226,247 +267,144 @@
           </Border>
 
           <!-- ======================= Home ======================= -->
-          <StackPanel IsVisible="{Binding IsPortfolio}" Spacing="14">
+          <!-- Noro home: the account, one big balance, four actions, a safety tip when something is off,
+               and the tokens as cards. Nothing else on the page. -->
+          <StackPanel IsVisible="{Binding IsPortfolio}" Spacing="16">
 
-            <!-- Header: the crystal, the name and the open wallet; scan and notifications. -->
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,4,0,2">
-              <controls:BrandMark Kind="Mark" Width="52" Height="52" VerticalAlignment="Center"/>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                <TextBlock Text="Phobia" FontSize="21" FontWeight="SemiBold"/>
-                <Button Classes="mlink" Padding="0" Command="{Binding ToggleWalletSheetCommand}" HorizontalAlignment="Left"
-                        AutomationProperties.Name="{Binding [mobile.walletsTitle], Source={x:Static app:Loc.Instance}}">
-                  <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="{Binding ActiveWalletLabel}" FontSize="13.5" FontWeight="Normal"
-                               Foreground="{DynamicResource UmTextDim}" TextTrimming="CharacterEllipsis" MaxWidth="170"/>
-                    <Path Data="M6 9 L12 15 L18 9" Stroke="{DynamicResource UmTextDim}" StrokeThickness="1.8"
-                          StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
+            <!-- Account switcher, scan (Receive) and settings. -->
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,4,0,0">
+              <Button Classes="mchipacc" HorizontalAlignment="Left" Command="{Binding ToggleWalletSheetCommand}"
+                      AutomationProperties.Name="{Binding [mobile.walletsTitle], Source={x:Static app:Loc.Instance}}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Width="32" Height="32" CornerRadius="16" ClipToBounds="True" VerticalAlignment="Center">
+                    <controls:CrystalLogo Width="32" Height="32"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center" Spacing="0">
+                    <TextBlock Text="{Binding ActiveWalletLabel}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="150"/>
+                    <TextBlock Classes="mono" Text="{Binding ActiveAddressShort}" FontSize="11" Foreground="{DynamicResource UmTextDim}"
+                               IsVisible="{Binding HasActiveAddress}"/>
                   </StackPanel>
-                </Button>
-              </StackPanel>
-              <Button Grid.Column="2" Classes="micon" Command="{Binding QuickActionCommand}" CommandParameter="Receive"
+                  <Path Data="M6 9 L12 15 L18 9" Stroke="{DynamicResource UmTextDim}" StrokeThickness="1.8"
+                        StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button Grid.Column="1" Classes="micon" Command="{Binding QuickActionCommand}" CommandParameter="Receive"
                       AutomationProperties.Name="{Binding [nav.receive], Source={x:Static app:Loc.Instance}}">
                 <Path Data="M4 8 V5 C4 4.4 4.4 4 5 4 H8 M16 4 H19 C19.6 4 20 4.4 20 5 V8 M20 16 V19 C20 19.6 19.6 20 19 20 H16 M8 20 H5 C4.4 20 4 19.6 4 19 V16 M7 12 H17"/>
               </Button>
-              <Button Grid.Column="3" Classes="micon" Command="{Binding QuickActionCommand}" CommandParameter="Activity"
-                      AutomationProperties.Name="{Binding [nav.activity], Source={x:Static app:Loc.Instance}}">
-                <Panel>
-                  <Path Data="M6 16 V11 C6 7.7 8.7 5 12 5 C15.3 5 18 7.7 18 11 V16 L19.5 18 H4.5 Z M10 20.5 C10.4 21.4 11.1 22 12 22 C12.9 22 13.6 21.4 14 20.5"/>
-                  <Ellipse Width="8" Height="8" Fill="{DynamicResource UmAccentBright}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                           Margin="0,-6,-6,0" IsVisible="{Binding HasUnreadActivity}"/>
-                </Panel>
+              <Button Grid.Column="2" Classes="micon" Command="{Binding QuickActionCommand}" CommandParameter="Settings"
+                      AutomationProperties.Name="{Binding [nav.settings], Source={x:Static app:Loc.Instance}}">
+                <Path Data="M4 7 H14 M18 7 H20 M4 17 H6 M10 17 H20 M16 4.5 V9.5 M8 14.5 V19.5"/>
               </Button>
             </Grid>
 
-            <!-- Total balance. -->
-            <Border Classes="balance" Padding="0" ClipToBounds="True" MinHeight="150">
-              <Panel>
-                <StackPanel Margin="18,20,18,16" Spacing="6" HorizontalAlignment="Left">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="{Binding [common.total], Source={x:Static app:Loc.Instance}}" FontSize="12.5" Classes="soft"
-                               LetterSpacing="1.2" VerticalAlignment="Center"/>
-                    <Button Classes="mlink" Padding="2" Command="{Binding ToggleBalanceHiddenCommand}" VerticalAlignment="Center"
-                            AutomationProperties.Name="{Binding HideBalanceLabel}">
-                      <Path Data="M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z M12 9.5 C13.4 9.5 14.5 10.6 14.5 12 C14.5 13.4 13.4 14.5 12 14.5 C10.6 14.5 9.5 13.4 9.5 12 C9.5 10.6 10.6 9.5 12 9.5 Z"
-                            Stroke="#FFFFFF" StrokeThickness="1.6" Width="17" Height="17" Stretch="Uniform"/>
-                    </Button>
-                  </StackPanel>
-                  <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <TextBlock Text="{Binding CurrencySymbol}" FontSize="34" FontWeight="Medium" VerticalAlignment="Bottom" Margin="0,0,4,6"/>
-                    <TextBlock Text="{Binding BalanceDisplayMain}" FontSize="58" FontWeight="SemiBold" VerticalAlignment="Bottom" LineHeight="62"/>
-                    <TextBlock Text="{Binding BalanceDisplayCents}" FontSize="30" Classes="soft"
-                               VerticalAlignment="Bottom" Margin="1,0,0,7"/>
-                  </StackPanel>
-                  <Border Classes="change">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                      <TextBlock Text="{Binding PortfolioChangePercent}" Foreground="{Binding PortfolioChangeColor}" FontSize="14" FontWeight="SemiBold"/>
-                      <TextBlock Text="{Binding Change24hDelta}" Foreground="{Binding PortfolioChangeColor}" FontSize="14"/>
-                    </StackPanel>
-                  </Border>
-                  <Button Margin="0,8,0,0" Padding="12,8" CornerRadius="999" HorizontalAlignment="Left"
-                          Background="#24FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1"
-                          IsVisible="{Binding HasUnreadActivity}" Command="{Binding QuickActionCommand}" CommandParameter="Activity">
-                    <StackPanel Orientation="Horizontal" Spacing="9">
-                      <Path Data="M12 3 L19 6 V11 C19 15.5 16 18.8 12 20.5 C8 18.8 5 15.5 5 11 V6 Z" Fill="#FFFFFF"
-                            Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding UnreadActivityLabel}" FontSize="13" VerticalAlignment="Center"/>
-                      <Path Data="M9 6 L15 12 L9 18" Stroke="#FFFFFF" StrokeThickness="1.8"
-                            StrokeLineCap="Round" StrokeJoin="Round" Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center"/>
-                    </StackPanel>
-                  </Button>
-                </StackPanel>
-              </Panel>
-            </Border>
+            <!-- The balance: big, in the serif, centred; the day's move under it. -->
+            <StackPanel Spacing="8" Margin="0,18,0,6" HorizontalAlignment="Center">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2">
+                <TextBlock Classes="serif" Text="{Binding CurrencySymbol}" FontSize="44" VerticalAlignment="Bottom"/>
+                <TextBlock Classes="serif" Text="{Binding BalanceDisplayMain}" FontSize="52" VerticalAlignment="Bottom"/>
+                <TextBlock Classes="serif" Text="{Binding BalanceDisplayCents}" FontSize="30" Foreground="{DynamicResource UmTextDim}"
+                           VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                <Button Classes="mlink" Padding="8" Command="{Binding ToggleBalanceHiddenCommand}" VerticalAlignment="Center" Margin="4,0,0,0"
+                        AutomationProperties.Name="{Binding HideBalanceLabel}">
+                  <Path Data="M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z M12 9.5 C13.4 9.5 14.5 10.6 14.5 12 C14.5 13.4 13.4 14.5 12 14.5 C10.6 14.5 9.5 13.4 9.5 12 C9.5 10.6 10.6 9.5 12 9.5 Z"
+                        Stroke="{DynamicResource UmTextDim}" StrokeThickness="1.6" Width="18" Height="18" Stretch="Uniform"/>
+                </Button>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <TextBlock Text="{Binding Change24hDelta}" Foreground="{Binding PortfolioChangeColor}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Border Background="{Binding PortfolioChangeColor, Converter={StaticResource ChangeWash}}" CornerRadius="999" Padding="8,2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding PortfolioChangePercent}" Foreground="{Binding PortfolioChangeColor}" FontSize="13" FontWeight="SemiBold"/>
+                </Border>
+              </StackPanel>
+            </StackPanel>
 
-            <!-- Portfolio: what the coins held now were worth across the window, under the finger. -->
-            <!-- The chart takes its room once there is something to draw. -->
-            <Border Classes="mcard" IsVisible="{Binding HasPortfolioSeries}">
-              <Grid RowDefinitions="Auto,Auto,Auto">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding [mobile.portfolio], Source={x:Static app:Loc.Instance}}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                  <Border Grid.Column="1" CornerRadius="999" Background="{DynamicResource UmBgAlt}" BorderBrush="{DynamicResource UmBorder}"
-                          BorderThickness="1" Padding="3">
-                    <StackPanel Orientation="Horizontal">
-                      <Button Classes="mseg" Content="1D" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1D"
-                              Classes.active="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1D}"/>
-                      <Button Classes="mseg" Content="1W" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1W"
-                              Classes.active="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1W}"/>
-                      <Button Classes="mseg" Content="1M" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1M"
-                              Classes.active="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1M}"/>
-                      <Button Classes="mseg" Content="1Y" Command="{Binding SetPortfolioRangeCommand}" CommandParameter="1Y"
-                              Classes.active="{Binding PortfolioRange, Converter={StaticResource StringEquals}, ConverterParameter=1Y}"/>
-                    </StackPanel>
-                  </Border>
-                </Grid>
-                <Panel Grid.Row="1" Height="150" Margin="-6,12,-6,0">
-                  <controls:GlowChart Values="{Binding PortfolioSeries}" LineColor="{DynamicResource UmGlow}"
-                                      PointLabels="{Binding PortfolioPointLabels}" PointCaptions="{Binding PortfolioPointCaptions}"
-                                      MinSpanFraction="0.01"
-                                      EndLabel="{Binding HeroEndLabel}" EndCaption="{Binding [chart.now], Source={x:Static app:Loc.Instance}}"
-                                      LabelBackground="{DynamicResource UmCardAlt}" LabelBorder="{DynamicResource UmBorder2}"
-                                      LabelForeground="{DynamicResource UmText}" CaptionForeground="{DynamicResource UmTextMuted}"
-                                      IsVisible="{Binding HasPortfolioSeries}"/>
-                  <TextBlock IsVisible="{Binding !HasPortfolioSeries}" Text="{Binding PortfolioChartStatus}" TextWrapping="Wrap"
-                             HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" FontSize="12.5"
-                             Foreground="{DynamicResource UmTextMuted}"/>
-                </Panel>
-                <TextBlock Grid.Row="2" Text="{Binding PortfolioCaption}" FontSize="12.5" Margin="0,8,0,0"
-                           Foreground="{DynamicResource UmTextDim}" TextTrimming="CharacterEllipsis"/>
-              </Grid>
-            </Border>
-
-            <!-- Receive, Send, Swap, Buy. -->
+            <!-- Receive, Send (the main action), Swap, Buy. -->
             <UniformGrid Columns="4" ColumnSpacing="10">
               <Button Classes="mtile" Command="{Binding SelectSectionCommand}" CommandParameter="Receive">
-                <StackPanel Spacing="9">
-                  <Path Data="M12 3 V15 M12 15 L7 10 M12 15 L17 10 M5 20 H19"/>
+                <StackPanel Spacing="8">
+                  <Border Classes="mdisc"><Path Data="M12 4 V15 M12 15 L7.5 10.5 M12 15 L16.5 10.5 M5.5 20 H18.5"/></Border>
                   <TextBlock Text="{Binding [nav.receive], Source={x:Static app:Loc.Instance}}"/>
                 </StackPanel>
               </Button>
               <Button Classes="mtile" Command="{Binding SelectSectionCommand}" CommandParameter="Send">
-                <StackPanel Spacing="9">
-                  <Path Data="M12 20 V8 M12 8 L7 13 M12 8 L17 13 M5 3.5 H19"/>
+                <StackPanel Spacing="8">
+                  <Border Classes="mdisc main"><Path Data="M12 20 V9 M12 9 L7.5 13.5 M12 9 L16.5 13.5 M5.5 4 H18.5"/></Border>
                   <TextBlock Text="{Binding [nav.send], Source={x:Static app:Loc.Instance}}"/>
                 </StackPanel>
               </Button>
               <Button Classes="mtile" Command="{Binding SelectSectionCommand}" CommandParameter="Swap">
-                <StackPanel Spacing="9">
-                  <Path Data="M5 8 H18 L15 5 M19 16 H6 L9 19"/>
+                <StackPanel Spacing="8">
+                  <Border Classes="mdisc"><Path Data="M7 4 V19 M7 4 L3.5 7.5 M7 4 L10.5 7.5 M17 20 V5 M17 20 L13.5 16.5 M17 20 L20.5 16.5"/></Border>
                   <TextBlock Text="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}"/>
                 </StackPanel>
               </Button>
               <Button Classes="mtile" Command="{Binding SelectSectionCommand}" CommandParameter="Buy">
-                <StackPanel Spacing="9">
-                  <Path Data="M12 4 V20 M4 12 H20"/>
+                <StackPanel Spacing="8">
+                  <Border Classes="mdisc"><Path Data="M12 5 V19 M5 12 H19"/></Border>
                   <TextBlock Text="{Binding [mobile.buy], Source={x:Static app:Loc.Instance}}"/>
                 </StackPanel>
               </Button>
             </UniformGrid>
 
-            <!-- My assets. -->
-            <Border Classes="mcard" Padding="16,14,16,8">
-              <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding [mobile.myAssets], Source={x:Static app:Loc.Instance}}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                  <Button Grid.Column="1" Classes="mlink" Content="{Binding HomeAssetsToggleLabel}" Command="{Binding ToggleHomeAssetsCommand}"/>
-                </Grid>
-                <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Classes="mchip" Content="{Binding [filter.all], Source={x:Static app:Loc.Instance}}" Command="{Binding SetChainFilterCommand}" CommandParameter="All"
-                            Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=All}"/>
-                    <Button Classes="mchip" Content="Bitcoin" Command="{Binding SetChainFilterCommand}" CommandParameter="Bitcoin"
-                            Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=Bitcoin}"/>
-                    <Button Classes="mchip" Content="Ethereum" Command="{Binding SetChainFilterCommand}" CommandParameter="Ethereum"
-                            Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=Ethereum}"/>
-                    <Button Classes="mchip" Content="Solana" Command="{Binding SetChainFilterCommand}" CommandParameter="Solana"
-                            Classes.active="{Binding ChainFilter, Converter={StaticResource StringEquals}, ConverterParameter=Solana}"/>
-                  </StackPanel>
-                </ScrollViewer>
-                <ItemsControl ItemsSource="{Binding HomeAssets}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:HoldingRowViewModel">
-                      <Button Background="Transparent" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource UmBorder}" CornerRadius="0"
-                              Padding="0,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                              Command="{Binding #MobileRoot.((vm:MainViewModel)DataContext).OpenAssetDetailsCommand}" CommandParameter="{Binding Symbol}">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                          <Border Width="44" Height="44" CornerRadius="22" Background="{Binding BadgeBg}" ClipToBounds="True" VerticalAlignment="Center">
-                            <Panel>
-                              <TextBlock FontSize="19" FontWeight="Bold" Foreground="#FFFFFF" Text="{Binding BadgeGlyph}" IsVisible="{Binding !HasBadgeLogo}"
-                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                              <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                            </Panel>
-                          </Border>
-                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3" MinWidth="0">
-                            <TextBlock Text="{Binding Name}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                              <TextBlock Text="{Binding Symbol}" FontSize="12.5" Foreground="{DynamicResource UmTextDim}" VerticalAlignment="Center"/>
-                              <Border Background="{Binding ChangeColor, Converter={StaticResource ChangeWash}}" CornerRadius="999" Padding="6,1" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding ChangeLabel}" Foreground="{Binding ChangeColor}" FontSize="11" FontWeight="SemiBold"/>
-                              </Border>
-                            </StackPanel>
-                          </StackPanel>
-                          <!-- Narrow on purpose: at 96 the coin's name was cut to "T..." on a 390 px phone. -->
-                          <Viewbox Grid.Column="2" Width="56" Height="30" Stretch="Fill" VerticalAlignment="Center" IsVisible="{Binding HasSpark}">
-                            <Canvas Width="110" Height="30">
-                              <Path Data="{Binding Spark, Converter={StaticResource SmoothLine}}" Stroke="{Binding ChangeColor}"
-                                    StrokeThickness="5" Opacity="0.16" StrokeLineCap="Round" StrokeJoin="Round"/>
-                              <Path Data="{Binding Spark, Converter={StaticResource SmoothLine}}" Stroke="{Binding ChangeColor}"
-                                    StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round"/>
-                            </Canvas>
-                          </Viewbox>
-                          <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="3">
-                            <TextBlock Classes="mono" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right" Text="{Binding ValueLabel}"
-                                       IsVisible="{Binding #MobileRoot.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
-                            <TextBlock Classes="mono" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right" Text="••••"
-                                       IsVisible="{Binding #MobileRoot.((vm:MainViewModel)DataContext).IsBalanceHidden}"/>
-                            <TextBlock Classes="mono" FontSize="12" Foreground="{DynamicResource UmTextDim}" HorizontalAlignment="Right"
-                                       Text="{Binding AmountLabel}" TextTrimming="CharacterEllipsis" MaxWidth="130"
-                                       IsVisible="{Binding #MobileRoot.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
-                          </StackPanel>
-                        </Grid>
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
+            <!-- A safety tip, only while a protection is really off. -->
+            <Border Classes="mcard2" Padding="14" IsVisible="{Binding ShowSecurityTip}">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource UmWarnBg}" VerticalAlignment="Top">
+                  <Path Data="M12 3 L19 6 V11 C19 15.5 16 18.8 12 20.5 C8 18.8 5 15.5 5 11 V6 Z M12 9 V13 M12 16 V16.2"
+                        Stroke="{DynamicResource UmWarn}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
+                        Width="20" Height="20" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <TextBlock Text="{Binding [noro.tipTitle], Source={x:Static app:Loc.Instance}}" FontSize="15" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding SecurityTipText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}"/>
+                  <Button Classes="mlink" Padding="0,8,0,0" HorizontalAlignment="Left" Command="{Binding SelectSectionCommand}" CommandParameter="Security"
+                          Content="{Binding [noro.review], Source={x:Static app:Loc.Instance}}"/>
+                </StackPanel>
+                <Button Grid.Column="2" Classes="mlink" Padding="10" VerticalAlignment="Top" Command="{Binding DismissSecurityTipCommand}"
+                        AutomationProperties.Name="{Binding [common.close], Source={x:Static app:Loc.Instance}}">
+                  <Path Data="M6 6 L18 18 M18 6 L6 18" Stroke="{DynamicResource UmTextDim}" StrokeThickness="1.8" StrokeLineCap="Round"
+                        Width="12" Height="12" Stretch="Uniform"/>
+                </Button>
+              </Grid>
             </Border>
 
-            <!-- Market overview: four tiles. -->
-            <Border Classes="mcard" Padding="16,14">
-              <StackPanel Spacing="12">
-                <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding [mobile.marketOverview], Source={x:Static app:Loc.Instance}}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                  <Button Grid.Column="1" Classes="mlink" Content="{Binding [mobile.seeAll], Source={x:Static app:Loc.Instance}}"
-                          Command="{Binding SelectSectionCommand}" CommandParameter="Market"/>
-                </Grid>
-                <ItemsControl ItemsSource="{Binding MarketOverviewRows}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <UniformGrid Columns="4"/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:MarketRowViewModel">
-                      <Button Background="Transparent" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource UmBorder}" CornerRadius="0" Padding="9,0"
-                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                              Command="{Binding #MobileRoot.((vm:MainViewModel)DataContext).OpenMarketCoinCommand}" CommandParameter="{Binding}">
-                        <!-- Ticker over its change: four columns on a phone leave no room for both on one line. -->
-                        <StackPanel Spacing="4">
-                          <TextBlock Text="{Binding Symbol}" FontSize="13" FontWeight="SemiBold"/>
-                          <TextBlock Text="{Binding ChangeLabel}" Foreground="{Binding ChangeColor}" FontSize="11"
-                                     TextTrimming="CharacterEllipsis"/>
-                          <Viewbox Height="26" Stretch="Fill" IsVisible="{Binding HasSpark}">
-                            <Canvas Width="110" Height="30">
-                              <Path Data="{Binding Spark, Converter={StaticResource SmoothLine}}" Stroke="{Binding ChangeColor}"
-                                    StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"/>
-                            </Canvas>
-                          </Viewbox>
-                        </StackPanel>
-                      </Button>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </Border>
+            <!-- The tokens, one card each. -->
+            <ItemsControl ItemsSource="{Binding HomeAssets}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HoldingRowViewModel">
+                  <Button Classes="mtoken" Command="{Binding #MobileRoot.((vm:MainViewModel)DataContext).OpenAssetDetailsCommand}" CommandParameter="{Binding Symbol}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                      <Border Width="44" Height="44" CornerRadius="22" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="12" FontWeight="Bold"
+                                   Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MinWidth="0">
+                        <TextBlock Text="{Binding Name}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding AmountLabel}" FontSize="12.5" Foreground="{DynamicResource UmTextDim}" TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding #MobileRoot.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
+                        <TextBlock Classes="serif" FontSize="16" HorizontalAlignment="Right" Text="{Binding ValueLabel}"
+                                   IsVisible="{Binding #MobileRoot.((vm:MainViewModel)DataContext).AreValuesVisible}"/>
+                        <TextBlock Classes="serif" FontSize="16" HorizontalAlignment="Right" Text="••••"
+                                   IsVisible="{Binding #MobileRoot.((vm:MainViewModel)DataContext).IsBalanceHidden}"/>
+                        <TextBlock Text="{Binding ChangeLabel}" Foreground="{Binding ChangeColor}" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,*">
+              <Button Classes="mlink" HorizontalAlignment="Left" Content="{Binding HomeAssetsToggleLabel}" Command="{Binding ToggleHomeAssetsCommand}"/>
+              <Button Grid.Column="1" Classes="mlink" HorizontalAlignment="Right" Command="{Binding ToggleQuickSheetCommand}"
+                      Content="{Binding [nav.more], Source={x:Static app:Loc.Instance}}"/>
+            </Grid>
           </StackPanel>
 
           <!-- ======================= Every other page ======================= -->
@@ -504,54 +442,51 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- Bottom bar: Home, Activity, the crystal, Explore, Settings. -->
-      <Border Grid.Row="1" Background="{DynamicResource UmBgAlt}" BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,1,0,0"
-              CornerRadius="24,24,0,0" Padding="6,4,6,10">
-        <Grid ColumnDefinitions="*,*,Auto,*,*">
-          <Button Classes="mnav" Classes.active="{Binding IsPortfolio}" Command="{Binding SelectSectionCommand}" CommandParameter="Portfolio">
+      <!-- Bottom bar: Wallet, Collections, Swap, History, Market. -->
+      <Border Grid.Row="1" Background="{DynamicResource UmBg}" BorderBrush="{DynamicResource UmBorder}" BorderThickness="0,1,0,0" Padding="4,4,4,8">
+        <Grid ColumnDefinitions="*,*,*,*,*">
+          <Button Grid.Column="0" Classes="mnav" Classes.active="{Binding IsPortfolio}" Command="{Binding SelectSectionCommand}" CommandParameter="Portfolio">
             <StackPanel>
-              <Path Data="M4 11 L12 4 L20 11 V20 H14.5 V14 H9.5 V20 H4 Z"/>
-              <!-- Shrinks a long label (“Налаштування”, “Einstellungen”) to its column instead of cutting it. -->
+              <Path Data="M4 8 C4 6.9 4.9 6 6 6 H18 C19.1 6 20 6.9 20 8 V17 C20 18.1 19.1 19 18 19 H6 C4.9 19 4 18.1 4 17 Z M4 10 H20 M15.5 14.5 H17"/>
+              <!-- Shrinks a long label to its column instead of cutting it. -->
               <Viewbox StretchDirection="DownOnly">
-                <TextBlock Text="{Binding [mobile.home], Source={x:Static app:Loc.Instance}}"/>
+                <TextBlock Text="{Binding [nav.wallet], Source={x:Static app:Loc.Instance}}"/>
               </Viewbox>
             </StackPanel>
           </Button>
-          <Button Grid.Column="1" Classes="mnav" Classes.active="{Binding IsActivityGroup}" Command="{Binding SelectSectionCommand}" CommandParameter="Activity">
-            <StackPanel>
-              <Path Data="M3 12 H7 L10 5 L14 19 L17 12 H21"/>
-              <Viewbox StretchDirection="DownOnly">
-                <TextBlock Text="{Binding [nav.activity], Source={x:Static app:Loc.Instance}}"/>
-              </Viewbox>
-            </StackPanel>
-          </Button>
-          <!-- The crystal: quick actions. -->
-          <Button Grid.Column="2" Width="70" Height="70" CornerRadius="35" Margin="10,-30,10,0" Padding="0"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  BorderBrush="{DynamicResource UmAccentBright}" BorderThickness="2"
-                  Command="{Binding ToggleQuickSheetCommand}"
-                  AutomationProperties.Name="{Binding [mobile.quickTitle], Source={x:Static app:Loc.Instance}}">
-            <Button.Background>
-              <RadialGradientBrush>
-                <GradientStop Color="{DynamicResource UmCardTop}" Offset="0"/>
-                <GradientStop Color="{DynamicResource UmCardBottom}" Offset="1"/>
-              </RadialGradientBrush>
-            </Button.Background>
-            <controls:BrandMark Kind="Mark" Width="40" Height="40"/>
-          </Button>
-          <Button Grid.Column="3" Classes="mnav" Classes.active="{Binding IsDiscoverGroup}" Command="{Binding SelectSectionCommand}" CommandParameter="Discover">
+          <Button Grid.Column="1" Classes="mnav" Classes.active="{Binding IsNfts}" Command="{Binding SelectSectionCommand}" CommandParameter="Nfts">
             <StackPanel>
               <Path Data="M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z"/>
+              <!-- Shrinks a long label to its column instead of cutting it. -->
               <Viewbox StretchDirection="DownOnly">
-                <TextBlock Text="{Binding [mobile.explore], Source={x:Static app:Loc.Instance}}"/>
+                <TextBlock Text="{Binding [nav.collections], Source={x:Static app:Loc.Instance}}"/>
               </Viewbox>
             </StackPanel>
           </Button>
-          <Button Grid.Column="4" Classes="mnav" Classes.active="{Binding IsSettings}" Command="{Binding SelectSectionCommand}" CommandParameter="Settings">
+          <Button Grid.Column="2" Classes="mnav" Classes.active="{Binding IsSwap}" Command="{Binding SelectSectionCommand}" CommandParameter="Swap">
             <StackPanel>
-              <Path Data="M12 9 C13.7 9 15 10.3 15 12 C15 13.7 13.7 15 12 15 C10.3 15 9 13.7 9 12 C9 10.3 10.3 9 12 9 Z M12 3 V5.5 M12 18.5 V21 M3 12 H5.5 M18.5 12 H21 M5.6 5.6 L7.4 7.4 M16.6 16.6 L18.4 18.4 M5.6 18.4 L7.4 16.6 M16.6 7.4 L18.4 5.6"/>
+              <Path Data="M7 4 V19 M7 4 L3.5 7.5 M7 4 L10.5 7.5 M17 20 V5 M17 20 L13.5 16.5 M17 20 L20.5 16.5"/>
+              <!-- Shrinks a long label to its column instead of cutting it. -->
               <Viewbox StretchDirection="DownOnly">
-                <TextBlock Text="{Binding [nav.settings], Source={x:Static app:Loc.Instance}}"/>
+                <TextBlock Text="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}"/>
+              </Viewbox>
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="3" Classes="mnav" Classes.active="{Binding IsActivityGroup}" Command="{Binding SelectSectionCommand}" CommandParameter="Activity">
+            <StackPanel>
+              <Path Data="M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z M12 8 V12 L15 14"/>
+              <!-- Shrinks a long label to its column instead of cutting it. -->
+              <Viewbox StretchDirection="DownOnly">
+                <TextBlock Text="{Binding [nav.history], Source={x:Static app:Loc.Instance}}"/>
+              </Viewbox>
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="4" Classes="mnav" Classes.active="{Binding IsMarket}" Command="{Binding SelectSectionCommand}" CommandParameter="Market">
+            <StackPanel>
+              <Path Data="M12 3.5 C16.7 3.5 20.5 7.3 20.5 12 C20.5 16.7 16.7 20.5 12 20.5 C7.3 20.5 3.5 16.7 3.5 12 C3.5 7.3 7.3 3.5 12 3.5 Z M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z"/>
+              <!-- Shrinks a long label to its column instead of cutting it. -->
+              <Viewbox StretchDirection="DownOnly">
+                <TextBlock Text="{Binding [nav.market], Source={x:Static app:Loc.Instance}}"/>
               </Viewbox>
             </StackPanel>
           </Button>

@@ -20,6 +20,7 @@ public static class Theming
 
     public static IReadOnlyList<ThemeOption> Themes { get; } =
     [
+        new("noro", "Noro"),
         new("altumptic", "Paper"),
         new("snow", "Snow"),
         new("sand", "Sand"),
@@ -30,7 +31,7 @@ public static class Theming
     ];
 
     /// <summary>The theme a fresh install opens in. A saved theme that no longer exists falls back to it.</summary>
-    public const string DefaultTheme = "altumptic";
+    public const string DefaultTheme = "noro";
 
     /// <summary>Order matters only for readability; every theme must define every key.</summary>
     private static readonly string[] Keys =
@@ -48,7 +49,7 @@ public static class Theming
     // the maker's mark is drawn in ink. The default is the blue of the wallet's own logo; the user may
     // pick another. Order: accent, accent (bright), hover, selected fill, faint fill.
     private static readonly string[] AccentOnLight = ["#2457C5", "#2457C5", "#1C479F", "#DCE6FA", "#E4ECFB"];
-    private static readonly string[] AccentOnDark = ["#8DB2F5", "#8DB2F5", "#A9C5F8", "#22324F", "#1B2638"];
+    private static readonly string[] AccentOnDark = ["#7DB6FF", "#7DB6FF", "#A5CBFF", "#1B3556", "#16273D"];
 
     public const string DefaultAccent = "blue";
 
@@ -88,6 +89,15 @@ public static class Theming
     // bg        bgAlt      card       input      cardAlt    hover      bd         bd2        bd3        accent     accentBr   accentHv   accentSel  accentDim  text       textSoft   textDim    textMut    pos        inverse    inverseHv  inverseTx
     private static readonly Dictionary<string, string[]> Palettes = new()
     {
+        // Noro — the product's own look: cool graphite, one blue, serif sums.
+        ["noro"] =
+        [
+            "#14161B", "#101216", "#1F2229", "#1F2229", "#2A2E37", "#2A2E37",
+            "#23262E", "#2A2E37", "#3A3F4A",
+            .. AccentOnDark,
+            "#F3F4F6", "#D5D8DE", "#9AA1AD", "#858C99", "#4FD18B",
+            "#F3F4F6", "#FFFFFF", "#14161B",
+        ],
         // Paper — the house itself: warm paper and near-black ink.
         ["altumptic"] =
         [
@@ -157,9 +167,9 @@ public static class Theming
 
     // The colours that mean something, readable on the page they are on: pale on the dark themes,
     // deep on the light ones.
-    public static string WarnHex => IsLightTheme(Current) ? "#7A5200" : "#E7CA83";
-    public static string DangerHex => IsLightTheme(Current) ? "#A12622" : "#E09A9A";
-    public static string OkHex => IsLightTheme(Current) ? "#1D7347" : "#8FCB9B";
+    public static string WarnHex => IsLightTheme(Current) ? "#7A5200" : Current == "noro" ? "#FFA05A" : "#E7CA83";
+    public static string DangerHex => IsLightTheme(Current) ? "#A12622" : Current == "noro" ? "#FF8A70" : "#E09A9A";
+    public static string OkHex => IsLightTheme(Current) ? "#1D7347" : Current == "noro" ? "#4FD18B" : "#8FCB9B";
     public static string InfoHex => IsLightTheme(Current) ? "#1B5E7E" : "#8FB8CB";
     public static string MutedHex => PaletteOf(Current)![Keys[17]];
     public static string TextHex => PaletteOf(Current)!["UmText"];
@@ -311,13 +321,25 @@ public static class Theming
         resources["UmIsHouse"] = true;
         resources["UmIsScenic"] = false;
 
-        resources["UmWarn"] = new SolidColorBrush(Color.Parse(light ? "#7A5200" : "#E7CA83"));
-        resources["UmWarnEdge"] = new SolidColorBrush(Color.Parse(light ? "#D3AE55" : "#7A6230"));
-        resources["UmWarnBg"] = new SolidColorBrush(Color.Parse(light ? "#F7EBCB" : "#2A2418"));
-        resources["UmDanger"] = new SolidColorBrush(Color.Parse(light ? "#A12622" : "#E09A9A"));
-        resources["UmDangerEdge"] = new SolidColorBrush(Color.Parse(light ? "#D9948F" : "#7A3034"));
-        resources["UmDangerBg"] = new SolidColorBrush(Color.Parse(light ? "#F7DEDB" : "#2A1618"));
-        resources["UmOk"] = new SolidColorBrush(Color.Parse(light ? "#1D7347" : "#8FCB9B"));
+        var noro = id == "noro";
+        resources["UmWarn"] = new SolidColorBrush(Color.Parse(light ? "#7A5200" : noro ? "#FFA05A" : "#E7CA83"));
+        resources["UmWarnEdge"] = new SolidColorBrush(Color.Parse(light ? "#D3AE55" : noro ? "#6B4A2E" : "#7A6230"));
+        resources["UmWarnBg"] = new SolidColorBrush(Color.Parse(light ? "#F7EBCB" : noro ? "#3A2C25" : "#2A2418"));
+        resources["UmDanger"] = new SolidColorBrush(Color.Parse(light ? "#A12622" : noro ? "#FF8A70" : "#E09A9A"));
+        resources["UmDangerEdge"] = new SolidColorBrush(Color.Parse(light ? "#D9948F" : noro ? "#6B3A33" : "#7A3034"));
+        resources["UmDangerBg"] = new SolidColorBrush(Color.Parse(light ? "#F7DEDB" : noro ? "#3A2326" : "#2A1618"));
+        resources["UmOk"] = new SolidColorBrush(Color.Parse(light ? "#1D7347" : noro ? "#4FD18B" : "#8FCB9B"));
+        resources["UmOkBg"] = new SolidColorBrush(Color.Parse(light ? "#DDF1E4" : noro ? "#1C302B" : "#17291F"));
+        resources["UmOkEdge"] = new SolidColorBrush(Color.Parse(light ? "#9CCDB0" : noro ? "#2C5A48" : "#2C5A48"));
+        resources["UmInactiveIcon"] = new SolidColorBrush(Color.Parse(noro ? "#7C8390" : light ? "#66645C" : "#8F8D85"));
+        if (noro)
+        {
+            // The main action: blue with white type, as a pill. Links and active tabs use the light blue.
+            resources["UmPrimaryFill"] = new SolidColorBrush(Color.Parse("#1677F2"));
+            resources["UmPrimaryFillHover"] = new SolidColorBrush(Color.Parse("#3D8DF5"));
+            resources["UmAccentText"] = new SolidColorBrush(Colors.White);
+            resources["UmNavActiveFill"] = new SolidColorBrush(Color.FromArgb(0x29, 125, 182, 255));
+        }
 
         // The application's own defaults for these keys (App.axaml) would win over a merged dictionary,
         // so they step aside the first time; from then on the theme lives only in its dictionary.

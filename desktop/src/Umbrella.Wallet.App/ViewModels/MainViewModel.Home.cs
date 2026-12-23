@@ -33,7 +33,11 @@ public partial class MainViewModel
     /// <summary>Assets and recent transactions side by side once there is room, stacked otherwise.</summary>
     public int HomeColumns => WindowWidth >= 1240 && !MobileMode ? 2 : 1;
 
-    partial void OnWindowWidthChanged(double value) => OnPropertyChanged(nameof(HomeColumns));
+    partial void OnWindowWidthChanged(double value)
+    {
+        OnPropertyChanged(nameof(HomeColumns));
+        OnPropertyChanged(nameof(ShowHomeRail));
+    }
 
     // ================= the balance chart =================
 
