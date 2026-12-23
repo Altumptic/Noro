@@ -72,6 +72,7 @@ public partial class MainViewModel
         new("sec.sendPw", "Privacy", ["sec.sendPw", "sec.sendPwOnBody"], "send password confirm пароль надсилання отправка"),
         new("settings.richData", "Privacy", ["settings.richData", "settings.richDataHint"], "market data coingecko ринкові дані рыночные данные"),
         new("addrchk.title", "Privacy", ["addrchk.title", "addrchk.hint", "addrchk.placeholder"], "address check verify scam перевірка адреси проверка адреса"),
+        new("about.rules", "Guide", ["about.rules", "first.readTermsShort", "first.readPrivacyShort", "about.securityPolicy", "about.support"], "terms privacy rules documents policy support умови конфіденційність правила документи підтримка"),
         new("about.title", "Guide", ["about.title", "about.licence", "about.licenceBody", "about.verify", "about.repo", "about.releases", "sec.tgChannel", "about.trademark", "about.notices"], "about version licence license publisher про версія ліцензія лицензия"),
         new("settings.documentation", "Guide", ["settings.documentation", "settings.openGuide"], "guide help docs manual документація довідка інструкція документация справка"),
         new("settings.backupFile", "Backup", ["settings.backupFile", "settings.backupHint", "settings.saveBackup", "settings.restoreBackup", "settings.verifyBackup", "settings.verifyBackupPw", "settings.verifyBackupBtn", "settings.pwVsPhrase", "settings.restoreNote"], "backup restore export import file резервна копія відновлення бекап резервная копия"),
