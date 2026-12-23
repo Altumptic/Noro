@@ -467,6 +467,7 @@ public partial class MainViewModel : ViewModelBase
         ApplyMarketHoldings();
         RebuildMarketOverview();
         RepaintOpenChart();
+        LoadPriceAlerts();         // their prices are written in the currency too
         NotifyFiatEntry();
     }
 
@@ -1536,6 +1537,7 @@ public partial class MainViewModel : ViewModelBase
         // The chosen currency from the rates saved last time — symbol and rate together, never one without
         // the other; dollars (and "USD" in the caption) until a rate for it has been read once.
         Fx.Use(_uiSettings.Currency, _fxCache.RateFor(_uiSettings.Currency));
+        LoadPriceAlerts();
         if (FetchCurrencyOnStart) _ = RefreshMarketAsync(); // live prices, and fresh currency rates with them
         RefreshHoldings();
         RecalcBalance();
@@ -3520,6 +3522,7 @@ public partial class MainViewModel : ViewModelBase
         var result = DataWiper.WipeAll(_registry.DataDirectory);
         Panic.EnsureExists();        // part of every install, set or not — now noise again
         _uiSettings.ForgetWallet();  // or the next save writes the wallet's name back
+        LoadPriceAlerts();
 
         // Every vault file (Main + additional) was just erased — rebuild the registry from the now
         // empty state and reset the add-wallet flags so onboarding starts clean.
@@ -4494,6 +4497,7 @@ public partial class MainViewModel : ViewModelBase
             SaveMarketCache();
             ApplyWatchlist();
             ApplyMarketHoldings();
+            CheckPriceAlerts(prices.ToDictionary(p => p.Key, p => p.Value.Usd));
             // The open coin's headline price follows the list; it was set once, when the coin was opened.
             if (HasChart && Market.FirstOrDefault(m => m.Symbol == SelectedMarketSymbol) is { HasPrice: true } open)
             {

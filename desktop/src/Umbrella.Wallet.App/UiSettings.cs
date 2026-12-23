@@ -147,6 +147,9 @@ public sealed class UiSettings
     /// leaves this device and is not tied to any account.</summary>
     public string Watchlist { get; set; } = "";
 
+    /// <summary>Price alerts in <see cref="PriceAlert.Write"/>'s form. Kept and checked on this device only.</summary>
+    public string PriceAlerts { get; set; } = "";
+
     /// <summary>A user-chosen label for this wallet, shown in the top bar; blank uses the brand only.</summary>
     public string WalletName { get; set; } = "";
 
@@ -179,7 +182,7 @@ public sealed class UiSettings
     /// the app looks and behaves, which it must know even when the device key is gone.</summary>
     private static readonly string[] PrivateFields =
     [
-        nameof(WalletName), nameof(Watchlist), nameof(CustomProxyUri), nameof(MoneroNode), nameof(ChainEndpoints),
+        nameof(WalletName), nameof(Watchlist), nameof(PriceAlerts), nameof(CustomProxyUri), nameof(MoneroNode), nameof(ChainEndpoints),
         nameof(KeyFilePath), nameof(AvatarPath), nameof(BannerPath), nameof(SidebarBackgroundPath),
         nameof(LockBackgroundPath),
     ];
@@ -253,6 +256,7 @@ public sealed class UiSettings
         Sealed = null;
         WalletName = "";
         Watchlist = "";
+        PriceAlerts = "";
         AvatarPath = "";
         BannerPath = "";
         SidebarBackgroundPath = "";

@@ -663,9 +663,10 @@ public partial class MainViewModel
                 StatusMessage = Loc.Instance["status.swapBroadcast"];
                 InvalidateSwap();
                 SwapAmount = string.Empty;
-                PushActivity("Swap", $"{from}→{to}", $"-{Fmt(plan.AmountIn)}", Shorten(fresh.InboundAddress), "now", track);
+                var row = PushActivity("Swap", $"{from}→{to}", $"-{Fmt(plan.AmountIn)}", Shorten(fresh.InboundAddress), "now", track, "Pending");
                 TrackSwap(new PendingSwap(SwapProvider.Thorchain, plan.From, plan.To, plan.AmountIn, fresh.ExpectedOut,
-                    fresh.InboundAddress, fresh.Memo, null, txid));
+                    fresh.InboundAddress, fresh.Memo, null, txid,
+                    row?.UnixMs ?? DateTimeOffset.Now.ToUnixTimeMilliseconds()));
                 await RefreshLiveDataAsync();
             }
             else
@@ -921,18 +922,16 @@ public partial class MainViewModel
             case SwapProvider.Exolix when swap.OrderId is not null:
                 raw = await _exolix.StatusAsync(swap.OrderId);
                 break;
+            case SwapProvider.Thorchain when swap.TxId is not null:
+                detail = await _thorchain.StatusAsync(swap.TxId);
+                raw = detail?.Status;
+                break;
             default:
                 raw = null;
                 break;
         }
         if (!ReferenceEquals(swap, _trackedSwap)) return true;
-        if (raw is null)
-        {
-            // THORChain is followed on its own tracker page, not here: its entry is closed so that it
-            // is not picked up again at every unlock.
-            if (swap.Provider == SwapProvider.Thorchain) UpsertSwap(ToEntry(swap, "SENT", ended: true));
-            return swap.Provider == SwapProvider.Thorchain;
-        }
+        if (raw is null) return false;
 
         var (key, ended) = SwapStatusKey(raw);
         var text = SwapStatusText(key, swap, detail);
@@ -968,7 +967,11 @@ public partial class MainViewModel
                 var until = detail.Deadline is { } deadline ? deadline.ToLocalTime().ToString("HH:mm", Fx.Culture) : "—";
                 return string.Format(L["swap.st.incompleteDetail"], detail.Deposited, detail.Quoted, swap.From.Symbol, until);
             case "swap.st.done" when detail.Delivered is not null:
-                return string.Format(L["swap.st.doneDetail"], detail.Delivered, swap.To.Symbol);
+                var done = string.Format(L["swap.st.doneDetail"], detail.Delivered, swap.To.Symbol);
+                // A swap run in parts can end with one of them sent back.
+                return decimal.TryParse(detail.Refunded, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var back) && back > 0
+                    ? $"{done}. {string.Format(L["swap.st.refundedDetail"], detail.Refunded, swap.From.Symbol)}"
+                    : done;
             case "swap.st.refunded" when detail.Refunded is not null:
                 return string.Format(L["swap.st.refundedDetail"], detail.Refunded, swap.From.Symbol);
             default:

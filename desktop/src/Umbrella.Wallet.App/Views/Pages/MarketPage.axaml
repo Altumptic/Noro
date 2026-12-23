@@ -145,6 +145,36 @@
       </Border>
     </Grid>
 
+    <!-- Price alerts: checked against the prices this page reads anyway. A reached one is filled until dismissed. -->
+    <Border Classes="card" IsVisible="{Binding HasPriceAlerts}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="eyebrow" Text="{Binding [alert.title], Source={x:Static app:Loc.Instance}}"/>
+        <ItemsControl ItemsSource="{Binding PriceAlerts}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:PriceAlert">
+              <Button Classes="chip" Margin="0,0,8,8" Classes.active="{Binding Reached}"
+                      AutomationProperties.Name="{Binding [alert.remove], Source={x:Static app:Loc.Instance}}"
+                      AutomationProperties.HelpText="{Binding Label}"
+                      ToolTip.Tip="{Binding [alert.remove], Source={x:Static app:Loc.Instance}}"
+                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemovePriceAlertCommand}"
+                      CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="mono" Text="{Binding Label}"/>
+                  <TextBlock Text="{Binding [alert.reachedShort], Source={x:Static app:Loc.Instance}}" IsVisible="{Binding Reached}"/>
+                  <TextBlock Text="✕"/>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource UmTextMuted}"
+                   Text="{Binding [alert.hint], Source={x:Static app:Loc.Instance}}"/>
+      </StackPanel>
+    </Border>
+
     <!-- Detail chart (click a coin) -->
     <Border Classes="card" IsVisible="{Binding HasChart}">
       <StackPanel Spacing="10">
@@ -324,6 +354,22 @@
             </Viewbox>
           </Panel>
         </Border>
+
+        <!-- A price alert for this coin. -->
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="460" HorizontalAlignment="Left">
+            <TextBox Text="{Binding PriceAlertInput, Mode=TwoWay}" MinWidth="170"
+                     Watermark="{Binding [alert.price], Source={x:Static app:Loc.Instance}}"
+                     AutomationProperties.Name="{Binding [alert.price], Source={x:Static app:Loc.Instance}}"/>
+            <TextBlock Grid.Column="1" Classes="mono" FontSize="12" VerticalAlignment="Center"
+                       Foreground="{DynamicResource UmTextMuted}" Text="{Binding PriceAlertCurrency}"/>
+            <Button Grid.Column="2" Classes="chip" Content="{Binding [alert.add], Source={x:Static app:Loc.Instance}}"
+                    Command="{Binding AddPriceAlertCommand}"/>
+          </Grid>
+          <TextBlock Text="{Binding PriceAlertError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}"
+                     AutomationProperties.LiveSetting="Polite"
+                     IsVisible="{Binding PriceAlertError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
 
         <!-- Uniswap-style stats row (24h), from the same Binance feed. -->
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" IsVisible="{Binding HasMarketStats}" Margin="0,4,0,0">
