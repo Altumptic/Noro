@@ -74,6 +74,15 @@ public static class VaultBackup
     /// </summary>
     private const string OtherWalletsKey = "otherWallets";
 
+    /// <summary>
+    /// Present when the main wallet had been removed from the list: its vault still travels (an older version
+    /// expects one there), but a restore never lists it again or puts it in place of a wallet that is there.
+    /// </summary>
+    private const string MainRemovedKey = "mainRemoved";
+
+    private static bool MainWasRemoved(IReadOnlyDictionary<string, string?> bundle) =>
+        bundle.TryGetValue(MainRemovedKey, out var mark) && !string.IsNullOrWhiteSpace(mark);
+
     /// <summary><paramref name="Watched"/> is the wallet's sealed watched-address files, by the tag in their
     /// name: the wallet gets a new id where it is restored, and the list opens with its secret, not its id.</summary>
     private sealed record OtherWallet(
@@ -163,6 +172,7 @@ public static class VaultBackup
                 [VaultBytesKey] = Convert.ToBase64String(
                     await File.ReadAllBytesAsync(AppPaths.VaultFile, ct)),
                 [OtherWalletsKey] = others.Count > 0 ? JsonSerializer.Serialize(others) : null,
+                [MainRemovedKey] = registry.Wallets.Any(w => w.IsLegacy) ? null : "yes",
                 ["watchAddresses"] = await ReadIfPresentAsync(AppPaths.WatchAddressesFile, ct),
                 [WatchedKey] = await MainWatchedFilesAsync(ct),
                 // A watch-only wallet's description (H.5), sealed by the key its vault holds: without it
@@ -177,7 +187,8 @@ public static class VaultBackup
             await File.WriteAllTextAsync(destinationPath, json, ct);
 
             var size = new FileInfo(destinationPath).Length;
-            var count = others.Count > 0 ? $" · {others.Count + 1} wallets" : "";
+            var listed = registry.Wallets.Count;
+            var count = listed > 1 ? $" · {listed} wallets" : "";
             return (true, $"Backup written · {size:N0} bytes{count} · still encrypted with your password");
         }
         catch (Exception ex)
@@ -229,10 +240,50 @@ public static class VaultBackup
                        (bundle.TryGetValue(WatchedKey, out var sealedWatch) && !string.IsNullOrWhiteSpace(sealedWatch));
         var hasExchanges = bundle.TryGetValue("exchanges", out var e) && !string.IsNullOrWhiteSpace(e);
 
-        var otherWallets = OtherWalletsFrom(bundle).Count;
+        // Which vaults hold what the backup gives back: the main one — or, when that wallet had been removed, the
+        // others, and it last.
+        var others = OtherWalletsFrom(bundle);
+        var mainSpec = bundle.TryGetValue(WatchSpecKey, out var spec) && !string.IsNullOrWhiteSpace(spec)
+            ? TryBase64(spec)
+            : null;
+        var candidates = new List<(byte[] Vault, byte[]? Spec)> { (vaultBytes, mainSpec) };
+        if (MainWasRemoved(bundle) && others.Count > 0)
+            candidates.InsertRange(0, others.Select(o => (o.Vault, o.Spec)));
+        var otherWallets = MainWasRemoved(bundle) && others.Count > 0 ? others.Count - 1 : others.Count;
 
-        // Decrypt the embedded vault via the real unlock path, against a throwaway temp copy so the
-        // live vault is never touched. The mnemonic is validated and then dropped, never surfaced.
+        var reason = VaultBackupReason.WrongPassword;
+        var watchOnly = false;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var (found, holdsAKey) = await CheckVaultAsync(candidates[i].Vault, candidates[i].Spec, password, ct);
+            if (i == 0 || found != VaultBackupReason.WrongPassword) (reason, watchOnly) = (found, holdsAKey);
+            if (found != VaultBackupReason.WrongPassword) break;
+        }
+
+        var message = reason switch
+        {
+            VaultBackupReason.Verified when watchOnly => "Backup verified — it decrypts with this password and holds a watch-only wallet.",
+            VaultBackupReason.Verified => "Backup verified — it decrypts with this password and holds a valid recovery phrase.",
+            VaultBackupReason.WrongPassword => "Could not decrypt the backup — wrong password, or the backup is damaged.",
+            VaultBackupReason.DamagedPhrase when watchOnly => "The backup holds a watch-only wallet, but not what it watches — the backup is damaged.",
+            VaultBackupReason.DamagedPhrase => "The backup decrypted, but its recovery phrase is not valid — the backup is damaged.",
+            _ => "The backup's vault is corrupt or from an unsupported version.",
+        };
+        return new VaultBackupVerification(reason == VaultBackupReason.Verified, message, exportedUtc, hasWatch,
+            hasExchanges, reason, reason == VaultBackupReason.Verified ? otherWallets : 0);
+    }
+
+    private static byte[]? TryBase64(string text)
+    {
+        try { return Convert.FromBase64String(text); }
+        catch (FormatException) { return null; }
+    }
+
+    /// <summary>Opens one vault of a backup by the real unlock path, on a throwaway copy, so nothing live is
+    /// touched. What it holds is checked and dropped, never surfaced.</summary>
+    private static async Task<(VaultBackupReason Reason, bool WatchOnly)> CheckVaultAsync(
+        byte[] vaultBytes, byte[]? spec, string password, CancellationToken ct)
+    {
         var tempPath = Path.Combine(Path.GetTempPath(), $"umbrella-verify-{Guid.NewGuid():N}.json");
         try
         {
@@ -242,55 +293,32 @@ public static class VaultBackup
             // A watch-only wallet holds a key, not a phrase: verified when it opens its description.
             if (WatchWalletFile.IsWatchSecret(mnemonic))
             {
-                if (!bundle.TryGetValue(WatchSpecKey, out var spec) || string.IsNullOrWhiteSpace(spec))
-                    return new VaultBackupVerification(false,
-                        "The backup holds a watch-only wallet, but not what it watches — the backup is damaged.",
-                        exportedUtc, hasWatch, hasExchanges, VaultBackupReason.DamagedPhrase);
-                await File.WriteAllBytesAsync(WatchWalletFile.PathFor(tempPath), Convert.FromBase64String(spec), ct);
+                if (spec is null) return (VaultBackupReason.DamagedPhrase, true);
+                await File.WriteAllBytesAsync(WatchWalletFile.PathFor(tempPath), spec, ct);
                 try
                 {
                     WatchWalletFile.Load(tempPath, mnemonic);
                 }
                 catch
                 {
-                    return new VaultBackupVerification(false,
-                        "The backup holds a watch-only wallet whose description does not open — the backup is damaged.",
-                        exportedUtc, hasWatch, hasExchanges, VaultBackupReason.DamagedPhrase);
+                    return (VaultBackupReason.DamagedPhrase, true);
                 }
 
-                return new VaultBackupVerification(true,
-                    "Backup verified — it decrypts with this password and holds a watch-only wallet.",
-                    exportedUtc, hasWatch, hasExchanges, VaultBackupReason.Verified, otherWallets);
+                return (VaultBackupReason.Verified, true);
             }
 
-            var check = new Bip39MnemonicService().Validate(mnemonic);
-            if (!check.IsValid)
-                return new VaultBackupVerification(false,
-                    "The backup decrypted, but its recovery phrase is not valid — the backup is damaged.",
-                    exportedUtc, hasWatch, hasExchanges, VaultBackupReason.DamagedPhrase);
-
-            return new VaultBackupVerification(true,
-                "Backup verified — it decrypts with this password and holds a valid recovery phrase.",
-                exportedUtc, hasWatch, hasExchanges, VaultBackupReason.Verified, otherWallets);
+            return new Bip39MnemonicService().Validate(mnemonic).IsValid
+                ? (VaultBackupReason.Verified, false)
+                : (VaultBackupReason.DamagedPhrase, false);
         }
-        catch (UnauthorizedAccessException)
-        {
-            return new VaultBackupVerification(false,
-                "Could not decrypt the backup — wrong password, or the backup is damaged.",
-                exportedUtc, hasWatch, hasExchanges, VaultBackupReason.WrongPassword);
-        }
-        catch (ArgumentException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or ArgumentException)
         {
             // The vault password must be ≥12 chars; a shorter one can never be correct.
-            return new VaultBackupVerification(false,
-                "Could not decrypt the backup — wrong password, or the backup is damaged.",
-                exportedUtc, hasWatch, hasExchanges, VaultBackupReason.WrongPassword);
+            return (VaultBackupReason.WrongPassword, false);
         }
         catch (Exception ex) when (ex is InvalidDataException or NotSupportedException or FormatException)
         {
-            return new VaultBackupVerification(false,
-                "The backup's vault is corrupt or from an unsupported version.",
-                exportedUtc, hasWatch, hasExchanges, VaultBackupReason.CorruptVault);
+            return (VaultBackupReason.CorruptVault, false);
         }
         finally
         {
@@ -341,6 +369,17 @@ public static class VaultBackup
             }
 
             Directory.CreateDirectory(AppPaths.DataRoot);
+            registry ??= new WalletRegistry();
+            registry.ReloadFromDisk();
+
+            // A main wallet that had been removed when the backup was made comes back only where there is no
+            // vault in its place, and then as removed. Where there is one, it stays as it is: only the others come.
+            var mainRemoved = MainWasRemoved(bundle) && OtherWalletsFrom(bundle).Count > 0;
+            if (mainRemoved && File.Exists(AppPaths.VaultFile))
+            {
+                var brought = await AddOtherWalletsAsync(registry, OtherWalletsFrom(bundle), ct);
+                return (true, Restored(brought, plainListLeftOut: false));
+            }
 
             // The current vault is COPIED aside, then replaced in one move: moving it away first and
             // writing the new one after left no vault at all whenever that write failed.
@@ -352,6 +391,8 @@ public static class VaultBackup
 
             var sameVault = File.Exists(AppPaths.VaultFile) &&
                             File.ReadAllBytes(AppPaths.VaultFile).AsSpan().SequenceEqual(vaultBytes);
+            // A removed main wallet waiting on this device keeps its place under Removed, with its watch list.
+            var keptId = sameVault ? null : registry.SetAsideRemovedMain();
             await AtomicFile.WriteAllBytesAsync(AppPaths.VaultFile, vaultBytes, ct);
 
             // The description of a watch-only wallet goes back beside its vault; one left from the
@@ -365,7 +406,10 @@ public static class VaultBackup
             // match a list's name), so the restored wallet reads only what its own backup carried.
             var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
             foreach (var old in WalletDataKey.FilesOf(WatchAddressStore.WatchedFolder, "main"))
-                File.Move(old, $"{old}.replaced-{stamp}");
+                File.Move(old, keptId is null
+                    ? $"{old}.replaced-{stamp}"
+                    : Path.Combine(WatchAddressStore.WatchedFolder,
+                        $"{WalletDataKey.SafeId(keptId)}-{Path.GetFileNameWithoutExtension(old)[^16..]}.bin"));
 
             // A plain list from a backup made before Beta 7 is not written back: nothing can tell which of
             // the wallets behind this vault (the real one, the duress decoy, a passphrase wallet) it belonged
@@ -393,22 +437,34 @@ public static class VaultBackup
 
             // The other wallets are added, never written over one that is here; the main one, whose password
             // the message names, is the one selected.
-            registry ??= new WalletRegistry();
             registry.ReloadFromDisk();
             registry.MainRestored(sameVault);
             var added = await AddOtherWalletsAsync(registry, OtherWalletsFrom(bundle), ct);
-            if (registry.Wallets.FirstOrDefault(w => w.IsLegacy) is { } main) registry.SetActive(main.Id);
+            if (registry.Wallets.FirstOrDefault(w => w.IsLegacy) is { } main)
+            {
+                registry.SetActive(main.Id);
+                if (mainRemoved && registry.Wallets.FirstOrDefault(w => !w.IsLegacy) is { } other)
+                {
+                    registry.SetActive(other.Id);
+                    registry.Remove(main.Id);
+                }
+            }
 
-            var done = "Backup restored · unlock with the password that made it";
-            if (added > 0) done += $". {added} more wallets were added to the list; each opens with its own password";
-            if (plainListLeftOut)
-                done += ". Its watched addresses come from an older version and were not restored: add them again.";
-            return (true, done);
+            return (true, Restored(added, plainListLeftOut));
         }
         catch (Exception ex)
         {
             return (false, $"Restore failed: {ex.Message}");
         }
+    }
+
+    private static string Restored(int added, bool plainListLeftOut)
+    {
+        var done = "Backup restored · unlock with the password that made it";
+        if (added > 0) done += $". {added} more wallets were added to the list; each opens with its own password";
+        if (plainListLeftOut)
+            done += ". Its watched addresses come from an older version and were not restored: add them again.";
+        return done;
     }
 
     private static async Task<int> AddOtherWalletsAsync(

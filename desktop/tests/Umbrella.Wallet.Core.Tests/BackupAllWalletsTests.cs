@@ -13,6 +13,8 @@ public sealed class BackupAllWalletsTests : IDisposable
         "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
     private const string Second =
         "legal winner thank year wave sausage worth useful legal winner thank yellow";
+    private const string Third =
+        "letter advice cage absurd amount doctor acoustic avoid letter advice cage above";
 
     private readonly string _backup = Path.Combine(Path.GetTempPath(), $"all-{Guid.NewGuid():N}.json");
 
@@ -48,6 +50,82 @@ public sealed class BackupAllWalletsTests : IDisposable
         var restored = fresh.Wallets.Single(w => !w.IsLegacy);
         var rows = await store.LoadAsync(WalletDataKey.For(restored.Id, Second));
         Assert.Equal("bc1qwatched", Assert.Single(rows).Address);
+    }
+
+    [Fact]
+    public async Task A_removed_main_wallet_stays_removed_through_a_backup()
+    {
+        var registry = await TwoWalletsAsync();
+        var other = registry.Wallets.Single(w => !w.IsLegacy);
+        registry.SetActive(other.Id);
+        registry.Remove("main");
+        await new EncryptedFileSeedVault(registry.VaultPathFor(other)).CreateAsync(Second, "a password set after it left");
+        Assert.True((await VaultBackup.ExportAsync(_backup, registry: registry)).Ok);
+
+        // Its password is checked against a wallet that is in the list, not only the removed one's.
+        var check = await VaultBackup.VerifyAsync(_backup, "a password set after it left");
+        Assert.True(check.Ok, check.Message);
+        Assert.Equal(0, check.OtherWallets);
+
+        Reset();
+        var fresh = new WalletRegistry();
+        var (ok, message) = await VaultBackup.RestoreAsync(_backup, registry: fresh);
+
+        Assert.True(ok, message);
+        var listed = Assert.Single(fresh.Wallets);
+        Assert.False(listed.IsLegacy);
+        Assert.Equal(listed.Id, fresh.Active!.Id);
+        Assert.Equal("main-wallet", Assert.Single(fresh.Removed).Key);
+        // And it stays that way at the next start.
+        Assert.False(Assert.Single(new WalletRegistry().Wallets).IsLegacy);
+    }
+
+    [Fact]
+    public async Task A_removed_main_wallet_in_a_backup_never_replaces_the_one_that_is_there()
+    {
+        var registry = await TwoWalletsAsync();
+        registry.SetActive(registry.Wallets.Single(w => !w.IsLegacy).Id);
+        registry.Remove("main");
+        Assert.True((await VaultBackup.ExportAsync(_backup, registry: registry)).Ok);
+
+        Reset();
+        await new EncryptedFileSeedVault(AppPaths.VaultFile).CreateAsync(Third, Password);
+        var here = await File.ReadAllBytesAsync(AppPaths.VaultFile);
+        var fresh = new WalletRegistry();
+        Assert.True((await VaultBackup.RestoreAsync(_backup, registry: fresh)).Ok);
+
+        Assert.Equal(here, await File.ReadAllBytesAsync(AppPaths.VaultFile));
+        Assert.Equal(2, fresh.Wallets.Count);
+        Assert.True(fresh.Active!.IsLegacy);
+    }
+
+    [Fact]
+    public async Task Restoring_another_backup_keeps_the_removed_main_wallet_restorable()
+    {
+        await new EncryptedFileSeedVault(AppPaths.VaultFile).CreateAsync(Third, Password);
+        Assert.True((await VaultBackup.ExportAsync(_backup, registry: new WalletRegistry())).Ok);
+        Reset();
+
+        var registry = await TwoWalletsAsync();
+        var store = new WatchAddressStore();
+        await store.SaveAsync(WalletDataKey.For("main", Phrase), [new WatchAddress("BTC", "bc1qmains", "Cold")]);
+        registry.Rename("main", "The first one");
+        registry.SetActive(registry.Wallets.Single(w => !w.IsLegacy).Id);
+        registry.Remove("main");
+
+        Assert.True((await VaultBackup.RestoreAsync(_backup, registry: registry)).Ok);
+
+        var waiting = Assert.Single(registry.Removed);
+        Assert.Equal("The first one", waiting.Label);
+        var back = registry.Restore(waiting.Key);
+        Assert.NotNull(back);
+        Assert.False(back.IsLegacy);
+        Assert.Equal(registry.Wallets.Count, registry.Wallets.Select(w => w.Id).Distinct().Count());
+        Assert.Equal(Phrase, await new EncryptedFileSeedVault(registry.VaultPathFor(back)).UnlockAsync(Password));
+        Assert.Equal("bc1qmains", Assert.Single(await store.LoadAsync(WalletDataKey.For(back.Id, Phrase))).Address);
+        // The wallet the backup brought is the main one, with its own name.
+        Assert.Equal(Third, await new EncryptedFileSeedVault(AppPaths.VaultFile).UnlockAsync(Password));
+        Assert.Equal("Main wallet", registry.Wallets.Single(w => w.IsLegacy).Label);
     }
 
     private static async Task<WalletRegistry> TwoWalletsAsync()

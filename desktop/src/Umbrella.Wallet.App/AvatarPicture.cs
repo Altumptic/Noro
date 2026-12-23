@@ -65,8 +65,10 @@ public static class AvatarPicture
             using var png = drawn.Encode(SKEncodedImageFormat.Png, 100);
             return (Prefix + Convert.ToBase64String(png.ToArray()), Outcome.Ok);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception)
         {
+            // Whatever a file chosen from disk does to the decoder (a picture too large to hold in memory
+            // throws a plain Exception), it costs the picture and nothing else.
             return (null, Outcome.NotAPicture);
         }
     }

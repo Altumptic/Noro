@@ -3649,6 +3649,7 @@ public partial class MainViewModel : ViewModelBase
         // next one may be a decoy opened in front of somebody.
         ClearDuressFields();
         ClearPanicFields();
+        ChangePwCurrent = ChangePwNew = ChangePwConfirm = string.Empty;
         _watchSpec = null;
         _watchSources.Clear();
         _watchScans.Clear();
@@ -3983,6 +3984,7 @@ public partial class MainViewModel : ViewModelBase
 
         await RunBusyAsync(async () =>
         {
+            var epoch = _lockEpoch;
             var changed = 0;
             foreach (var w in _registry.Wallets.ToList())
             {
@@ -4003,6 +4005,8 @@ public partial class MainViewModel : ViewModelBase
                 Fail("Current password is incorrect."); return;
             }
 
+            // Locked while the vaults were being written: the new password is not kept past that.
+            if (epoch != _lockEpoch) return;
             SetSessionPassword(ChangePwNew);
             _vault = BuildActiveVault();
             ChangePwCurrent = ChangePwNew = ChangePwConfirm = string.Empty;

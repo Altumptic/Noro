@@ -259,6 +259,32 @@ public sealed class WalletRegistry
         row.Id, row.Label ?? MainWalletName, IsLegacy: true, row.Color, row.Coins, row.MoneroScanFrom, row.Avatar);
 
     /// <summary>
+    /// Before another vault takes the main wallet's place: a main wallet waiting under Removed moves to the
+    /// removed folder with its row, so it can still be put back. Returns the id it will come back under, or null
+    /// when nothing was waiting.
+    /// </summary>
+    public string? SetAsideRemovedMain()
+    {
+        if (_wallets.Any(w => w.IsLegacy) || !File.Exists(_legacyVaultPath)) return null;
+        var removed = LoadRemoved();
+        var at = removed.FindIndex(r => r.Key == MainRemovedKey);
+        if (at < 0) return null;
+
+        // A new id: "main" is the one the wallet taking its place will have.
+        var id = NewId();
+        var key = $"{id}-{DateTime.UtcNow:yyyyMMddHHmmss}";
+        var target = Path.Combine(RemovedDir, key + ".vault.json");
+        Directory.CreateDirectory(RemovedDir);
+        File.Copy(_legacyVaultPath, target);
+        if (File.Exists(WatchWalletFile.PathFor(_legacyVaultPath)))
+            File.Copy(WatchWalletFile.PathFor(_legacyVaultPath), WatchWalletFile.PathFor(target));
+
+        removed[at] = removed[at] with { Key = key, Id = id };
+        SaveRemoved(removed);
+        return id;
+    }
+
+    /// <summary>
     /// After the main wallet's vault was written from a backup: it is listed again if it had been removed,
     /// and when it is not the very vault that was there before, it starts without the name, colour, coin
     /// list, picture and Monero scan height of the wallet it replaced. A scan height kept from another
