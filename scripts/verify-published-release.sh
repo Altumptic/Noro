@@ -19,7 +19,7 @@
 set -euo pipefail
 
 TAG="${1:-}"
-REPO="${GH_REPO:-Altumptic/Phobia-Wallet}"
+REPO="${GH_REPO:-Altumptic/Noro}"
 KEY="$(cd "$(dirname "$0")/.." && pwd)/keys/phobia-release-signing.pem"
 # Releases published from this date on must carry SHA256SUMS-<label>.txt.sig; earlier ones never did.
 SIGNED_SINCE="2026-10-29"

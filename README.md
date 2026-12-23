@@ -191,7 +191,7 @@ will see once it is installed.
 
 ```bash
 sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing                      # the file is the one published
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet   # and it was built here
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro   # and it was built here
 ```
 
 The checksum list is signed as well (`SHA256SUMS-4.10.0-beta.10.txt.sig`, key in [keys/](keys/README.md)),

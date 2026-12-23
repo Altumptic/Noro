@@ -31,7 +31,7 @@ It is a **beta**, installed from the release page (an APK), not from a store.
    of `SHA256SUMS-Beta.txt` from the same release. Easiest on a computer:
    ```bash
    sha256sum -c SHA256SUMS-Beta.txt --ignore-missing
-   gh attestation verify PhobiaWallet-Beta-android.apk --repo Altumptic/Phobia-Wallet
+   gh attestation verify PhobiaWallet-Beta-android.apk --repo Altumptic/Noro
    ```
    then copy the checked file to the phone. The APK is also signed with the author's key —
    see [Updating](#updating) for its fingerprint.
