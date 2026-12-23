@@ -75,6 +75,26 @@ public sealed class CachedRowsAtUnlockTests
     }
 
     [Fact]
+    public async Task The_refresh_timer_leaves_a_running_refresh_alone()
+    {
+        using var wallet = await RememberedWallet.CreateAsync("ETH");
+        using var net = new FakeNetwork();
+        await wallet.OpenAsync();
+        var tick = typeof(MainViewModel).GetMethod("OnAutoRefreshTickAsync",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Task Tick() => (Task)tick.Invoke(wallet.Vm, null)!;
+        var before = net.CountOf("eth_getBalance");
+
+        wallet.Vm.IsRefreshing = true;   // one is under way
+        for (var i = 0; i < 4; i++) await Tick();
+        Assert.Equal(before, net.CountOf("eth_getBalance"));
+
+        wallet.Vm.IsRefreshing = false;
+        for (var i = 0; i < 2; i++) await Tick();
+        Assert.True(net.CountOf("eth_getBalance") > before);
+    }
+
+    [Fact]
     public async Task Figures_saved_by_an_earlier_version_still_load()
     {
         using var wallet = await RememberedWallet.CreateAsync("ETH");

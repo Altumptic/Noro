@@ -1646,6 +1646,21 @@ public partial class MainViewModel : ViewModelBase
         _ = RefreshLiveDataAsync();
     }
 
+    private async Task OnAutoRefreshTickAsync()
+    {
+        EnsureTorAlive();
+        await RefreshMarketAsync();
+        // Balances every other tick. The free explorers this wallet reads rate-limit hard — one
+        // IP-blacklisted this machine for a day — and a refused read is a balance the user cannot
+        // see. Every action that changes a balance (unlock, switch, send) refreshes at once anyway.
+        // Never over a refresh still running: a new one cancels it, so on a slow route a long address
+        // scan was dropped and begun again each time, and might never finish.
+        if (IsUnlocked && !PendingPhraseBackup && !IsRefreshing && (++_autoRefreshTicks % 2 == 0))
+        {
+            await RefreshLiveDataAsync();
+        }
+    }
+
     private void StartAutoRefresh()
     {
         try
@@ -1654,18 +1669,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 Interval = TimeSpan.FromSeconds(60),
             };
-            _autoRefreshTimer.Tick += async (_, _) =>
-            {
-                EnsureTorAlive();
-                await RefreshMarketAsync();
-                // Balances every other tick. The free explorers this wallet reads rate-limit hard — one
-                // IP-blacklisted this machine for a day — and a refused read is a balance the user cannot
-                // see. Every action that changes a balance (unlock, switch, send) refreshes at once anyway.
-                if (IsUnlocked && !PendingPhraseBackup && (++_autoRefreshTicks % 2 == 0))
-                {
-                    await RefreshLiveDataAsync();
-                }
-            };
+            _autoRefreshTimer.Tick += async (_, _) => await OnAutoRefreshTickAsync();
             _autoRefreshTimer.Start();
         }
         catch
