@@ -36,7 +36,7 @@ Test names are classes in `desktop/tests/Umbrella.Wallet.Core.Tests` (add `Tests
 | R9 | A network observer or man in the middle | Information disclosure | HTTPS only with TLS 1.2 or later, bundled Tor, kill-switch, circuit isolation per purpose | `NetworkIsolation`, `KillSwitch`, `TorStreamIsolation` | Tested | Tor does not hide what a transparent chain publishes |
 | R10 | Address poisoning and look-alike destinations | Spoofing | The destination is compared with known ones and a look-alike is flagged; checksum validation per chain; spam tokens marked | `AddressSafety`, `DestinationAddressCheck`, `SpamTokenInspector` | Tested | A user can still confirm past a warning |
 | R11 | Phishing builds pretending to be Noro | Spoofing | One official source, verification guide, in-app self-check | [BUILD_VERIFY.md](BUILD_VERIFY.md), [VERIFY_YOUR_WALLET.md](VERIFY_YOUR_WALLET.md) | Implemented | No store listing or certificate-authority identity |
-| R12 | Hostile input crashes a parser | Denial of service | Deterministic fuzzing of address, base58 and TON cell parsers | `ParserFuzz` | Partial | PSBT, payment links and Zcash transactions are not fuzzed; no coverage-guided fuzzing |
+| R12 | Hostile input crashes a parser | Denial of service | Deterministic fuzzing of every address decoder, PSBT, payment links, watch-only lines, server transactions, TON cells and Polkadot metadata | `ParserFuzz`, `OutsideDataFuzz` | Partial | No coverage-guided fuzzing |
 | R13 | The app leaks who you are | Information disclosure | No analytics, crash reporting or accounts; every server the app contacts is listed in the app | `NoTelemetry`, `NetworkCounterparty` | Tested | See GDPR note on prices below |
 | R14 | A payment is denied or disputed later | Repudiation | The chain is the record; local history and a receipt with the transaction id | `HistoryStore`, `SendSheet` | Implemented | The wallet cannot reverse a payment |
 
@@ -75,7 +75,7 @@ no account with roles.
 | ISO/IEC 25010 | Performance efficiency, reliability, usability | `UnlockPerformance`; [PRODUCT-QUALITY.md §4](PRODUCT-QUALITY.md) | Cold start and memory have no measured targets in CI |
 | OWASP MASVS (Android) | STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM | Encrypted storage, `allowBackup="false"`, screenshots blocked on secret screens and, by default, whenever the wallet is open (`FLAG_SECURE`), TLS only; names and private settings under an Android Keystore key | **Gaps:** the vault is not bound to the Keystore, no biometric authentication, no tampering checks; the Keystore path has not been exercised on a physical phone |
 | OWASP ASVS (desktop, where it applies) | Cryptography, data protection, communications, files | R1, R3, R9; atomic owner-only writes | Not walked requirement by requirement |
-| WCAG 2.2 AA | Contrast, keyboard, screen-reader names | Contrast of every theme and accent is tested (`Theming`, `ServerSet`); keyboard shortcuts and a command palette; every button, switch and field has a name (`AccessibleName`); interface size up to 125%; animations can be switched off | **Partial:** no test with a real screen reader and no manual audit, so no conformance claim |
+| WCAG 2.2 AA | Contrast, keyboard, screen-reader names | Contrast of every theme and accent is tested (`Theming`, `ServerSet`), and of every text on nine screens in every theme (`AccessibilityTests`); Tab reaches every control there; keyboard shortcuts and a command palette; every button, switch and field has a name (`AccessibleName`); interface size up to 125%; animations can be switched off | **Partial:** no test with a real screen reader and no manual audit, so no conformance claim |
 
 ---
 
@@ -86,7 +86,7 @@ no account with roles.
 | 1 | Wrap the vault key with the OS keystore (DPAPI, Secret Service, Android Keystore), opt-in, with the password still sufficient on its own | R3, MASVS-STORAGE |
 | 2 | A consent step for third-party services on first run, each with an off switch | GDPR row |
 | 3 | A support period with an end date | CRA row |
-| 4 | Fuzz PSBT, payment links and Zcash parsing | R12 |
+| 4 | Coverage-guided fuzzing of the same parsers | R12 |
 | 5 | A screen-reader pass on Windows (Narrator) and Android (TalkBack) | WCAG row |
 | 6 | Biometric unlock on Android | R2, MASVS-AUTH |
 

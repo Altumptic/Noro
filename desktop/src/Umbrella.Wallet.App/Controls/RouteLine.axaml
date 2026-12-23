@@ -1,10 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Umbrella.Wallet.App.ViewModels"
+             xmlns:controls="using:Umbrella.Wallet.App.Controls"
              x:Class="Umbrella.Wallet.App.Controls.RouteLine"
              x:DataType="vm:MainViewModel"
              x:CompileBindings="True">
-  <!-- Who sees this, said where it matters: on Send and Receive, from the same live state that decides
+  <!-- Who sees this, said where it matters: on Receive and under every action that signs, from the same live state that decides
        whether a send may leave at all. A tap opens the setting that changes it. -->
   <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,10" MinHeight="0"
           Background="Transparent" BorderBrush="{DynamicResource UmBorder2}" BorderThickness="1" CornerRadius="12"
@@ -15,6 +16,10 @@
       <StackPanel Grid.Column="1" Spacing="2">
         <TextBlock Text="{Binding ConnectionChipLabel}" Foreground="{Binding ConnectionChipColor}" FontSize="11.5" FontWeight="SemiBold" LetterSpacing="0.6"/>
         <TextBlock Text="{Binding ConnectionChipTooltip}" Foreground="{DynamicResource UmTextDim}" FontSize="12" FontWeight="Normal" TextWrapping="Wrap"/>
+        <Panel IsVisible="{Binding $parent[controls:RouteLine].ForSend}">
+          <TextBlock Text="{Binding ConnectionSendNote}" Foreground="{DynamicResource UmDanger}" FontSize="12" FontWeight="Normal" TextWrapping="Wrap"
+                     IsVisible="{Binding ConnectionSendNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </Panel>
       </StackPanel>
       <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource UmTextMuted}" VerticalAlignment="Center"/>
     </Grid>

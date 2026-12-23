@@ -102,6 +102,7 @@ passed; the one left was an explorer rate-limiting this machine after a day of t
 | Rendered screens | Every section drawn with the real styles, desktop and phone |
 | Localization parity | No language is missing a key another has; no translation drops a `{0}` |
 | Theme contrast | Every theme clears WCAG AA for body, muted and button text |
+| Accessibility | On nine screens: every text reads at 4.5:1 (large at 3:1) in every theme, and Tab reaches every control |
 | Documentation | The README and roadmap coin tables match what the code can send; versions agree everywhere |
 
 ## Coverage
@@ -165,7 +166,7 @@ wait for it (`BackgroundRefresh.SettleAsync(vm)`) before reading `Accounts` or `
 
 ## Gaps — being honest
 
-- **No fuzzing** of the address parsers and transaction decoders yet.
+- **No coverage-guided fuzzing.** Parsers get seeded random and damaged input (`ParserFuzzTests`, `OutsideDataFuzzTests`).
 - **Monero on a real phone** is not checked by CI: Monero publishes no x86_64 Android build, and Google's ARM
   translation on the emulator stops the .NET runtime itself.
 - **No external audit.** The suite is evidence, not a substitute.

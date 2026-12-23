@@ -97,7 +97,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | H.6 | macOS, Apple silicon and Intel | 📅 Needs a Developer ID (US$99 a year), notarisation, Tor and Monero fetched and verified for macOS, and a Mac to test on. Not offered for download until it is signed, notarised and has passed the isolation check (P0.8 pattern) on that platform. |
 | H.7 | iOS | 📅 After macOS and after Android leaves beta. Tor and Monero must be linked in as libraries, because iOS cannot run bundled programs. |
 | M.1 | Split `MainViewModel` into feature views | 🟡 Partial classes exist. This file keeps growing, so the split should follow the next large feature. |
-| M.2 | Design system and WCAG AA on the critical screens | ⏳ |
+| M.2 | Design system and WCAG AA on the critical screens | 🟡 In `main`, after 4.10.0: contrast of every text on nine screens in all eight themes, computer and phone layout, and keyboard reach (`AccessibilityTests`). Left: a pass with a real screen reader (Narrator, TalkBack). No conformance claim before it. |
 | M.3 | Price alerts | ✅ 4.10.0: checked on the device while the wallet is open (`PriceAlertTests`). |
 | M.4 | Read-only exchange connectors, on request | 📅 |
 | M.5 | NFT or staking in the main navigation | ❌ Not before a full model and a spam policy exist. |

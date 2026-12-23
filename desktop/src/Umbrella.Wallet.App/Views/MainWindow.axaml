@@ -169,7 +169,7 @@
                       AutomationProperties.Name="{Binding [settings.tabWallets], Source={x:Static app:Loc.Instance}}">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                   <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource UmPrimaryFill}" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ActiveWalletInitial}" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF"
+                    <TextBlock Text="{Binding ActiveWalletInitial}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource UmAccentText}"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">

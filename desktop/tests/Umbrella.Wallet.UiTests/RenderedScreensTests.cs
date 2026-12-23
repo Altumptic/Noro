@@ -188,7 +188,7 @@ public sealed class RenderedScreensTests
         finally { vm.LanguageCode = "en"; }
     }
 
-    private static MainViewModel OpenWallet()
+    internal static MainViewModel OpenWallet()
     {
         UiSettings.LoadAndApply();
         var vm = new MainViewModel(new WalletRegistry())
@@ -210,7 +210,7 @@ public sealed class RenderedScreensTests
             .Where(text => RawObject.IsMatch(text))
             .Select(text => text.Length > 120 ? text[..120] + "…" : text);
 
-    private static void Pump()
+    internal static void Pump()
     {
         for (var i = 0; i < 12; i++)
         {

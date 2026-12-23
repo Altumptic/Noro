@@ -78,8 +78,11 @@ these addresses, the broadcast goes to node X". The information already exists i
 
 **Why it is unusual:** most wallets say "private" in general. Few say, for this payment, who sees what.
 
-**Roadmap:** new item Q.4. **Test:** the line is generated from the same state the send gate uses
-(`SendTransportGate`), so it cannot disagree with the gate.
+**Status:** the line is on Send, Receive, the send and swap reviews and staking. It names the route, what
+servers see, and the refusal when the gate would refuse; it comes from the same state as the gate
+(`SendTransportGate`, `RouteLineTests`). Left: the name of the server that will take this payment.
+
+**Roadmap:** item Q.4.
 
 ### 3.2 Cold signing with a phone (new)
 
@@ -133,8 +136,8 @@ Each target says where it is measured. Where a target cannot be measured in CI, 
 | Unlock, from Enter to a responsive window | window responds within 1 s after key derivation; full view within 3 s on a typical desktop | `UnlockPerformanceTests` (view-model part) and the headless harness (window) | headless 2026-12-02: open 1.5–3.1 s; longest UI stretch 0.9 s warm, 2.5 s cold; not yet met |
 | Derivation itself | a deliberate cost; not a target to remove | the Argon2id parameters are in the source and in PSB | 128 MiB, three passes, two lanes (vaults created before 4.10: 64 MiB, four passes) |
 | Cold start to the first screen | under 3 s on a typical desktop | timing in the UI harness (`Umbrella.Wallet.UiTests`) | not measured |
-| Parsers and attack surface | fuzzing for PSBT, BIP21, address decoding and Zcash transactions, run in CI | a fuzz project and the OpenSSF Scorecard "Fuzzing" check | Scorecard Fuzzing: 0 |
-| Accessibility | WCAG 2.2 AA on the home, send, receive and security screens | contrast and focus checks in the UI harness; a manual pass per release | not done (M.2) |
+| Parsers and attack surface | fuzzing for PSBT, BIP21, address decoding and Zcash transactions, run in CI | a fuzz project and the OpenSSF Scorecard "Fuzzing" check | seeded fuzzing in CI for PSBT, BIP21, 11 address formats, server transactions, TON cells and Polkadot metadata (`OutsideDataFuzzTests`, `ParserFuzzTests`); the wallet builds Zcash transactions and never parses one; no coverage-guided fuzzing |
+| Accessibility | WCAG 2.2 AA on the home, send, receive and security screens | contrast and focus checks in the UI harness; a manual pass per release | contrast and Tab reach tested in every theme (`AccessibilityTests`); no pass with a screen reader yet |
 | Onboarding | from install to a first test send in at most three steps, with a small test amount suggested | a scripted walk-through in the UI harness | three steps exist; the test amount is suggested in text |
 | Localisation | every user-visible string in six languages | the existing localisation test | done |
 | Honesty of claims | no absolute claim in UI or store text | the existing wording test (`L.2`) plus review against STANDARDS §2 | done for the words the test knows |
@@ -171,7 +174,7 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 
 | Item | Done when |
 |---|---|
-| Q.4: live route line under each send and receive action | built from the send gate's state; test shows they agree |
+| Q.4: live route line under each send and receive action | done after 4.10.0: built from the send gate's state (`RouteLineTests`); naming the server is left |
 | Q.5: recovery drill with a test wallet and no network | scripted; result shown in plain words |
 | Fuzzing for PSBT, BIP21, address decoding and Zcash transactions | fuzz project in CI; Scorecard Fuzzing check no longer 0 |
 | R.4 first step: which installer files reproduce, and what is missing | published in BUILD_VERIFY |

@@ -131,6 +131,8 @@
               </StackPanel>
             </Border>
 
+            <controls:RouteLine/>
+
             <!-- Everything else a careful reader may want, folded: it is all still here. -->
             <Expander Classes="soft" HorizontalAlignment="Stretch"
                       Header="{Binding [review.details], Source={x:Static app:Loc.Instance}}">
