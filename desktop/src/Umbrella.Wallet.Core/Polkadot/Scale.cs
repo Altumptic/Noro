@@ -49,6 +49,7 @@ public sealed class ScaleReader(byte[] data, int offset = 0)
     /// <summary>A second cursor at the same position, for looking ahead without moving this one.</summary>
     public ScaleReader Fork() => new(data, _pos);
     public bool AtEnd => _pos == data.Length;
+    public int Left => data.Length - _pos;
 
     public byte U8() => Take(1)[0];
     public ushort U16() => BinaryPrimitives.ReadUInt16LittleEndian(Take(2));
@@ -89,7 +90,7 @@ public sealed class ScaleReader(byte[] data, int offset = 0)
 
     private ReadOnlySpan<byte> Take(int n)
     {
-        if (n < 0 || _pos + n > data.Length) throw new FormatException("SCALE data ended early.");
+        if (n < 0 || n > data.Length - _pos) throw new FormatException("SCALE data ended early.");
         var span = data.AsSpan(_pos, n);
         _pos += n;
         return span;
