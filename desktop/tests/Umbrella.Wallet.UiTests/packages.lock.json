@@ -1044,6 +1044,7 @@
           "BouncyCastle.Cryptography": "[2.7.0, )",
           "NBitcoin": "[10.0.16, )",
           "NBitcoin.Altcoins": "[6.0.10, )",
+          "NBitcoin.Secp256k1": "[3.1.1, )",
           "Nethereum.Util": "[7.0.0, )"
         }
       },

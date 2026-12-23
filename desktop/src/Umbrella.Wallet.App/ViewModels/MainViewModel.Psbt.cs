@@ -38,7 +38,8 @@ public partial class MainViewModel
     /// <summary>Only a Bitcoin quote can be exported; PSBT is Bitcoin's format.</summary>
     public bool CanExportSendPsbt =>
         HasSendQuote && _btcQuote is not null && _btcPlan is not null && _btcRequest is not null &&
-        string.Equals(_btcPlanSymbol, "BTC", StringComparison.OrdinalIgnoreCase);
+        string.Equals(_btcPlanSymbol, "BTC", StringComparison.OrdinalIgnoreCase) &&
+        !Umbrella.Wallet.Core.Utxo.HdUtxoSpender.IsSilent(_btcRequest);   // tied to the coins reviewed here (BIP-352)
 
     partial void OnHasSendQuoteChanged(bool value)
     {
