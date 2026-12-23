@@ -48,6 +48,21 @@ public static class BalanceReadout
             });
 
     /// <summary>
+    /// Folds in an address scan that reached only some of the wallet's addresses. What it found is a
+    /// floor, not the balance: it can raise a figure, never lower one. Finding nothing is no answer at
+    /// all — with every server refusing (or Tor down in Tor-only mode) a scan ends exactly like that, and
+    /// it used to be written over the balance as 0, folded away as an empty coin, and saved.
+    /// </summary>
+    public static (double Amount, BalanceRead State) ApplyPartial(
+        double found, double previousAmount, BalanceRead previousState)
+    {
+        var known = previousState == BalanceRead.Unknown ? 0 : previousAmount;
+        return found > known
+            ? (found, BalanceRead.Cached)
+            : Apply(null, previousAmount, previousState);
+    }
+
+    /// <summary>
     /// The amount as a row should render it: a dash when the wallet has no reading at all, so an
     /// unanswered question never looks like an empty wallet.
     /// </summary>
