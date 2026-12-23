@@ -26,6 +26,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
   Tested against a server written for the tests; not yet run against a real one.
 
+- **Practise a recovery** (Settings → Backup): the wallet makes an empty practice wallet, you write its 12 words down,
+  it is thrown away, and the words on your paper have to bring it back. Works without a network; your wallet is not touched.
+
 ### Changed
 
 - **The window answers sooner after the password.** Bitcoin-family scans and the history read worked out their addresses
@@ -52,6 +55,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Fixed
 
+- **A PSBT that asks for a signature over only part of the transaction is refused at the review**, with the reason. Signing
+  it already failed, but the review offered the button.
 - **Switching the theme recolours everything at once.** Statuses, the Market and Receive lists kept the old theme's
   colours until they were next refreshed, and could be hard to read.
 - **"Tor is off" on the review no longer appears when your own proxy carries the payment.**

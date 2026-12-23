@@ -78,6 +78,7 @@ Noro is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linu
 | [PRODUCT-QUALITY.md](PRODUCT-QUALITY.md) | What people notice, what makes the wallet worth choosing, the quality bar and the 30/60/90-day plan |
 | [STANDARDS.md](STANDARDS.md) | How every document is written, labelled, dated and kept current |
 | [THREAT_MODEL.md](../THREAT_MODEL.md) | Attack vectors, residual risk |
+| [COLD_SIGNING_THREAT_MODEL.md](COLD_SIGNING_THREAT_MODEL.md) | Signing with a phone (P2.6): attacks, requirements and tests, written before the code |
 | [security-model.md](security-model.md) | Crypto choices and explicit non-goals |
 | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Self-review: secrets in logs, memory wiping, file permissions, local services |
 | [SECURITY.md](../SECURITY.md) | Private reporting process |

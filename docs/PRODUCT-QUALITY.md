@@ -98,6 +98,8 @@ on my PC", and it does not need a hardware wallet.
 **Risks:** the phone becomes the place where keys live, so its signing screen must show the amount, the
 address and the fee on its own. This is a large job; it needs a threat model of its own before code.
 
+**Threat model:** [COLD_SIGNING_THREAT_MODEL.md](COLD_SIGNING_THREAT_MODEL.md).
+
 **Roadmap:** new item P2.6, after Q.1 to Q.3. **Test:** a PSBT built on the computer is signed on the phone
 and finalised on the computer, and a tampered PSBT is refused by the phone.
 
@@ -110,7 +112,10 @@ network, and shows the result in plain words.
 
 **Why it matters:** most people never test their backup. A drill makes the backup real.
 
-**Roadmap:** new item Q.5.
+**Status:** done after 4.10.0: Settings → Backup → Practise a recovery. A new empty wallet, 12 words on paper, the wallet
+is thrown away, and the paper has to bring back the same addresses (`RecoveryDrillTests`). No network, nothing stored.
+
+**Roadmap:** item Q.5.
 
 ### 3.4 Honest swaps (exists)
 
@@ -175,7 +180,7 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 | Item | Done when |
 |---|---|
 | Q.4: live route line under each send and receive action | done after 4.10.0: built from the send gate's state (`RouteLineTests`); naming the server is left |
-| Q.5: recovery drill with a test wallet and no network | scripted; result shown in plain words |
+| Q.5: recovery drill with a test wallet and no network | done after 4.10.0 (`RecoveryDrillTests`) |
 | Fuzzing for PSBT, BIP21, address decoding and Zcash transactions | fuzz project in CI; Scorecard Fuzzing check no longer 0 |
 | R.4 first step: which installer files reproduce, and what is missing | published in BUILD_VERIFY |
 

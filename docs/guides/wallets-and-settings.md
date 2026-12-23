@@ -103,6 +103,8 @@ Settings → **Privacy**:
 - Settings → **Backup** → **Check the phrase you wrote down**: type the words from your paper and the
   wallet says whether they restore this wallet, or which word positions are wrong — without ever
   showing the phrase.
+- Settings → **Backup** → **Practise a recovery**: a practice wallet with nothing in it, twelve words to write
+  down, and a try at bringing it back from paper. Your own wallet is not touched and no network is needed.
 - Settings → Appearance → **Updates**: the wallet looks for a new release by itself and downloads it
   only if the release's checksum list carries the project's signature; it keeps the file only if it
   matches that list and GitHub's own digest (and, on Windows, carries the project's code signature).
