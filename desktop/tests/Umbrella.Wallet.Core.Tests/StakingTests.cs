@@ -34,7 +34,7 @@ public sealed class StakingTests
     public void A_real_freeze_is_read_back_exactly_and_its_id_is_its_hash()
     {
         var raw = Convert.FromHexString(FreezeHex);
-        Assert.Equal(FreezeId, TronStaking.TxId(raw));
+        Assert.Equal(FreezeId, TronTransactions.TxId(raw));
 
         var owner = TronStakingClient.Address21(Owner);
         Assert.Null(TronStaking.CheckFreeze(raw, owner, 1_000_000, TronResource.Energy));
@@ -57,7 +57,22 @@ public sealed class StakingTests
         Assert.Null(TronStaking.CheckVote(raw, owner, witness, 1));
         Assert.NotNull(TronStaking.CheckVote(raw, owner, witness, 2));
         Assert.NotNull(TronStaking.CheckVote(raw, owner, owner, 1));
-        Assert.NotNull(TronStaking.CheckOwnerOnly(raw, TronStaking.WithdrawBalance, owner));
+        Assert.NotNull(TronStaking.CheckOwnerOnly(raw, TronTransactions.WithdrawBalance, owner));
+    }
+
+    [Fact]
+    public void The_real_staking_transactions_carry_nothing_around_the_contract()
+    {
+        // The staking client refuses a transaction with anything beside its contract, so what TronGrid really
+        // builds for a freeze and a vote has to pass that check, or every stake would be refused.
+        foreach (var hex in new[] { FreezeHex, VoteHex })
+        {
+            var raw = Convert.FromHexString(hex);
+            var expires = TronTransactions.Fields(raw).Single(f => f.Number == 8).Value;
+            var made = DateTimeOffset.FromUnixTimeMilliseconds((long)expires - 60_000);
+
+            Assert.Null(TronTransactions.CheckEnvelope(raw, feeLimitSun: 0, made));
+        }
     }
 
     [Fact]
@@ -68,7 +83,7 @@ public sealed class StakingTests
         Assert.Equal(0x5A, contract[0]);
         var doubled = raw.Take(raw.Length - 7).Concat(contract).Concat(raw.Skip(raw.Length - 7)).ToArray();
 
-        Assert.Null(TronStaking.ReadContract(doubled));
+        Assert.Null(TronTransactions.ReadContract(doubled));
         Assert.NotNull(TronStaking.CheckFreeze(doubled, TronStakingClient.Address21(Owner), 1_000_000, TronResource.Energy));
     }
 
@@ -78,12 +93,12 @@ public sealed class StakingTests
         var owner = TronStakingClient.Address21(Owner);
         var value = Proto(1, owner);                                   // WithdrawBalanceContract { owner_address }
         var any = Concat(Proto(1, "type.googleapis.com/protocol.WithdrawBalanceContract"u8.ToArray()), Proto(2, value));
-        var contract = Concat([0x08, (byte)TronStaking.WithdrawBalance], Proto(2, any));
+        var contract = Concat([0x08, (byte)TronTransactions.WithdrawBalance], Proto(2, any));
         var raw = Proto(11, contract);
 
-        Assert.Null(TronStaking.CheckOwnerOnly(raw, TronStaking.WithdrawBalance, owner));
-        Assert.NotNull(TronStaking.CheckOwnerOnly(raw, TronStaking.WithdrawExpireUnfreeze, owner));
-        Assert.NotNull(TronStaking.CheckOwnerOnly(raw, TronStaking.WithdrawBalance, TronStakingClient.Address21(Witness)));
+        Assert.Null(TronStaking.CheckOwnerOnly(raw, TronTransactions.WithdrawBalance, owner));
+        Assert.NotNull(TronStaking.CheckOwnerOnly(raw, TronTransactions.WithdrawExpireUnfreeze, owner));
+        Assert.NotNull(TronStaking.CheckOwnerOnly(raw, TronTransactions.WithdrawBalance, TronStakingClient.Address21(Witness)));
     }
 
     [Fact]

@@ -23,15 +23,18 @@ public sealed record StakeOutcome(bool Ok, string? TxId, string? Error, bool Unc
 /// <summary>
 /// TRON staking through TronGrid. TronGrid builds each transaction; <see cref="TronStaking"/> checks
 /// its bytes against what was asked before anything is signed, and <see cref="TronTransactionSender"/>
-/// signs and broadcasts it exactly as it does a send.
+/// checks them again, signs and broadcasts it exactly as it does a send.
 /// </summary>
-public sealed class TronStakingClient
+/// <param name="http">The client to use instead of the shared one — for tests; the app passes none.</param>
+/// <param name="time">The clock and the waits — for tests; the app passes none.</param>
+public sealed class TronStakingClient(HttpClient? http = null, TimeProvider? time = null)
 {
     private const string ApiBase = "https://api.trongrid.io";
     private static HttpClient Read => PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
-    private static HttpClient Build => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private HttpClient Build => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
 
-    private readonly TronTransactionSender _sender = new();
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly TronTransactionSender _sender = new(http, time);
 
     public async Task<TronStakePosition?> PositionAsync(string address, CancellationToken ct = default)
     {
@@ -186,13 +189,13 @@ public sealed class TronStakingClient
     public Task<(StakeQuote? Quote, string? Error)> ClaimAsync(string owner, decimal reward, CancellationToken ct = default) =>
         BuildAsync("/wallet/withdrawbalance", owner, "claim", reward, owner,
             new { owner_address = owner, visible = true },
-            raw => TronStaking.CheckOwnerOnly(raw, TronStaking.WithdrawBalance, Address21(owner)), ct);
+            raw => TronStaking.CheckOwnerOnly(raw, TronTransactions.WithdrawBalance, Address21(owner)), ct);
 
     /// <summary>Move TRX whose 14-day unfreeze is over back to the spendable balance.</summary>
     public Task<(StakeQuote? Quote, string? Error)> WithdrawAsync(string owner, decimal trx, CancellationToken ct = default) =>
         BuildAsync("/wallet/withdrawexpireunfreeze", owner, "withdraw", trx, owner,
             new { owner_address = owner, visible = true },
-            raw => TronStaking.CheckOwnerOnly(raw, TronStaking.WithdrawExpireUnfreeze, Address21(owner)), ct);
+            raw => TronStaking.CheckOwnerOnly(raw, TronTransactions.WithdrawExpireUnfreeze, Address21(owner)), ct);
 
     public async Task<StakeOutcome> SignAndBroadcastAsync(StakeQuote quote, Key key, CancellationToken ct = default)
     {
@@ -201,29 +204,20 @@ public sealed class TronStakingClient
         return new StakeOutcome(ok, id, error, unclear);
     }
 
-    private static async Task<(StakeQuote? Quote, string? Error)> BuildAsync(
+    private async Task<(StakeQuote? Quote, string? Error)> BuildAsync(
         string path, string owner, string action, decimal amount, string counterparty, object request,
         Func<byte[], string?> check, CancellationToken ct)
     {
         try
         {
             var text = await PostTextAsync(Build, path, request, ct);
-            using var doc = JsonDocument.Parse(text);
-            var root = doc.RootElement;
-            if (root.TryGetProperty("Error", out var apiError))
-                return (null, $"TRON refused to build this: {apiError.GetString()}");
-            if (!root.TryGetProperty("raw_data_hex", out var hexEl) || hexEl.GetString() is not { } hex ||
-                !root.TryGetProperty("txID", out var idEl) || idEl.GetString() is not { } id)
-                return (null, "TRON did not return a transaction. Nothing was signed.");
 
-            var raw = Convert.FromHexString(hex);
-            if (!string.Equals(TronStaking.TxId(raw), id, StringComparison.OrdinalIgnoreCase))
-                return (null, "TRON returned a transaction whose id does not match its contents. Nothing was signed.");
-            if (check(raw) is { } why)
-                return (null, $"TRON returned a different transaction than the one asked for ({why}). Nothing was signed.");
+            // None of the staking contracts takes a fee limit: they cost bandwidth only.
+            string? Check(byte[] raw) => TronTransactions.CheckEnvelope(raw, feeLimitSun: 0, _time.GetUtcNow()) ?? check(raw);
+            if (TronTransactionSender.Verify(text, Check) is { Error: { } wrong }) return (null, wrong);
 
             return (new StakeQuote("TRX", action, amount, counterparty,
-                new TronSendQuote("TRX", owner, counterparty, amount, false, text)), null);
+                new TronSendQuote("TRX", owner, counterparty, amount, false, text, Check)), null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

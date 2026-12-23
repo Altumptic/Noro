@@ -319,14 +319,15 @@ and is the operating system's job.
 
 ---
 
-## Vector 10 — Swap routes and staking servers
+## Vector 10 — Swap routes and servers that build a transaction
 
 **Attacker.** A swap route (THORChain, NEAR Intents, Exolix) that quotes or settles dishonestly, or a
-server that builds a staking transaction other than the one asked for (TronGrid builds TRON's).
+server that builds a transaction other than the one asked for (TronGrid builds TRON's, for payments and
+staking).
 
 **What they could try.** Quote one figure and pay out less; keep coins paid to a custodial route;
-return a TRON transaction that votes for someone else, freezes more, or sends TRX away, hoping it is
-signed unread.
+return a TRON transaction that pays someone else, pays more, votes for someone else or freezes more,
+hoping it is signed unread.
 
 **What the wallet does.**
 - Swaps go to the user's own receiving address, never an exchange account. The quote is read again at
@@ -334,9 +335,13 @@ signed unread.
   ordinary Send review and password. Routes are tried by trust and the custodial one (Exolix) is used
   only for Monero, Nano and Decred, which nothing decentralised reaches, and is shown in a warning
   colour before anything is paid.
-- TRON staking: the wallet decodes the protobuf TronGrid returned and refuses to sign unless it is
-  exactly one contract of the expected type, from this wallet, for the amount, resource and Super
-  Representative chosen, and the id it signs is the SHA-256 of those bytes.
+- TRON payments and staking: the wallet decodes the protobuf TronGrid returned and refuses to sign unless
+  the id is the SHA-256 of those bytes and they hold exactly one contract of the expected type, from this
+  wallet. A TRX payment must name the reviewed recipient and amount; a token payment must call `transfer` on
+  the reviewed token with that recipient and amount, send no TRX with it, and carry the fee limit the wallet
+  asked for (40 TRX); a stake must match the amount, resource and Super Representative chosen. A note, a
+  permission id, an unknown field or an expiry more than two hours away is refused. The check runs when the
+  review is made and again right before signing.
 - Solana and Cosmos staking transactions are built on this machine; the Cosmos node only simulates one
   for its gas, and the account's sequence is checked again just before signing.
 - NEAR staking calls are built on this machine. Only four pool methods can be expressed, with fixed
