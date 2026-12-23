@@ -167,7 +167,7 @@ public sealed class BitcoinTransactionSender
     /// </summary>
     public async Task<(bool Ok, string? TxId, string? Error, bool Unclear)> SignAndBroadcastHdAsync(
         string mnemonic,
-        string walletId,
+        WalletDataKey key,
         AddressIndexStore store,
         string symbol,
         UtxoSpendPlan plan,
@@ -176,7 +176,7 @@ public sealed class BitcoinTransactionSender
     {
         try
         {
-            var changeAddress = ReserveChangeAddress(mnemonic, walletId, store, symbol, plan);
+            var changeAddress = ReserveChangeAddress(mnemonic, key, store, symbol, plan);
 
             var (tx, error) = _spender.BuildSigned(mnemonic, plan, request, changeAddress);
             // Nothing has left this device yet, so a failure here is plainly a failure.
@@ -196,16 +196,16 @@ public sealed class BitcoinTransactionSender
     /// the scanner does not look for (roadmap P2.1). Reserved and persisted before anything is signed.
     /// </summary>
     private string? ReserveChangeAddress(
-        string mnemonic, string walletId, AddressIndexStore store, string symbol, UtxoSpendPlan plan) =>
-        ReserveChange(mnemonic, walletId, store, symbol, plan).Address;
+        string mnemonic, WalletDataKey key, AddressIndexStore store, string symbol, UtxoSpendPlan plan) =>
+        ReserveChange(mnemonic, key, store, symbol, plan).Address;
 
     private (string? Address, UtxoDerivationPath? Path) ReserveChange(
-        string mnemonic, string walletId, AddressIndexStore store, string symbol, UtxoSpendPlan plan)
+        string mnemonic, WalletDataKey key, AddressIndexStore store, string symbol, UtxoSpendPlan plan)
     {
         if (!plan.NeedsChange) return (null, null);
 
         var branch = AddressIndexStore.BranchKey(symbol, plan.ChangeKind);
-        var index = store.ReserveNextChangeIndex(walletId, branch);
+        var index = store.ReserveNextChangeIndex(key, branch);
         var account = _deriver.DeriveBitcoinLikeAt(mnemonic, plan.Chain, change: 1, index: index, kind: plan.ChangeKind);
         return (account.Address, account.Path);
     }
@@ -216,7 +216,7 @@ public sealed class BitcoinTransactionSender
     /// address this wallet's scan will find.
     /// </summary>
     public (PSBT? Psbt, string? Error) ExportUnsignedPsbt(
-        string mnemonic, string walletId, AddressIndexStore store, string symbol,
+        string mnemonic, WalletDataKey key, AddressIndexStore store, string symbol,
         UtxoSpendPlan plan, UtxoSpendRequest request)
     {
         if (!symbol.Equals("BTC", StringComparison.OrdinalIgnoreCase))
@@ -224,7 +224,7 @@ public sealed class BitcoinTransactionSender
 
         try
         {
-            var (changeAddress, changePath) = ReserveChange(mnemonic, walletId, store, symbol, plan);
+            var (changeAddress, changePath) = ReserveChange(mnemonic, key, store, symbol, plan);
             return _spender.BuildUnsignedPsbt(mnemonic, plan, request, changeAddress, changePath);
         }
         catch (Exception ex)
@@ -274,7 +274,7 @@ public sealed class BitcoinTransactionSender
     /// </summary>
     public async Task<PayjoinOutcome> SignAndBroadcastPayjoinAsync(
         string mnemonic,
-        string walletId,
+        WalletDataKey key,
         AddressIndexStore store,
         string symbol,
         UtxoSpendPlan plan,
@@ -291,12 +291,12 @@ public sealed class BitcoinTransactionSender
         {
             if (!CanAttemptPayjoin(symbol, plan, request))
             {
-                var (ok, txid, error, _) = await SignAndBroadcastHdAsync(mnemonic, walletId, store, symbol, plan, request, ct);
+                var (ok, txid, error, _) = await SignAndBroadcastHdAsync(mnemonic, key, store, symbol, plan, request, ct);
                 return new PayjoinOutcome(ok, txid, error, false,
                     "PayJoin was not attempted: this payment spends more than one kind of address, or goes to a Silent Payment address.", 0, false);
             }
 
-            var changeAddress = ReserveChangeAddress(mnemonic, walletId, store, symbol, plan);
+            var changeAddress = ReserveChangeAddress(mnemonic, key, store, symbol, plan);
 
             string? buildError;
             (original, originalTx, buildError) = _spender.BuildOriginalPsbt(mnemonic, plan, request, changeAddress);

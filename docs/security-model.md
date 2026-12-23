@@ -139,6 +139,11 @@ their own endpoint *for privacy* and sending every address they own in clear wou
 worse while believing they had made them better — and is the least likely person to notice. Loopback
 never leaves the machine; `.onion` is encrypted by Tor itself.
 
+**An Electrum server follows the same rules.** `tcp://` is allowed only where `http://` is. Its TLS certificate must
+be trusted by the system or be the one whose SHA-256 is written in the address; there is no way to skip the check.
+The connection takes the route HTTP takes: the proxy, the circuit per purpose and the kill-switch
+(`ElectrumServerTests`).
+
 **Credentials in a URL are refused**, because every hop along the way records the URL.
 
 **A chosen server is never silently replaced.** With no choice made, the shipped Esplora instances

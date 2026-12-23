@@ -273,7 +273,7 @@ public sealed class InterfaceAndSearchTests : IDisposable
     }
 
     [Fact]
-    public async Task Staking_offers_TRON_Solana_and_Cosmos_for_a_phrase_wallet_and_opens_each_action()
+    public async Task Staking_offers_TRON_Solana_Cosmos_and_NEAR_for_a_phrase_wallet_and_opens_each_action()
     {
         var vm = NewViewModel();
         vm.Password = "umbrella-test-vault-2026";
@@ -283,7 +283,7 @@ public sealed class InterfaceAndSearchTests : IDisposable
         await BackgroundRefresh.SettleAsync(vm);
         vm.RecomputeHoldingsForTest();
 
-        Assert.Equal(["TRX", "SOL", "ATOM"], vm.StakeChains.Select(c => c.Symbol).ToArray());
+        Assert.Equal(["TRX", "SOL", "ATOM", "NEAR"], vm.StakeChains.Select(c => c.Symbol).ToArray());
         // A snapshot: with no UI thread in a test, the new wallet's background refresh can rebuild the list
         // while it is read ("Collection was modified"); CopyTo does not check for that.
         Assert.DoesNotContain(vm.StakingRows.ToArray(), r => r.Symbol is "TRX" or "SOL" or "ATOM");   // the rest stay described
@@ -295,6 +295,14 @@ public sealed class InterfaceAndSearchTests : IDisposable
 
         await vm.OpenStakeActionCommand.ExecuteAsync("ATOM|unstake|cosmosvaloper15gyzcp2kas2yntv9k3p0zm4k8y6e89ecmkeqee");
         Assert.True(vm.StakeNeedsAmount);
+
+        // NEAR unstakes an amount from one pool; its position was not read here, so nothing is prepared.
+        await vm.OpenStakeActionCommand.ExecuteAsync("NEAR|unstake|astro-stakers.poolv1.near");
+        Assert.True(vm.StakeNeedsAmount);
+        vm.StakeAmount = "1";
+        await vm.PrepareStakeActionCommand.ExecuteAsync(null);
+        Assert.True(vm.HasStakeError);
+        Assert.False(vm.HasStakeReview);
 
         vm.StakeAmount = "abc";
         await vm.PrepareStakeActionCommand.ExecuteAsync(null);

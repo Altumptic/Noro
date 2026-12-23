@@ -50,6 +50,9 @@ Two rules are enforced rather than suggested: a `.onion` node is never used with
 swapped for a clearnet one, and a plain `http://` endpoint is refused — choosing your own server *for
 privacy* and then sending addresses in clear would be worse than not choosing.
 
+Bitcoin and Litecoin can be read from your own Electrum server as well as an Esplora one:
+[guides/own-server.md](guides/own-server.md).
+
 ## Security Center
 
 <p align="center"><img src="assets/noro-desktop-security.png" width="80%" alt="Security Center"/></p>
@@ -114,8 +117,8 @@ coins for the minutes of the swap, and the screen says so in a warning colour. D
 
 ## Staking
 
-TRX, SOL and ATOM stake from the wallet — freeze and vote on TRON, a stake account on Solana, a delegation on
-the Cosmos Hub — each built, checked and signed here and confirmed with your password like a send. The
+TRX, SOL, ATOM and NEAR stake from the wallet — freeze and vote on TRON, a stake account on Solana, a delegation on
+the Cosmos Hub, a validator's pool on NEAR — each built, checked and signed here and confirmed with your password like a send. The
 transaction TronGrid builds for TRON is decoded and compared with what you asked before it is signed.
 Details: [guides/staking.md](guides/staking.md).
 

@@ -49,7 +49,7 @@ Run from the repository root. The solution is `desktop/Umbrella.Wallet.sln`.
 | Task | Command |
 |---|---|
 | Build | `dotnet build desktop/Umbrella.Wallet.sln -c Release` |
-| Offline tests (CI runs these) | `dotnet test desktop/Umbrella.Wallet.sln -c Debug --filter "Category!=Live"` |
+| Offline tests (CI runs these) | `dotnet test desktop/Umbrella.Wallet.sln -c Debug --filter "Category!=Live&Category!=Keyring"` |
 | One test class | `dotnet test desktop/tests/Umbrella.Wallet.Core.Tests -c Debug --filter "FullyQualifiedName~ClassName"` |
 | Live tests (real explorers, nodes, GitHub; run by hand) | `dotnet test desktop/tests/Umbrella.Wallet.Core.Tests -c Release --filter "Category=Live"` |
 | Run the app against scratch data | set `UMBRELLA_DATA_DIR` to an empty folder first; never point a test or a run at a real wallet's data |

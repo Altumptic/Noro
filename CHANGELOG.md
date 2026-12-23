@@ -6,6 +6,32 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Added
+
+- **NEAR staking.** Stake with a validator's pool, unstake part or all, and withdraw about 30 hours later, on the
+  Staking page next to TRX, SOL and ATOM. The calls are checked against three real mainnet transactions; no stake has
+  been made from this wallet on mainnet yet.
+- **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
+  A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
+  Tested against a server written for the tests; not yet run against a real one.
+
+### Changed
+
+- **The window answers sooner after the password.** Bitcoin-family scans and the history read worked out their addresses
+  on the window's own thread. In the headless test the longest freeze at the first unlock went from 1.15 s to 0.3–0.65 s.
+
+### Security
+
+- **How many addresses a wallet has used is sealed with that wallet's own key**, on every system. It was one plain
+  file for all wallets. That file is still read, and left in place: it can be what finds money on a far address.
+- **Linux: wallet names, the watchlist, your servers and proxy are sealed** with a key in the desktop's keyring, as they
+  already are on Windows and Android. Without a keyring they stay plain, readable by your account only.
+
+### Fixed
+
+- **A server on this computer works with Tor on.** Its address was sent to Tor, which refuses such addresses.
+- **"Test server" says when a Bitcoin or Litecoin server is on another network**, instead of reporting that it works.
+
 ## [4.10.0] — 23 December 2026
 
 The first full release since 4.9.0: everything in the 4.10.0 betas below, and this since beta 10.

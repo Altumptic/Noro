@@ -25,13 +25,17 @@ public interface IUtxoAddressSource
 /// <summary>The addresses of a wallet with its phrase: what every scan did before watch-only wallets.</summary>
 public sealed class SeedAddressSource(HdAddressDeriver deriver, string mnemonic, ChainId chain) : IUtxoAddressSource
 {
+    // The passphrase of the wallet the walk started for: it runs for seconds, and the shared deriver may
+    // belong to another wallet by the time it ends.
+    private readonly string _passphrase = deriver.ActivePassphrase;
+
     public ChainId Chain => chain;
 
     public bool ScansTaproot => UtxoAccountScanner.ScansTaproot(chain);
 
     public (UtxoDerivationPath Path, string Address) At(uint change, uint index, UtxoScriptKind kind)
     {
-        var account = deriver.DeriveBitcoinLikeAt(mnemonic, chain, change, index, kind: kind);
+        var account = deriver.DeriveBitcoinLikeAt(mnemonic, chain, change, index, _passphrase, kind);
         return (account.Path, account.Address);
     }
 }

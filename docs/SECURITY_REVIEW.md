@@ -56,8 +56,8 @@ holds.
 | transaction notes, exchange API keys, address book, explorer key | your notes and names; read-only keys | **encrypted** — HKDF-SHA256 from the phrase, one context per store → AES-256-GCM (`SealedFile`) |
 | watch-only wallet description | the extended public keys it watches | **encrypted** — HKDF-SHA256 from a random key in the vault → AES-256-GCM |
 | panic-password check | an Argon2id hash, or random bytes when none is set | not reversible |
-| kept transaction history, activity log, swaps, cached balances, watched addresses, found accounts | addresses and labels; transaction ids and amounts | **encrypted** per wallet and secret — HKDF-SHA256 from the phrase and passphrase → AES-256-GCM (`WalletDataKey`); a decoy or hidden wallet has files of its own |
-| settings, wallet list, address counters | preferences, wallet names, how many addresses were issued | plain text, owner-only — exception E-1 in [PSB.md](PSB.md#12-exceptions) |
+| kept transaction history, activity log, swaps, cached balances, watched addresses, found accounts, address counters | addresses and labels; transaction ids and amounts; how many addresses were issued | **encrypted** per wallet and secret — HKDF-SHA256 from the phrase and passphrase → AES-256-GCM (`WalletDataKey`); a decoy or hidden wallet has files of its own |
+| settings, wallet list | preferences, wallet names | names and private settings sealed with the system's key; the rest, and all of it on Linux without a keyring, plain text, owner-only — exception E-1 in [PSB.md](PSB.md#12-exceptions) |
 
 **Found — and fixed in this review:** on **Linux** (and macOS) the data folder was created with the default
 umask: `0755` for the folder, `0644` for files. Any other account on the same computer could read the plain
@@ -142,7 +142,7 @@ transport settings, and which layer can reach the network.
 | | |
 |---|---|
 | The phrase as a wipeable byte buffer end to end (see 2) | planned |
-| Settings, wallet list and address counters behind the unlock where possible (see 3) | review by 2027-04-30 — exception E-1 |
+| Settings and wallet list behind the unlock where possible (see 3) | address counters done after 4.10.0; review by 2027-04-30 — exception E-1 |
 | A Windows certificate a certificate authority vouches for | the maintainer's application — [CODE_SIGNING.md](CODE_SIGNING.md) |
 | An external audit | not funded yet — [AUDIT_STATUS.md](../AUDIT_STATUS.md) |
 

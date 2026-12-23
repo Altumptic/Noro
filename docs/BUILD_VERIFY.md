@@ -129,7 +129,7 @@ You need the .NET SDK pinned in [`global.json`](../global.json) (8.0.423, latest
 git clone https://github.com/Altumptic/Noro.git
 cd Noro
 git checkout v4.10.0          # the tag on the release page — never a moving branch
-dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
+dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live&Category!=Keyring"
 ```
 
 Publish exactly as the release workflow does (Windows):

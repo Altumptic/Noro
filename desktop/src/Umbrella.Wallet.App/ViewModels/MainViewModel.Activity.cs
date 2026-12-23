@@ -423,7 +423,6 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasFilteredActivity)); // let the "loading" state show immediately
         try
         {
-            var walletId = _registry.Active?.Id ?? "default";
             var mnemonic = _unlockedMnemonic!;
             var dataKey = _dataKey;
 
@@ -462,7 +461,7 @@ public partial class MainViewModel
                     {
                         try
                         {
-                            var floors = _addrIndex.FloorsFor(walletId, sym);
+                            var floors = _addrIndex.FloorsFor(dataKey!, sym);
                             var own = Umbrella.Wallet.Core.Psbt.OwnScripts.For(_deriver, mnemonic, chain, floors);
                             var (_, _, network, _) = HdAddressDeriver.BitcoinLikeParams(chain);
                             list.Add((sym, HistoryAddresses.Plan(own, floors, network)));
@@ -477,19 +476,21 @@ public partial class MainViewModel
                 if (epoch != _lockEpoch) return;   // locked or switched while the scripts were derived
                 foreach (var (sym, plan) in plans) reads.Add(UtxoHistoryRead(sym, plan));
 
-                string? AddressOf(ChainId chain)
+                // Off the UI thread, like the plans above.
+                var addresses = await Task.Run(() => SingleAddressChains.Append(ChainId.Eth).Distinct().ToDictionary(c => c, chain =>
                 {
                     try { return _deriver.DeriveReceiveAddress(mnemonic, chain).Address; }
                     catch { return null; }
-                }
+                }));
+                if (epoch != _lockEpoch) return;
 
                 // The single-address chains, each from the server its balance comes from.
                 foreach (var single in SingleAddressChains)
                 {
                     if (single == ChainId.Eth) continue;   // below, with the networks read at its address
-                    if (AddressOf(single) is { Length: > 0 } address) reads.AddRange(SingleAddressHistoryReads(single, address, knownSolana));
+                    if (addresses[single] is { Length: > 0 } address) reads.AddRange(SingleAddressHistoryReads(single, address, knownSolana));
                 }
-                if (AddressOf(ChainId.Eth) is { Length: > 0 } eth)
+                if (addresses[ChainId.Eth] is { Length: > 0 } eth)
                 {
                     reads.Add(_history.GetEthereumAsync(eth));
                     // The other EVM networks with a keyless indexer — only where this wallet holds something,

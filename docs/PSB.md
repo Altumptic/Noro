@@ -112,9 +112,9 @@ Argon2id/HKDF), which quantum computers weaken but do not break the way they bre
 |---|---|
 | Recovery phrase (vault) | encrypted (Argon2id → AES-256-GCM) |
 | Notes, exchange API keys, address book, explorer key, watch-only description | encrypted (HKDF → AES-256-GCM) |
-| History, activity log, swaps, cached balances, watched addresses, found accounts | encrypted per wallet and secret (HKDF → AES-256-GCM); plain files from Beta 6 and older are deleted unread at start (`LegacyRecords`), never handed to whichever wallet opens first |
-| Wallet names, colours and coin lists; wallet display name, watchlist, own servers and proxy, file paths in the settings | **encrypted with the system's key**: DPAPI on Windows, an AES-256-GCM key in the Android Keystore. Plain, owner-only, on Linux |
-| The other settings, the structure of the wallet list, address counters, cached prices and rates | **plain text, owner-only**; see exception [E-1](#12-exceptions) |
+| History, activity log, swaps, cached balances, watched addresses, found accounts, address counters | encrypted per wallet and secret (HKDF → AES-256-GCM); plain files from Beta 6 and older are deleted unread at start (`LegacyRecords`), never handed to whichever wallet opens first |
+| Wallet names, colours and coin lists; wallet display name, watchlist, own servers and proxy, file paths in the settings | **encrypted with the system's key**: DPAPI on Windows, an AES-256-GCM key in the Android Keystore. On Linux, AES-256-GCM with a key in the desktop's keyring (Secret Service); plain, owner-only, where there is no keyring or it stays locked |
+| The other settings, the structure of the wallet list, cached prices and rates | **plain text, owner-only**; see exception [E-1](#12-exceptions) |
 
 Every store is written whole and owner-only: `0600` in a `0700` folder on Linux, the profile's ACL on
 Windows when the data is under `%APPDATA%` (a folder beside a portable copy takes its drive's
@@ -251,7 +251,7 @@ Each one has an end date and a compensating control. An exception past its date 
 
 | ID | Deviation | Why | Until | Compensating control |
 |---|---|---|---|---|
-| E-1 | The address counters and the settings about look and behaviour are plain text; on Linux, wallet names and private settings are too (§2.3). Narrowed on 2026-12-10: names and private settings are sealed on Windows and Android. | The app needs its look and network switches before any wallet is open, even where the system key is gone. The counters decide how far a wallet is scanned for its money. Linux has no system key that is always present. | 2027-04-30 (review) | No keys, phrases, amounts, transactions or addresses in them; owner-only; *Delete everything* and the panic password remove them; full-disk encryption recommended in [THREAT_MODEL.md](../THREAT_MODEL.md). |
+| E-1 | The settings about look and behaviour are plain text; on a Linux system without an unlocked keyring, wallet names and private settings are too (§2.3). The counters file of 4.10.0 and older (`addr-indexes.json`) stays where it was. Narrowed on 2026-12-10 (names and private settings sealed on Windows and Android) and 2026-12-23 (Linux keyring; address counters sealed per wallet). | The app needs its look and network switches before any wallet is open, even where the system key is gone. The old counters decide how far a wallet is scanned for its money, and nothing can tell whether another wallet of the same entry still needs them. | 2027-04-30 (review) | No keys, phrases, amounts, transactions or addresses in them; owner-only; *Delete everything* and the panic password remove them; full-disk encryption recommended in [THREAT_MODEL.md](../THREAT_MODEL.md). |
 | E-4 | `monero-wallet-rpc` authenticates its loopback login with HTTP Digest, which uses MD5 (§2.1). | Set by the Monero daemon; it offers no other login. | 2027-04-30 (review) | Loopback only; a fresh random password per start, readable only by this account; Digest never sends the password itself. |
 
 E-2 (no security email or PGP key) and E-3 (`security.txt` not on a website) were closed on 2026-12-10.
@@ -267,5 +267,5 @@ E-2 (no security email or PGP key) and E-3 (`security.txt` not on a website) wer
 - **Transparent chains are public.** Tor hides your IP, not the ledger; Privacy Radar shows what a send reveals.
 - **Releases up to Beta 6** have no signed checksum list; the updater since 4.10.0-beta.7 refuses releases without one.
 - **The duress password has limits on disk.** Each password's records are sealed separately, so someone who can
-  list the data folder can see that a wallet entry has more than one set. The address counters are kept per
-  wallet entry, so the decoy may offer a later receive address than a brand-new wallet would.
+  list the data folder can see that a wallet entry has more than one set. Where the counters
+  file of 4.10.0 or older is still there, the decoy may offer a later receive address than a brand-new wallet would.

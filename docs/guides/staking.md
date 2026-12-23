@@ -1,6 +1,6 @@
 # Staking
 
-Stake **TRX**, **SOL** and **ATOM** right inside the wallet. Every staking action is a real
+Stake **TRX**, **SOL**, **ATOM** and **NEAR** right inside the wallet. Every staking action is a real
 transaction: built, checked and signed in this wallet, confirmed with your password like a send, and
 written to **Activity**. Your coins never leave your keys — they are frozen, delegated or bonded on
 their own chain, and only your wallet can take them back.
@@ -20,21 +20,21 @@ their own chain, and only your wallet can take them back.
 
 ## At a glance
 
-| | TRON (TRX) | Solana (SOL) | Cosmos Hub (ATOM) |
-|---|---|---|---|
-| What staking is | Freeze TRX (Stake 2.0) and give its votes to a **Super Representative** | Move SOL into a **stake account** delegated to a **validator** | **Delegate** ATOM to a **validator** |
-| Who you choose from | The 27 elected Super Representatives, by rank and votes | Validators that vote, commission ≤ 10%, by stake | Active validators, commission ≤ 10%, by stake |
-| Starts earning | After the vote | Next epoch (about 2 days) | Next block |
-| Rewards | Claimed by you, once a day at most | Added to the stake automatically every epoch | Claimed by you, any time |
-| Getting out | Unfreeze → **14 days** → withdraw | Undelegate → end of the epoch → withdraw | Undelegate → **21 days** → back by itself |
-| Typical reward (approx.) | ~3–5% a year | ~6–7% a year | ~15–20% a year, before commission |
-| Fee | A little bandwidth per transaction | A few thousandths of a SOL; ~0.0023 SOL reserve, returned on withdraw | A few hundredths of an ATOM |
+| | TRON (TRX) | Solana (SOL) | Cosmos Hub (ATOM) | NEAR |
+|---|---|---|---|---|
+| What staking is | Freeze TRX (Stake 2.0) and give its votes to a **Super Representative** | Move SOL into a **stake account** delegated to a **validator** | **Delegate** ATOM to a **validator** | Deposit NEAR into a **validator's staking pool**, under your account's name |
+| Who you choose from | The 27 elected Super Representatives, by rank and votes | Validators that vote, commission ≤ 10%, by stake | Active validators, commission ≤ 10%, by stake | Pools of active validators, fee ≤ 10%, by stake |
+| Starts earning | After the vote | Next epoch (about 2 days) | Next block | Next epoch (about 7 hours) |
+| Rewards | Claimed by you, once a day at most | Added to the stake automatically every epoch | Claimed by you, any time | Added to the stake automatically every epoch |
+| Getting out | Unfreeze → **14 days** → withdraw | Undelegate → end of the epoch → withdraw | Undelegate → **21 days** → back by itself | Unstake → **4 epochs, about 30 hours** → withdraw |
+| Typical reward (approx.) | ~3–5% a year | ~6–7% a year | ~15–20% a year, before commission | Read from the network and shown on the card |
+| Fee | A little bandwidth per transaction | A few thousandths of a SOL; ~0.0023 SOL reserve, returned on withdraw | A few hundredths of an ATOM | Up to 0.07 NEAR must be free for gas; what is not used comes back |
 
 Rates are the networks' typical rewards, shown as a guide, not a promise.
 
 ## Stake
 
-1. Open **Discover → Staking**. A card for each of TRON, Solana and Cosmos Hub shows what is
+1. Open **Discover → Staking**. A card for each of TRON, Solana, Cosmos Hub and NEAR shows what is
    **available**, **staked** and earned as **rewards**.
 2. Press **Stake** on the coin's card. A panel opens at the top:
    - **With** — pick a Super Representative or validator. Each line shows its rank or commission and
@@ -57,7 +57,7 @@ too.
 - **TRON:** press **Claim** on the card when rewards are shown. TRON allows one claim every 24 hours.
 - **Cosmos Hub:** press **Claim**; the rewards of every delegation come to the balance in one
   transaction.
-- **Solana:** nothing to claim — rewards are added to the stake account each epoch.
+- **Solana and NEAR:** nothing to claim — rewards are added to the stake each epoch.
 
 ## Unstake and withdraw
 
@@ -69,6 +69,9 @@ too.
 - **Cosmos Hub:** every delegation is listed under the card. **Unstake** on one (the amount is filled
   in, change it to unstake part). The ATOM stops earning and comes back to the balance by itself after
   **21 days**.
+- **NEAR:** every pool is listed under the card. **Unstake** on one (the amount is filled in, change it to
+  unstake part). About 30 hours later **Withdraw** moves it to the balance. Unstaking again from the same
+  pool before you withdraw restarts the wait for all of it.
 
 ## What the wallet checks for you
 
@@ -81,15 +84,22 @@ too.
   to lose. You are both its staker and its withdrawer, and there is no lockup.
 - **Cosmos Hub:** the node simulates the transaction first to work out the gas, and the wallet checks
   just before signing that the account has not sent anything since the review.
+- **NEAR:** the wallet builds the call itself and can make only four: stake, unstake an amount, unstake all
+  and withdraw. It signs them only for an account ending in `.poolv1.near` or `.pool.near`, the names NEAR's own
+  pool factories give out. The bytes are checked against three real mainnet transactions; the wallet's own
+  first stake on mainnet has not been made yet.
 - Everywhere: nothing is signed before you confirm, the password is checked against this wallet's own
   vault, and the route must pass the same Tor / proxy rules as any send.
 
 ## Risks
 
 - **Locked time.** TRX takes 14 days and ATOM 21 days to come back; you cannot sell it meanwhile.
+  NEAR takes about 30 hours.
 - **Validator behaviour.** On the Cosmos Hub a validator that misbehaves can be *slashed*, and a small
   part of what is delegated to it is lost. Picking an established validator with a moderate commission
-  reduces that risk. Solana and TRON do not slash delegators today.
+  reduces that risk. Solana, TRON and NEAR do not slash delegators today.
+- **A contract holds staked NEAR.** It sits in the validator's pool contract until you withdraw it. The other
+  three networks stake without one.
 - **Rates change.** Rewards depend on the network and on the validator's commission.
 
 ## Other networks
@@ -106,7 +116,7 @@ roughly every two days. It earns from then on.
 spendable TRX is lower by the same amount until you unfreeze and withdraw.
 
 **Can I stake from a watched address?** No. Staking signs with your keys, so only the open wallet's own
-TRON, Solana and Cosmos accounts can stake.
+TRON, Solana, Cosmos and NEAR accounts can stake.
 
 ---
 

@@ -26,7 +26,7 @@ git clone https://github.com/Altumptic/Noro.git
 cd Noro
 dotnet build desktop/Umbrella.Wallet.sln -c Release
 dotnet run --project desktop/src/Umbrella.Wallet.App
-dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
+dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live&Category!=Keyring"
 ```
 
 **Never point a development build at your real wallet.** Give it a throwaway data folder:

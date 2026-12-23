@@ -291,7 +291,8 @@ No one, not even blockchain analysis companies, can see your balance or transact
 > **This is not only a Monero thing.** Every chain is read through somebody's server, and on a
 > transparent chain that server is handed your actual addresses. **Settings → Privacy → Where each
 > chain is read from** lets you pick a different company or point at your own server, for Bitcoin,
-> Litecoin, Bitcoin Cash, Dogecoin, Ethereum, Solana, TON, Tron and Cardano.
+> Litecoin, Bitcoin Cash, Dogecoin, Ethereum, Solana, TON, Tron and Cardano. Bitcoin and Litecoin also take an
+> Electrum server: [guides/own-server.md](guides/own-server.md).
 
 **The part most wallets do not tell you: the node.**
 
@@ -523,6 +524,7 @@ threat model names each one as an open gap rather than implying it away.
 | TRON | ✅ stake, vote, claim, unstake, withdraw | Stake 2.0: freeze for energy, all votes to one elected Super Representative; unfreezing takes 14 days |
 | Solana | ✅ stake, undelegate, withdraw | Native stake accounts at seeds of the wallet key (`phobia-stake-N`), delegated to a validator |
 | Cosmos Hub | ✅ delegate, claim, undelegate | Delegate to an active validator; undelegating takes 21 days |
+| NEAR | ✅ stake, unstake, withdraw | A validator's staking pool; unstaking takes four epochs, about 30 hours |
 | Ethereum | — described | Solo (32 ETH) or a liquid-staking pool |
 | Cardano | — described | Delegate to a stake pool |
 | TON | — described | Nominator pools |

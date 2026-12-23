@@ -339,6 +339,8 @@ signed unread.
   Representative chosen, and the id it signs is the SHA-256 of those bytes.
 - Solana and Cosmos staking transactions are built on this machine; the Cosmos node only simulates one
   for its gas, and the account's sequence is checked again just before signing.
+- NEAR staking calls are built on this machine. Only four pool methods can be expressed, with fixed
+  arguments, and only to a `.poolv1.near` or `.pool.near` account.
 
 **Where the defence ends.** A custodial route that keeps the coins it was paid cannot be stopped by the
 wallet — which is why it is named and avoided wherever possible. A Cosmos validator that misbehaves can

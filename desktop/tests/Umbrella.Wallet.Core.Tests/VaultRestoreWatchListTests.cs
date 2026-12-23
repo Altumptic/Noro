@@ -18,7 +18,7 @@ public sealed class VaultRestoreWatchListTests : IDisposable
     private const string Mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
     private const string Password = "correct horse battery staple";
 
-    private readonly string _backup = Path.Combine(Path.GetTempPath(), $"umbrella-restore-{Guid.NewGuid():N}.json");
+    private readonly string _backup = Path.Combine(Path.GetTempPath(), $"umbrella-restore-{Guid.NewGuid():N}");
     private readonly string _vault = Path.Combine(Path.GetTempPath(), $"umbrella-restore-{Guid.NewGuid():N}.vault");
 
     public void Dispose()

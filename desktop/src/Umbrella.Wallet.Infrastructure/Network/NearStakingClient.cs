@@ -71,11 +71,12 @@ public sealed class NearStakingClient
         if (validators is null) return [];
         var pools = ParseValidators(validators.Value).Where(p => NearStaking.IsPoolId(p.Id)).OrderByDescending(p => p.Stake).Take(40).ToList();
 
+        // Eight at a time: one after another takes many seconds over Tor, all at once trips a public server's limit.
         var withFees = new List<NearPool>(pools.Count);
-        foreach (var pool in pools)
+        foreach (var batch in pools.Chunk(8))
         {
-            var fee = ParseFee(await ViewAsync(rpc, pool.Id, "get_reward_fee_fraction", "{}", ct));
-            withFees.Add(pool with { FeePercent = fee });
+            withFees.AddRange(await Task.WhenAll(batch.Select(async pool =>
+                pool with { FeePercent = ParseFee(await ViewAsync(rpc, pool.Id, "get_reward_fee_fraction", "{}", ct)) })));
         }
 
         return withFees;
@@ -116,9 +117,9 @@ public sealed class NearStakingClient
                 return (null, "This NEAR account has not received anything yet, so it does not exist on chain and cannot stake.");
             var state = NearRpc.ParseViewAccount(account.Value);
             if (state is null) return (null, $"{host} answered with account data this wallet does not understand. Nothing was sent.");
-            if (method == NearStaking.DepositAndStake && yocto + NearRpc.FeeReserveYocto > state.Spendable)
-                return (null, $"Not enough NEAR. Spendable: {Near(state.Spendable)} NEAR, needed: {Near(yocto + NearRpc.FeeReserveYocto)} NEAR including gas.");
-            if (method != NearStaking.DepositAndStake && NearRpc.FeeReserveYocto > state.Spendable)
+            if (method == NearStaking.DepositAndStake && yocto + NearStaking.GasReserveYocto > state.Spendable)
+                return (null, $"Not enough NEAR. Spendable: {Near(state.Spendable)} NEAR, needed: {Near(yocto + NearStaking.GasReserveYocto)} NEAR including gas.");
+            if (method != NearStaking.DepositAndStake && NearStaking.GasReserveYocto > state.Spendable)
                 return (null, "Not enough NEAR to pay this call's gas.");
 
             var key = await NearTransactionSender.QueryAsync(rpc, new

@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using System;
+using Umbrella.Wallet.Infrastructure;
 
 namespace Umbrella.Wallet.App;
 
@@ -12,6 +13,8 @@ sealed class Program
     public static void Main(string[] args)
     {
         WaitForThePreviousCopy(args);
+        // Before the first setting is read: wallet names and private settings are sealed with it.
+        if (OperatingSystem.IsLinux()) LocalSeal.Device = SecretServiceSeal.Connect();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

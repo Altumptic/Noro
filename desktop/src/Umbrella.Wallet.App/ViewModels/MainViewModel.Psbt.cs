@@ -58,9 +58,9 @@ public partial class MainViewModel
         if (RefuseWatchOnly()) return;   // nothing here can sign (H.5)
         if (!CanExportSendPsbt || _unlockedMnemonic is null) return;
 
-        var walletId = _registry.Active?.Id ?? "default";
+        var dataKey = OpenDataKey;
         var (psbt, error) = _btcSender.ExportUnsignedPsbt(
-            _unlockedMnemonic, walletId, _addrIndex, "BTC", _btcPlan!, _btcRequest!);
+            _unlockedMnemonic, dataKey, _addrIndex, "BTC", _btcPlan!, _btcRequest!);
 
         if (psbt is null)
         {
@@ -191,13 +191,13 @@ public partial class MainViewModel
         }
 
         // The wallet signs only what its own scan has seen, so it needs a complete one.
-        var walletId = _registry.Active?.Id ?? "default";
+        var dataKey = OpenDataKey;
         if (!_utxoScans.TryGetValue("BTC", out var scan) || scan is null || scan.Partial)
         {
             try
             {
                 scan = await _utxoScanner.ScanAsync(
-                    _unlockedMnemonic, ChainId.Btc, UtxoExplorerFor("BTC"), _addrIndex.FloorsFor(walletId, "BTC"));
+                    _unlockedMnemonic, ChainId.Btc, UtxoExplorerFor("BTC"), _addrIndex.FloorsFor(dataKey, "BTC"));
                 if (!scan.Partial) _utxoScans["BTC"] = scan;
             }
             catch
@@ -212,7 +212,7 @@ public partial class MainViewModel
             return;
         }
 
-        var own = OwnScripts.For(_deriver, _unlockedMnemonic, ChainId.Btc, _addrIndex.FloorsFor(walletId, "BTC"));
+        var own = OwnScripts.For(_deriver, _unlockedMnemonic, ChainId.Btc, _addrIndex.FloorsFor(dataKey, "BTC"));
         var review = PsbtReviewer.Review(psbt, scan.Utxos, own, Network.Main);
 
         _psbtParsed = psbt;

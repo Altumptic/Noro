@@ -10,7 +10,7 @@ namespace Umbrella.Wallet.Infrastructure.Network;
 public sealed partial class OnChainHistoryClient
 {
     /// <summary>Esplora: 25 confirmed transactions a page.</summary>
-    private const int EsploraPage = 25;
+    internal const int EsploraPage = 25;
 
     /// <summary>One source's next page: its rows, or null when no answer came (it is then kept to ask again).</summary>
     private delegate Task<IReadOnlyList<ChainTx>?> NextPage(CancellationToken ct);

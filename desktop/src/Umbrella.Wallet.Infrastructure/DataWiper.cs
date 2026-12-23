@@ -78,7 +78,8 @@ public static class DataWiper
         // the most consequential thing this function could get wrong.
         DeleteFile(Path.Combine(root, "address-book.bin"));     // saved counterparty addresses (encrypted)
         DeleteFile(Path.Combine(root, "address-book.json"));    // the pre-4.7 plaintext book, if migration never ran
-        DeleteFile(Path.Combine(root, "addr-indexes.json"));    // how many addresses were ever issued
+        DeleteDir(Path.Combine(root, "addresses"));             // how many addresses each wallet has issued
+        DeleteFile(Path.Combine(root, "addr-indexes.json"));    // ... as one plain file, up to 4.10.0
         DeleteFile(Path.Combine(root, "market.json"));          // cached prices
         DeleteFile(Path.Combine(root, "fx-rates.json"));        // cached currency rates
         DeleteDir(Path.Combine(root, "updates"));               // a downloaded release waiting to be installed

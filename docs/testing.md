@@ -42,13 +42,14 @@ flowchart TB
 | **Supply chain** | `ci.yml` → `supply-chain` | A Tor or Monero binary that does not match its project's signed hash list |
 | **Static analysis** | `codeql.yml`, `semgrep.yml`, `security.yml` | A known vulnerability pattern, a leaked secret, a vulnerable dependency, an unsafe workflow |
 | **Release gates** | `release.yml` | A release with a missing or misnamed file, a sums file that does not match, a signature by any other key |
+| **Keyring tests** (`Category=Keyring`) | CI, through `scripts/test-linux-keyring.sh` | Losing the Linux device key when the keyring is locked, or asking for a password at the first start |
 | **Live tests** (`Category=Live`) | by hand | A public service changing its answers under the wallet |
 
 ## Running them
 
 ```bash
 # the default: fully offline and deterministic — what CI runs
-dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
+dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live&Category!=Keyring"
 
 # one area
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "FullyQualifiedName~Decred"
@@ -56,9 +57,12 @@ dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "FullyQualifiedName~
 # the live tests, against real explorers and nodes (one at a time, a few minutes)
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category=Live"
 
+# the Linux device key, against a GNOME Keyring the script starts in a throwaway home
+scripts/test-linux-keyring.sh
+
 # with coverage (coverlet), then a summary table. Debug and an empty PathMap: the reproducible
 # Release settings leave coverlet no symbols and no source paths to map lines to
-dotnet test desktop/Umbrella.Wallet.sln -c Debug -p:PathMap= --filter "Category!=Live" --collect:"XPlat Code Coverage" --results-directory coverage
+dotnet test desktop/Umbrella.Wallet.sln -c Debug -p:PathMap= --filter "Category!=Live&Category!=Keyring" --collect:"XPlat Code Coverage" --results-directory coverage
 python3 scripts/coverage-summary.py coverage
 ```
 
