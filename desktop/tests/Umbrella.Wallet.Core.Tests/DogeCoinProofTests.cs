@@ -1,6 +1,7 @@
 using NBitcoin;
 using Umbrella.Wallet.Core.Chains;
 using Umbrella.Wallet.Core.Derivation;
+using Umbrella.Wallet.Core.Safety;
 using Umbrella.Wallet.Core.Utxo;
 using Umbrella.Wallet.Infrastructure;
 using Umbrella.Wallet.Infrastructure.Network;
@@ -38,16 +39,28 @@ public sealed class DogeCoinProofTests : IDisposable
         return (source, new OwnedUtxo(path, account.Address, source.GetHash().ToString(), 0, Held, true));
     }
 
-    private async Task<(bool Ok, string? Error, ScriptedNetwork Network)> SendAsync(
-        Func<Transaction, HttpResponseMessage> source, long claimed = Held)
+    private (BitcoinTransactionSender Sender, ScriptedNetwork Network) Wired(
+        Func<Transaction, HttpResponseMessage> source)
     {
-        var (funding, coin) = Funding();
+        var (funding, _) = Funding();
         var network = new ScriptedNetwork((request, _) =>
             request.Method == HttpMethod.Post ? ScriptedNetwork.Json("{\"error\":\"no\"}", 400)
             : request.RequestUri!.Query.Contains("includeHex", StringComparison.Ordinal) ? source(funding)
             : ScriptedNetwork.Json("Transaction not found", 404));
-        var sender = new BitcoinTransactionSender(_deriver, network.Client(), new InstantTime(DateTimeOffset.UtcNow));
+        return (new BitcoinTransactionSender(_deriver, network.Client(), new InstantTime(DateTimeOffset.UtcNow)), network);
+    }
 
+    private async Task<(bool Ok, string? Error, ScriptedNetwork Network)> SendAsync(
+        Func<Transaction, HttpResponseMessage> source, long claimed = Held)
+    {
+        var (sender, network) = Wired(source);
+        var (ok, error) = await PayAsync(sender, claimed);
+        return (ok, error, network);
+    }
+
+    private async Task<(bool Ok, string? Error)> PayAsync(BitcoinTransactionSender sender, long claimed = Held)
+    {
+        var (_, coin) = Funding();
         var to = _deriver.DeriveReceiveAddress(Phrase, ChainId.Doge, 7).Address;
         var request = new UtxoSpendRequest(ChainId.Doge, to, 100_000_000, 1000);
         var (plan, planError) = new HdUtxoSpender(_deriver).PlanSpend(ChainId.Doge, [coin with { ValueSat = claimed }], request);
@@ -57,7 +70,7 @@ public sealed class DogeCoinProofTests : IDisposable
         var (ok, _, error, _) = await sender.SignAndBroadcastHdAsync(
             Phrase, WalletDataKey.For("main", Phrase), new AddressIndexStore(Path.Combine(_directory, "index.json")),
             "DOGE", plan!, request);
-        return (ok, error, network);
+        return (ok, error);
     }
 
     private static HttpResponseMessage Hex(Transaction tx) => ScriptedNetwork.Json($"{{\"hex\":\"{tx.ToHex()}\"}}");
@@ -96,6 +109,38 @@ public sealed class DogeCoinProofTests : IDisposable
         Assert.False(ok);
         Assert.Equal(BitcoinTransactionSender.CoinMisstated, error);
         Assert.Equal(0, Posts(network));
+    }
+
+    [Fact]
+    public async Task A_coin_proven_once_is_not_asked_about_again()
+    {
+        var asked = 0;
+        var (sender, network) = Wired(tx => ++asked == 1 ? Hex(tx) : ScriptedNetwork.Json("{}", 429));
+
+        await PayAsync(sender);
+        var (_, error) = await PayAsync(sender);
+
+        Assert.Equal(1, asked);
+        Assert.Equal(2, Posts(network));
+        Assert.NotEqual(BitcoinTransactionSender.CoinUnread, error);
+    }
+
+    [Fact]
+    public async Task The_server_the_user_chose_is_the_one_asked_and_sent_to()
+    {
+        var before = ChainEndpoints.OverrideFor("DOGE");
+        ChainEndpoints.SetOverride("DOGE", "https://doge.example.org");
+        try
+        {
+            var (_, _, network) = await SendAsync(Hex);
+
+            Assert.Equal(1, Posts(network));
+            Assert.All(network.Asked, a => Assert.StartsWith("https://doge.example.org/v1/doge/main/", a.Url));
+        }
+        finally
+        {
+            ChainEndpoints.SetOverride("DOGE", before);
+        }
     }
 
     [Theory]

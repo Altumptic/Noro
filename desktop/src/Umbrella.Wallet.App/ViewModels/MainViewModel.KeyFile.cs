@@ -171,22 +171,32 @@ public partial class MainViewModel
     private async Task<int> RewriteVaultsAsync(string password, byte[]? factor)
     {
         var changed = 0;
+        // Taken before the first wallet: a lock between two forgets the loaded key file.
+        var current = KeyFileFactor.Current();
         var paths = _registry.Wallets.Select(w => _registry.VaultPathFor(w))
             .Append(_vault.VaultPath)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(File.Exists)
             .ToList();
-        foreach (var path in paths)
+        _rewritingVaults = true;
+        try
         {
-            try
+            foreach (var path in paths)
             {
-                await new EncryptedFileSeedVault(path).SetKeyFileAsync(password, factor);
-                changed++;
+                try
+                {
+                    await new EncryptedFileSeedVault(path).SetKeyFileAsync(password, current, factor);
+                    changed++;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // a different password
+                }
             }
-            catch (UnauthorizedAccessException)
-            {
-                // a different password
-            }
+        }
+        finally
+        {
+            _rewritingVaults = false;
         }
 
         return changed;

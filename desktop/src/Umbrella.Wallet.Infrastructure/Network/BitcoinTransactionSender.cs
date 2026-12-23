@@ -56,6 +56,8 @@ public sealed class BitcoinTransactionSender
     private readonly HdUtxoSpender _spender;
     private readonly HttpClient? _http;
     private readonly TimeProvider _time;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long[]> _provenOutputs =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public BitcoinTransactionSender(HdAddressDeriver? deriver = null, HttpClient? http = null, TimeProvider? time = null)
     {
@@ -86,10 +88,12 @@ public sealed class BitcoinTransactionSender
         "LTC" => Umbrella.Wallet.Core.Safety.ChainEndpoints.OverrideFor("LTC") is not null
             ? EsploraUtxoExplorer.BaseUrlFor("LTC")
             : "https://api.blockcypher.com/v1/ltc/main",
-        // Dogecoin has no Esplora instance; BlockCypher supplies fee + broadcast (and UTXOs elsewhere).
-        "DOGE" => "https://api.blockcypher.com/v1/doge/main",
+        // Dogecoin has no Esplora instance; BlockCypher supplies fee + broadcast, or the server the user chose
+        // in its place — the same one the coins were read from.
+        "DOGE" => Umbrella.Wallet.Core.Safety.ChainEndpoints.Resolve("DOGE", BlockCypherUtxoExplorer.DefaultRoot)
+            + "/v1/doge/main",
         // Bitcoin Cash has no Esplora either, and Blockchair rate-limits; Haskoin supplies UTXOs + broadcast.
-        "BCH" => "https://api.haskoin.com/bch",
+        "BCH" => Umbrella.Wallet.Core.Safety.ChainEndpoints.Resolve("BCH", HaskoinUtxoExplorer.DefaultRoot) + "/bch",
         _ => throw new NotSupportedException($"No explorer for {symbol}."),
     };
 
@@ -218,22 +222,29 @@ public sealed class BitcoinTransactionSender
     {
         foreach (var spent in plan.Inputs.GroupBy(i => i.TxId, StringComparer.OrdinalIgnoreCase))
         {
-            RawTransaction source;
-            try
+            // A transaction proven once is proven for good: its id is the hash of what it says. So a payment made of
+            // many coins gets further on every try instead of starting over when the server stops answering.
+            if (!_provenOutputs.TryGetValue(spent.Key, out var outputs))
             {
-                using var res = await ExplorerHttp.GetAsync(
-                    Http, $"{ExplorerFor(symbol)}/txs/{Uri.EscapeDataString(spent.Key)}?includeHex=true", ct);
-                res.EnsureSuccessStatusCode();
-                using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                source = RawTransaction.Parse(Convert.FromHexString(doc.RootElement.GetProperty("hex").GetString()!));
-            }
-            catch (Exception) when (!ct.IsCancellationRequested)
-            {
-                return CoinUnread;
+                RawTransaction source;
+                try
+                {
+                    using var res = await ExplorerHttp.GetAsync(
+                        Http, $"{ExplorerFor(symbol)}/txs/{Uri.EscapeDataString(spent.Key)}?includeHex=true", ct);
+                    res.EnsureSuccessStatusCode();
+                    using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+                    source = RawTransaction.Parse(Convert.FromHexString(doc.RootElement.GetProperty("hex").GetString()!));
+                }
+                catch (Exception) when (!ct.IsCancellationRequested)
+                {
+                    return CoinUnread;
+                }
+
+                if (!source.TxId.Equals(spent.Key, StringComparison.OrdinalIgnoreCase)) return CoinMisstated;
+                _provenOutputs[spent.Key] = outputs = source.Outputs.Select(o => o.Value).ToArray();
             }
 
-            if (!source.TxId.Equals(spent.Key, StringComparison.OrdinalIgnoreCase) ||
-                spent.Any(i => i.Vout < 0 || i.Vout >= source.Outputs.Count || source.Outputs[i.Vout].Value != i.ValueSat))
+            if (spent.Any(i => i.Vout < 0 || i.Vout >= outputs.Length || outputs[i.Vout] != i.ValueSat))
                 return CoinMisstated;
         }
 

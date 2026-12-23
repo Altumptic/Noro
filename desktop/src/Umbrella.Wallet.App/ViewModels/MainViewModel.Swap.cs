@@ -666,7 +666,7 @@ public partial class MainViewModel
             }
             else
             {
-                SwapError = sendErr ?? Loc.Instance["swap.err.broadcast"];
+                SwapError = sendErr is null ? Loc.Instance["swap.err.broadcast"] : SendErrorText.Localize(sendErr);
                 StatusMessage = Loc.Instance["status.swapFailed"];
             }
         });
@@ -872,7 +872,9 @@ public partial class MainViewModel
         if (_trackedSwap is not null || _dataKey is not { } key) return;
         var oldest = DateTimeOffset.UtcNow.Subtract(SwapStore.Keep).ToUnixTimeMilliseconds();
         var entry = _swapStore.Load(key, _registry.Wallets.Select(w => w.Id).ToList())
-            .Where(e => e.WalletId == key.WalletId && !e.Ended && e.StartedMs >= oldest)
+            // The file is this wallet's and secret's own. The id inside can be an earlier one: a removed main wallet
+            // set aside for a restored one comes back under a new id, with its records.
+            .Where(e => !e.Ended && e.StartedMs >= oldest)
             .OrderByDescending(e => e.StartedMs)
             .FirstOrDefault();
         if (entry is null || !Enum.TryParse<SwapProvider>(entry.Provider, out var provider)) return;

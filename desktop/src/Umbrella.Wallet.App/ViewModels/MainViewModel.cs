@@ -3976,11 +3976,11 @@ public partial class MainViewModel : ViewModelBase
     {
         if (ChangePwNew.Length < MinPasswordLength)
         {
-            Fail($"New password needs at least {MinPasswordLength} characters."); return;
+            Fail(string.Format(Loc.Instance["password.errShort"], MinPasswordLength)); return;
         }
         if (!string.Equals(ChangePwNew, ChangePwConfirm, StringComparison.Ordinal))
         {
-            Fail("The two new passwords do not match."); return;
+            Fail(Loc.Instance["password.errMismatch"]); return;
         }
         if (Panic.Matches(ChangePwNew))
         {
@@ -3989,35 +3989,59 @@ public partial class MainViewModel : ViewModelBase
 
         await RunBusyAsync(async () =>
         {
+            // Everything the loop needs is taken now. A lock in the middle of it (idle, minimised, Ctrl+L) empties
+            // the form and forgets the key file, and the wallets not yet written would stay on the old password.
             var epoch = _lockEpoch;
+            var current = ChangePwCurrent;
+            var next = ChangePwNew;
+            var keyFile = Umbrella.Wallet.Infrastructure.KeyFileFactor.Current();
             var changed = 0;
-            foreach (var w in _registry.Wallets.ToList())
+            var failed = 0;
+            _rewritingVaults = true;
+            try
             {
-                var path = _registry.VaultPathFor(w);
-                if (!System.IO.File.Exists(path)) continue;
-                var v = new EncryptedFileSeedVault(path);
-                try
+                foreach (var w in _registry.Wallets.ToList())
                 {
-                    var seed = await v.UnlockAsync(ChangePwCurrent);
-                    await v.CreateAsync(seed, ChangePwNew);   // re-encrypts the same seed with the new password
-                    changed++;
+                    var path = _registry.VaultPathFor(w);
+                    if (!System.IO.File.Exists(path)) continue;
+                    try
+                    {
+                        // False is a wallet on another password: it is left as it is.
+                        if (await new EncryptedFileSeedVault(path).TryChangePasswordAsync(current, next, keyFile))
+                            changed++;
+                    }
+                    catch (Exception)
+                    {
+                        failed++;   // the others are still changed, and the user is told
+                    }
                 }
-                catch { /* this wallet uses a different password — leave it as is */ }
+            }
+            finally
+            {
+                _rewritingVaults = false;
+                if (keyFile is not null) System.Security.Cryptography.CryptographicOperations.ZeroMemory(keyFile);
             }
 
-            if (changed == 0)
+            if (changed == 0 && failed == 0)
             {
-                Fail("Current password is incorrect."); return;
+                Fail(Loc.Instance["password.errCurrent"]); return;
             }
 
             // Locked while the vaults were being written: the new password is not kept past that.
-            if (epoch != _lockEpoch) return;
-            SetSessionPassword(ChangePwNew);
-            _vault = BuildActiveVault();
-            ChangePwCurrent = ChangePwNew = ChangePwConfirm = string.Empty;
-            StatusMessage = changed > 1 ? $"Password changed for {changed} wallets." : "Password changed.";
+            if (epoch == _lockEpoch && changed > 0)
+            {
+                SetSessionPassword(next);
+                _vault = BuildActiveVault();
+                ChangePwCurrent = ChangePwNew = ChangePwConfirm = string.Empty;
+            }
+
+            if (failed > 0) Fail(string.Format(Loc.Instance["password.errSome"], changed, failed));
+            else StatusMessage = string.Format(Loc.Instance["password.changed"], changed);
         });
     }
+
+    /// <summary>True while vault files are being written under a new password or key file: no switching then.</summary>
+    private bool _rewritingVaults;
 
     // --- Forgot password: restore this wallet from its recovery phrase -------
     [ObservableProperty] private bool _isResettingPassword;
@@ -4748,7 +4772,13 @@ public partial class MainViewModel : ViewModelBase
     {
         // The rows on screen count only when they are this wallet's: in the middle of a switch they are
         // still the previous wallet's (or the locked placeholders), and the new wallet showed that figure.
-        if (active && IsUnlocked && _accountsWalletKey == walletId) return WalletValueRows().Sum(v => v.Value);
+        if (active && IsUnlocked && _accountsWalletKey == walletId)
+        {
+            var rows = WalletValueRows();
+            // Nothing read at all is not a balance of nothing.
+            return rows.Count == 0 && UnreadableAssetCount > 0 ? null : rows.Sum(v => v.Value);
+        }
+
         if (!_otherWalletBalances.TryGetValue(walletId, out var entries) || entries.Count == 0) return null;
         var prices = MarketPriceBook();
         return entries.Where(e => ShowSpamTokens || !e.Spam).Sum(e => e.Amount * PriceOf(e, prices));
@@ -6573,6 +6603,20 @@ public partial class MainViewModel : ViewModelBase
             .Select(a => (a.Price * a.Amount, a.Change24h))
             .ToList();
 
+    /// <summary>Assets the total is missing, whatever the list below is filtered to: a search must not make an
+    /// incomplete total look complete. A coin on several networks counts once, as its row does.</summary>
+    private int UnreadAssets()
+    {
+        static bool Combined(WalletAccountViewModel a) =>
+            a.SupportStatus is "Ready" or "Receive only" && a.IsVerified && !a.IsSuspectedSpam;
+        var unread = Accounts.ToArray()
+            .Where(a => a.SupportStatus is "Ready" or "Watch" or "Exchange" or "Receive only"
+                        && a.Balance == BalanceRead.Unknown && (ShowSpamTokens || !a.IsSuspectedSpam))
+            .ToList();
+        return unread.Where(Combined).Select(a => a.Symbol).Distinct(StringComparer.OrdinalIgnoreCase).Count()
+               + unread.Count(a => !Combined(a));
+    }
+
     /// <summary>A row the total stands behind: read, of a kind the wallet holds, and not folded away as spam.</summary>
     private bool CountsTowardTotal(WalletAccountViewModel a) =>
         a.SupportStatus is "Ready" or "Watch" or "Exchange" or "Receive only"
@@ -6588,7 +6632,7 @@ public partial class MainViewModel : ViewModelBase
         // One snapshot of the holdings for the whole recount: a refresh finishing in the background (the
         // test suite has no UI thread to queue it on) can rebuild the list while it is being read.
         var holdings = Holdings.ToArray();
-        UnreadableAssetCount = holdings.Count(h => h.Balance == BalanceRead.Unknown);
+        UnreadableAssetCount = UnreadAssets();
         // The WHOLE wallet, whatever the asset list below is filtered to: picking "Bitcoin" there used to
         // turn the total into the Bitcoin figure, and the switcher showed that as the wallet's balance.
         var valued = WalletValueRows();

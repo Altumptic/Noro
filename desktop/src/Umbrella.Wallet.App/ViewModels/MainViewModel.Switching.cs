@@ -62,6 +62,13 @@ public partial class MainViewModel
         // phrase and the "I've written it down" gate with it, before it was ever confirmed.
         if (PendingPhraseBackup) return;
 
+        // Nor in the middle of writing the vaults or of sending: the switch locks this wallet under them.
+        if (_rewritingVaults || IsSendingNow)
+        {
+            ShowToast(Loc.Instance["wallets.busy"], isError: true);
+            return;
+        }
+
         bool opened;
         _switchingWallet = true;
         try

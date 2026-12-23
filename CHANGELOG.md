@@ -57,6 +57,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Security
 
+- **A lock in the middle of a password change no longer leaves your wallets on different passwords**, or writes them
+  without their key file. No wallet can be switched to while the vaults are being written or a payment is being sent.
 - **A Dogecoin server can no longer turn your change into the miner's fee.** A Dogecoin signature does not cover
   what a coin is worth, so before signing the wallet now reads the transaction that made each coin and refuses
   when the value differs.
@@ -77,6 +79,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **The figures of your other wallets price only what is what it says.** After a switch, a token nobody knows could
   take a coin's price by its ticker in the switcher and in "All wallets". A wallet not opened yet shows a dash when
   nothing could be read, not $0.00, and "at least" when only the first address of each coin was read.
+- **Restoring and checking backups with a removed main wallet:** the removed one comes back under "Removed" with its
+  records (history, how far it handed out addresses), its password no longer "verifies" a backup that would not list
+  it, a damaged backup cannot put it in place of your wallet, and a restore that cannot write changes nothing.
+- **Dogecoin and Bitcoin Cash payments go to the server you chose**, not only the balance reads.
+- **A search no longer hides that the total is incomplete**, and a wallet of which nothing could be read shows a
+  dash, not "at least $0.00".
 - **Locking while the password is being changed no longer leaves the new password in memory**, and the fields of that
   form are emptied on every lock.
 - **A removed main wallet stays removed**: it came back at the next start. A restored backup lists it without the

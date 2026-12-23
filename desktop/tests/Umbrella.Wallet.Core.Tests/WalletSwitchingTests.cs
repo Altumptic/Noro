@@ -148,6 +148,86 @@ public sealed class WalletSwitchingTests : IDisposable
         Assert.Contains("≥", vm.AllWalletsTotalLabel, StringComparison.Ordinal);
     }
 
+    // ---- changing the password ----------------------------------------------------------------------
+
+    private const string NewPassword = "another-password-2027";
+
+    private async Task<bool> OpensWith(string walletId, string password)
+    {
+        var vault = new EncryptedFileSeedVault(Registry().VaultPathFor(Registry().Wallets.Single(w => w.Id == walletId)));
+        try { await vault.UnlockAsync(password); return true; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static void TypeNewPassword(MainViewModel vm)
+    {
+        vm.ChangePwCurrent = Password;
+        vm.ChangePwNew = vm.ChangePwConfirm = NewPassword;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_lock_in_the_middle_of_a_password_change_still_changes_every_wallet(bool withKeyFile)
+    {
+        var keyFile = withKeyFile ? KeyFileFactor.Parse(KeyFileFactor.NewFile()) : null;
+        KeyFileFactor.Use(keyFile);
+        try
+        {
+            var (vm, main, savings) = await TwoWalletsAsync();
+            TypeNewPassword(vm);
+
+            var change = vm.ChangePasswordCommand.ExecuteAsync(null);
+            vm.LockVault();   // idle, minimised or Ctrl+L while the vaults are being written
+            await change;
+
+            KeyFileFactor.Use(keyFile);
+            Assert.True(await OpensWith(main, NewPassword));
+            Assert.True(await OpensWith(savings, NewPassword));
+            Assert.False(await OpensWith(savings, Password));
+            KeyFileFactor.Use(null);   // and each still asks for the key file it had
+            Assert.Equal(!withKeyFile, await OpensWith(main, NewPassword));
+            Assert.Equal(!withKeyFile, await OpensWith(savings, NewPassword));
+        }
+        finally
+        {
+            KeyFileFactor.Use(null);
+        }
+    }
+
+    [Fact]
+    public async Task No_wallet_is_switched_to_while_the_password_is_being_changed()
+    {
+        var (vm, main, savings) = await TwoWalletsAsync();
+        TypeNewPassword(vm);
+
+        var change = vm.ChangePasswordCommand.ExecuteAsync(null);
+        await vm.SwitchWalletCommand.ExecuteAsync(savings);
+        await change;
+
+        Assert.True(vm.IsUnlocked);
+        Assert.Equal(main, vm.Wallets.Single(w => w.IsActive).Id);
+        Assert.Empty(vm.ChangePwCurrent);
+        await vm.SwitchWalletCommand.ExecuteAsync(savings);   // and afterwards it switches, on the new password
+        Assert.True(vm.IsUnlocked);
+        Assert.Equal(savings, vm.Wallets.Single(w => w.IsActive).Id);
+    }
+
+    [Fact]
+    public async Task A_search_does_not_make_an_incomplete_total_look_complete()
+    {
+        var (vm, main, _) = await TwoWalletsAsync();
+        vm.ShowAllWalletTotals = true;
+        for (var i = 0; i < vm.Accounts.Count; i++)
+            vm.Accounts[i] = vm.Accounts[i] with { Amount = 0, Balance = BalanceRead.Unknown };
+
+        vm.SearchQuery = "nothing matches this";
+        typeof(MainViewModel).GetMethod("RefreshWalletList", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null);
+
+        Assert.True(vm.IsTotalIncomplete);
+        Assert.Equal("—", TotalOf(vm, main));   // nothing read is not a balance of nothing
+    }
+
     // ---- the picture picker ----------------------------------------------------------------------------
 
     [Fact]

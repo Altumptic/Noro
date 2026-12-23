@@ -247,8 +247,9 @@ public static class VaultBackup
             ? TryBase64(spec)
             : null;
         var candidates = new List<(byte[] Vault, byte[]? Spec)> { (vaultBytes, mainSpec) };
+        // A removed main wallet is not listed by a restore, so its password verifies nothing the restore would show.
         if (MainWasRemoved(bundle) && others.Count > 0)
-            candidates.InsertRange(0, others.Select(o => (o.Vault, o.Spec)));
+            candidates = others.Select(o => (o.Vault, o.Spec)).ToList();
         var otherWallets = MainWasRemoved(bundle) && others.Count > 0 ? others.Count - 1 : others.Count;
 
         var reason = VaultBackupReason.WrongPassword;
@@ -375,8 +376,10 @@ public static class VaultBackup
             // A main wallet that had been removed when the backup was made comes back only where there is no
             // vault in its place, and then as removed. Where there is one, it stays as it is: only the others come.
             var mainRemoved = MainWasRemoved(bundle) && OtherWalletsFrom(bundle).Count > 0;
-            if (mainRemoved && File.Exists(AppPaths.VaultFile))
+            if (MainWasRemoved(bundle) && File.Exists(AppPaths.VaultFile))
             {
+                if (!mainRemoved)
+                    return (false, "The backup's other wallets cannot be read, and its main wallet had been removed. Nothing was changed.");
                 var brought = await AddOtherWalletsAsync(registry, OtherWalletsFrom(bundle), ct);
                 return (true, Restored(brought, plainListLeftOut: false));
             }
@@ -391,9 +394,20 @@ public static class VaultBackup
 
             var sameVault = File.Exists(AppPaths.VaultFile) &&
                             File.ReadAllBytes(AppPaths.VaultFile).AsSpan().SequenceEqual(vaultBytes);
-            // A removed main wallet waiting on this device keeps its place under Removed, with its watch list.
-            var keptId = sameVault ? null : registry.SetAsideRemovedMain();
-            await AtomicFile.WriteAllBytesAsync(AppPaths.VaultFile, vaultBytes, ct);
+            // The new vault is on the disk before anything is set aside: a write that fails changes nothing.
+            var incoming = AppPaths.VaultFile + ".incoming";
+            await AtomicFile.WriteAllBytesAsync(incoming, vaultBytes, ct);
+            string? keptId;
+            try
+            {
+                // A removed main wallet waiting on this device keeps its place under Removed, with its watch list.
+                keptId = sameVault ? null : registry.SetAsideRemovedMain();
+                File.Move(incoming, AppPaths.VaultFile, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(incoming)) File.Delete(incoming);
+            }
 
             // The description of a watch-only wallet goes back beside its vault; one left from the
             // wallet just replaced is moved aside with it, never mixed with another wallet's key.

@@ -281,7 +281,33 @@ public sealed class WalletRegistry
 
         removed[at] = removed[at] with { Key = key, Id = id };
         SaveRemoved(removed);
+        CopyRecords(to: id);
         return id;
+    }
+
+    /// <summary>
+    /// The main wallet's sealed records, copied under the id it will come back with: how far it has handed out
+    /// addresses above all, without which money on a far address is not looked for. Copied, not moved — a file
+    /// is sealed by the wallet's secret, not its id, and the wallet taking its place may hold the same one.
+    /// Watched addresses travel with the backup code that owns them.
+    /// </summary>
+    private void CopyRecords(string to)
+    {
+        foreach (var store in new[] { "addresses", "history", "activity", "swaps", "balances", "found" })
+        {
+            var folder = Path.Combine(DataDirectory, store);
+            foreach (var file in WalletDataKey.FilesOf(folder, "main"))
+            {
+                try
+                {
+                    File.Copy(file, Path.Combine(folder, to + Path.GetFileName(file)["main".Length..]), overwrite: false);
+                }
+                catch (IOException)
+                {
+                    // already there, or unreadable: the wallet itself is safe either way
+                }
+            }
+        }
     }
 
     /// <summary>
