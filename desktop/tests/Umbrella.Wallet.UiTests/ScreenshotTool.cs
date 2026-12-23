@@ -226,6 +226,7 @@ public sealed class ScreenshotTool
         vm.ConnectionChipLabel = Loc.Instance["conn.tor"];
         vm.ConnectionChipColor = Theming.OkHex;
         vm.ConnectionChipTooltip = Loc.Instance["conn.torHint"];
+        vm.ConnectionSendNote = string.Empty;   // with Tor up the gate lets a payment go
     }
 
     private static void ShowDemonstrationChart(MainViewModel vm)
