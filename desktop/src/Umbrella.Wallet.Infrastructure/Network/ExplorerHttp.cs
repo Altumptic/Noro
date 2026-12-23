@@ -41,6 +41,12 @@ public static class ExplorerHttp
     public static async Task<HttpResponseMessage> GetAsync(
         HttpClient http, string url, CancellationToken ct, int attempts = 3)
     {
+        // The kill-switch refuses this client's every connection on this machine. Waiting a turn at a
+        // spaced host first (BlockCypher, 400 ms a request) only delayed that known answer: with Tor
+        // down, each Litecoin and Dogecoin scan sat through seven to nine seconds of spacing.
+        if (PublicHttp.RefusesEveryConnection(http))
+            throw new HttpRequestException(PublicHttp.KillSwitchRefusal);
+
         var gate = GateFor(url);
         for (var attempt = 1; ; attempt++)
         {

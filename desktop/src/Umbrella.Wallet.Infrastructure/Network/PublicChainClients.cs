@@ -146,6 +146,20 @@ public static class PublicHttp
     /// </summary>
     public static event Action? RouteChanged;
 
+    /// <summary>What a request refused by the kill-switch reports.</summary>
+    public const string KillSwitchRefusal = "Tor-only mode is on but Tor is not connected — clearnet request blocked.";
+
+    /// <summary>Clients built with the kill-switch armed and no proxy: they refuse every connection.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, object> Refusing = new();
+
+    /// <summary>
+    /// True when <paramref name="http"/> is a client built with the kill-switch armed and no proxy, so
+    /// every request on it is refused on this machine before anything is sent. A caller that would
+    /// otherwise wait its turn for a rate-limited server (see <see cref="ExplorerHttp"/>) can fail at
+    /// once: the wait would only delay an answer that is already known.
+    /// </summary>
+    public static bool RefusesEveryConnection(HttpClient http) => Refusing.TryGetValue(http, out _);
+
     /// <summary>Turns the Tor-only kill-switch on/off and rebuilds the shared client.</summary>
     public static void SetRequireProxy(bool require)
     {
@@ -316,7 +330,7 @@ public static class PublicHttp
             // kill-switch: a dropped or disabled Tor can never silently fall back to clearnet.
             handler.ConnectCallback = (_, _) => ValueTask.FromException<System.IO.Stream>(
                 new HttpRequestException(
-                    "Tor-only mode is on but Tor is not connected — clearnet request blocked."));
+                    KillSwitchRefusal));
         }
         else if (_ipMode != IpMode.Auto)
         {
@@ -354,6 +368,7 @@ public static class PublicHttp
 
         var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
         http.DefaultRequestHeaders.Add("User-Agent", UserAgent);
+        if (string.IsNullOrWhiteSpace(socks5Uri) && requireProxy) Refusing.Add(http, new object());
         return http;
     }
 }
