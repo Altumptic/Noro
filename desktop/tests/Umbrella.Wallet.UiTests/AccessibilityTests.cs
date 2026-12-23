@@ -99,6 +99,76 @@ public sealed class AccessibilityTests
         Assert.True(missed.Count == 0, $"{missed.Count} controls Tab does not reach:\n" + string.Join("\n", missed.Distinct()));
     }
 
+    /// <summary>A screen reader has something to say for everything that can be pressed or typed into (4.1.2):
+    /// a name, not nothing and not the name of the class that draws it.</summary>
+    [AvaloniaFact]
+    public void Every_control_on_the_critical_screens_has_a_name_to_be_read_out()
+    {
+        var vm = RenderedScreensTests.OpenWallet();
+        var unnamed = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var window in new[]
+                 {
+                     new MainWindow { DataContext = vm, Width = 1320, Height = 900 },
+                     new Window { Width = 390, Height = 844, Content = new MobileShell { DataContext = vm } },
+                 })
+        {
+            window.Show();
+            foreach (var section in Critical)
+            {
+                vm.ActiveSection = section;
+                RenderedScreensTests.Pump();
+                foreach (var control in window.GetVisualDescendants().OfType<Control>().Where(c =>
+                             c is Button or TextBox or ComboBox or Slider && c.TemplatedParent is null && c.IsEffectivelyVisible))
+                {
+                    var name = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(control).GetName();
+                    if (string.IsNullOrWhiteSpace(name) || name.StartsWith("Avalonia.", StringComparison.Ordinal) ||
+                        name.StartsWith("Umbrella.", StringComparison.Ordinal) ||
+                        !name.Any(control is Button ? char.IsLetterOrDigit : char.IsLetter))
+                        unnamed.Add($"{section}: {control.GetType().Name}.{string.Join('.', control.Classes)} [{name}] " +
+                                    $"text: {string.Join(" | ", control.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text))} " +
+                                    $"tip: {ToolTip.GetTip(control)} hint: {(control as TextBox)?.Watermark}");
+                }
+            }
+            window.Close();
+        }
+
+        Assert.True(unnamed.Count == 0, $"{unnamed.Count} controls with nothing to read out:\n" + string.Join("\n", unnamed));
+    }
+
+    [AvaloniaFact]
+    public void A_spoken_name_is_what_the_screen_shows_and_follows_the_language()
+    {
+        var vm = RenderedScreensTests.OpenWallet();
+        var language = vm.LanguageCode;
+        var window = new MainWindow { DataContext = vm, Width = 1320, Height = 900 };
+        window.Show();
+        try
+        {
+            foreach (var code in new[] { "en", "uk" })
+            {
+                vm.LanguageCode = code;
+                vm.ActiveSection = "Activity";
+                Settle(window);
+                var pickers = window.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible)
+                    .Select(c => Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(c).GetName()).ToList();
+                foreach (var key in new[] { "activity.filterType", "activity.filterAsset", "activity.filterStatus", "activity.filterDate" })
+                    Assert.Contains(Loc.Instance[key], pickers);
+
+                vm.ActiveSection = "Swap";
+                Settle(window);
+                var swap = window.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible)
+                    .Select(c => Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(c).GetName()).ToList();
+                Assert.Equal(2, swap.Distinct().Count());
+                Assert.Contains(Loc.Instance["swap.to"], swap);
+            }
+        }
+        finally
+        {
+            vm.LanguageCode = language;
+            window.Close();
+        }
+    }
+
     /// <summary>The contrast of a visible, enabled text; null when it is not one, or lies on something with no single colour.</summary>
     private static double? Ratio(TextBlock text)
     {
