@@ -108,7 +108,7 @@ can receive, send, show its balance and read its history.
 - **Monero** through the real `monero-wallet-rpc` on your machine; Bitcoin with coin control, Taproot, PSBT and PayJoin.
 - Tokens: every **ERC-20, TRC-20, SPL** (Token-2022 too) and TON jetton you hold.
 - **Swaps** between any coins, each on its own network, to your own address — the route named before you pay.
-- **Staking** for TRX, SOL, ATOM and NEAR, signed in the wallet. **No platform fee**, ever.
+- **Staking** for TRX, SOL, ATOM, NEAR, ADA, DOT and TON, signed in the wallet. **No platform fee**, ever.
 
 **Every day**
 - An exchange-style market chart, a history of transfers with fiat values

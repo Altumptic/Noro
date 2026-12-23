@@ -11,6 +11,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **NEAR staking.** Stake with a validator's pool, unstake part or all, and withdraw about 30 hours later, on the
   Staking page next to TRX, SOL and ATOM. The calls are checked against three real mainnet transactions; no stake has
   been made from this wallet on mainnet yet.
+- **Cardano staking.** Delegate the whole balance to a stake pool, claim the rewards, stop at any time; nothing is
+  locked. The first delegation takes a refundable 2 ADA deposit and sets your governance vote to "abstain", without
+  which Cardano does not pay rewards out. The transactions match Emurgo's cardano-serialization-lib byte for byte; none
+  has been sent on mainnet from this wallet yet.
+- **Polkadot staking** through nomination pools: join, add, claim, unstake, withdraw. The network sets how long
+  unstaking takes (2 or 28 days), and the review shows it before you sign. The calls match polkadot.js; none has been
+  sent on mainnet from this wallet yet.
+- **TON staking** in the Ton Whales nominator pools: stake, unstake part or all, withdraw when the validation cycle
+  ends. The pool's fees and smallest stake are read from its contract and shown before you sign. The pool's operator can
+  change that contract; the guide says what this means. The messages match @ton/core; none has been sent on mainnet
+  from this wallet yet.
 - **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
   Tested against a server written for the tests; not yet run against a real one.
@@ -29,6 +40,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Fixed
 
+- **TON's price follows the coin's new name.** Toncoin was renamed Gram (GRAM) in mid-2026, and exchanges closed the old
+  pair the wallet asked first. It now asks for GRAM, and POL for Polygon. A closed pair is no longer taken as a price.
+  The coin is shown as Gram (Toncoin); its ticker here stays TON, the network's name.
+- **TON: sending and history now use the server you chose for TON**, not only the balance. They went to toncenter
+  whatever the setting said.
+- **Cardano: a send whose connection breaks is no longer reported as failed.** The transaction may already be on its
+  way, so the wallet now looks for it and says so when it cannot tell, instead of inviting a second payment.
+- **Cardano: coins that also carry tokens are left alone.** A send that picked one was refused by the network.
+- **Cardano: sends use the server you chose**, as the balance already did. They always went to Koios.
 - **A server on this computer works with Tor on.** Its address was sent to Tor, which refuses such addresses.
 - **"Test server" says when a Bitcoin or Litecoin server is on another network**, instead of reporting that it works.
 

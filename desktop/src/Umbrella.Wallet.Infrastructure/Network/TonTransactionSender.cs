@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Numerics;
 using System.Text.Json;
 using Umbrella.Wallet.Core.Derivation;
+using Umbrella.Wallet.Core.Safety;
 using Umbrella.Wallet.Core.Ton;
 
 namespace Umbrella.Wallet.Infrastructure.Network;
@@ -24,11 +25,12 @@ public sealed record TonSendQuote(
 /// </summary>
 public sealed class TonTransactionSender
 {
-    private const string Base = "https://toncenter.com/api/v2";
-    private const decimal NanoPerTon = 1_000_000_000m;
+    /// <summary>The server the user chose for TON, the same one their balance is read from.</summary>
+    internal static string Base => $"{ChainEndpoints.Resolve("TON", "https://toncenter.com")}/api/v2";
+    internal const decimal NanoPerTon = 1_000_000_000m;
 
     /// <summary>A comfortable gas buffer for a single v4 transfer (paid from the balance, not the value).</summary>
-    private const decimal FeeBufferTon = 0.02m;
+    internal const decimal FeeBufferTon = 0.02m;
 
     private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
 
@@ -83,7 +85,7 @@ public sealed class TonTransactionSender
         BigInteger units;
         try
         {
-            units = Umbrella.Wallet.Core.Ton.TonJettonTransfer.ToUnits(amount, decimals);
+            units = TonJettonTransfer.ToUnits(amount, decimals);
         }
         catch (Exception ex)
         {
@@ -94,7 +96,7 @@ public sealed class TonTransactionSender
         if (info is null) return (null, "TON network is unreachable — check your connection (or Tor).");
 
         var (balanceNano, seqno, deploy) = info.Value;
-        var attached = new BigInteger(Umbrella.Wallet.Core.Ton.TonJettonTransfer.DefaultAttachedNano);
+        var attached = new BigInteger(TonJettonTransfer.DefaultAttachedNano);
         var needed = attached + (BigInteger)(FeeBufferTon * NanoPerTon);
         if (balanceNano < needed)
         {
@@ -115,57 +117,40 @@ public sealed class TonTransactionSender
         if (quote.JettonWallet is null || quote.JettonUnits is not { } units || quote.JettonDestination is null)
             return (false, null, "This quote is not a jetton transfer.", false);
 
-        try
+        return await SignAndSendAsync(quote, privateKey, (publicKey, fromWc, fromHash, validUntil) =>
         {
-            var publicKey = TonTransfer.PublicKey(privateKey);
-            var derived = TonKeys.WalletV4R2Address(publicKey, bounceable: false);
-            var (fromWc, fromHash, _) = TonTransfer.ParseFriendlyAddress(quote.From);
-            var (derivedWc, derivedHash, _) = TonTransfer.ParseFriendlyAddress(derived);
-            if (derivedWc != fromWc || !derivedHash.SequenceEqual(fromHash))
-                return (false, null, "Key does not match the sending address — refusing to sign.", false);
-
             var (destWc, destHash, _) = TonTransfer.ParseFriendlyAddress(quote.JettonDestination);
-
-            var body = Umbrella.Wallet.Core.Ton.TonJettonTransfer.BuildTransferBody(
+            var body = TonJettonTransfer.BuildTransferBody(
                 units,
                 destWc, destHash,
                 fromWc, fromHash,                       // leftover TON returns to the sender
-                new BigInteger(Umbrella.Wallet.Core.Ton.TonJettonTransfer.DefaultForwardNano),
+                new BigInteger(TonJettonTransfer.DefaultForwardNano),
                 comment);
-
-            var validUntil = (uint)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 90);
-            var boc = TonTransfer.BuildSignedJettonBoc(
+            return TonTransfer.BuildSignedContractBoc(
                 privateKey, publicKey, fromWc, fromHash, quote.Seqno, validUntil,
                 quote.JettonWallet, quote.AmountNano, body, TonTransfer.ModePayFeesSeparately);
-
-            using var res = await Http.PostAsJsonAsync($"{Base}/sendBoc", new { boc }, ct);
-            using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-            if (doc.RootElement.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
-            {
-                var hash = doc.RootElement.TryGetProperty("result", out var r) &&
-                           r.TryGetProperty("hash", out var h) ? h.GetString() : null;
-                return (true, hash ?? "broadcast", null, false);
-            }
-
-            var error = doc.RootElement.TryGetProperty("error", out var e) ? e.GetString() : "TON node rejected the transaction";
-            // A node that refuses the message outright has not applied it: the seqno is untouched, so
-            // the same message can be built again. Anything else is settled against the wallet itself.
-            return await SettleAsync(quote, $"The node's answer was unclear: {error}", ct);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            // The message may have reached the node before the connection failed.
-            return await SettleAsync(quote, $"The network did not answer ({ex.Message}).", ct);
-        }
+        }, ct);
     }
 
-    public async Task<(bool Ok, string? Result, string? Error, bool Unclear)> SignAndBroadcastAsync(
-        TonSendQuote quote, byte[] privateKey, string? comment = null, CancellationToken ct = default)
+    public Task<(bool Ok, string? Result, string? Error, bool Unclear)> SignAndBroadcastAsync(
+        TonSendQuote quote, byte[] privateKey, string? comment = null, CancellationToken ct = default) =>
+        SignAndSendAsync(quote, privateKey, (publicKey, fromWc, fromHash, validUntil) =>
+            TonTransfer.BuildSignedTransferBoc(
+                privateKey, publicKey, fromWc, fromHash, quote.Seqno, validUntil,
+                quote.To, quote.AmountNano, comment, TonTransfer.ModePayFeesSeparately), ct);
+
+    /// <summary>Signs and broadcasts a message to a contract, such as a staking pool, with the given body.</summary>
+    internal static Task<(bool Ok, string? Result, string? Error, bool Unclear)> SignAndBroadcastBodyAsync(
+        TonSendQuote quote, TonCell body, byte[] privateKey, CancellationToken ct) =>
+        SignAndSendAsync(quote, privateKey, (publicKey, fromWc, fromHash, validUntil) =>
+            TonTransfer.BuildSignedContractBoc(
+                privateKey, publicKey, fromWc, fromHash, quote.Seqno, validUntil,
+                quote.To, quote.AmountNano, body, TonTransfer.ModePayFeesSeparately), ct);
+
+    private static async Task<(bool Ok, string? Result, string? Error, bool Unclear)> SignAndSendAsync(
+        TonSendQuote quote, byte[] privateKey, Func<byte[], int, byte[], uint, string> sign, CancellationToken ct)
     {
+        string boc;
         try
         {
             var publicKey = TonTransfer.PublicKey(privateKey);
@@ -177,10 +162,15 @@ public sealed class TonTransactionSender
                 return (false, null, "Key does not match the sending address — refusing to sign.", false);
 
             var validUntil = (uint)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 90);
-            var boc = TonTransfer.BuildSignedTransferBoc(
-                privateKey, publicKey, fromWc, fromHash, quote.Seqno, validUntil,
-                quote.To, quote.AmountNano, comment, TonTransfer.ModePayFeesSeparately);
+            boc = sign(publicKey, fromWc, fromHash, validUntil);
+        }
+        catch (Exception ex)
+        {
+            return (false, null, ex.Message, false);   // nothing has left the wallet yet
+        }
 
+        try
+        {
             using var res = await Http.PostAsJsonAsync($"{Base}/sendBoc", new { boc }, ct);
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
             if (doc.RootElement.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
@@ -228,7 +218,7 @@ public sealed class TonTransactionSender
     }
 
     /// <summary>Balance (nanoTON), current seqno, and whether the wallet still needs deploying.</summary>
-    private static async Task<(BigInteger Balance, uint Seqno, bool Deploy)?> GetWalletInfoAsync(
+    internal static async Task<(BigInteger Balance, uint Seqno, bool Deploy)?> GetWalletInfoAsync(
         string address, CancellationToken ct)
     {
         try

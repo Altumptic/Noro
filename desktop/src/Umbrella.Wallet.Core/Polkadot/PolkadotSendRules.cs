@@ -130,8 +130,8 @@ public static class PolkadotSendRules
     /// </summary>
     public static bool? ExtrinsicSucceeded(RuntimeMetadata md, string eventsHex, int index)
     {
-        if (md.PalletNamed("System") is not { } system || !system.PlainStorage.TryGetValue("Events", out var eventsType)) return null;
-        if (md.Types[eventsType] is not { Kind: RuntimeMetadata.Kind.Sequence } seq) return null;
+        if (md.PalletNamed("System") is not { } system || !system.Storage.TryGetValue("Events", out var events)) return null;
+        if (md.Types[events.Value] is not { Kind: RuntimeMetadata.Kind.Sequence } seq) return null;
         if (md.Types[seq.Element] is not { Kind: RuntimeMetadata.Kind.Composite } record || record.Fields.Count != 3) return null;
 
         var phaseType = md.Types[record.Fields[0].Type];

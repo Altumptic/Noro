@@ -27,15 +27,19 @@ public static class AdaTransfer
 
     public sealed record TxOutput(byte[] Address, ulong Coin);
 
+    /// <summary>Staking rewards taken in a transaction. The ledger accepts only the account's whole reward.</summary>
+    public sealed record Withdrawal(byte[] RewardAccount, ulong Coin);
+
     /// <summary>
-    /// CBOR transaction body: a definite-length map { 0: inputs, 1: outputs, 2: fee, 3: ttl }, matching
-    /// the canonical key order cardano-serialization-lib emits.
+    /// CBOR transaction body: a definite-length map { 0: inputs, 1: outputs, 2: fee, 3: ttl }, and
+    /// { 4: certificates, 5: withdrawals } when staking (<see cref="AdaStaking"/>), matching the canonical key order cardano-serialization-lib emits.
     /// </summary>
     public static byte[] BuildBody(
-        IReadOnlyList<TxInput> inputs, IReadOnlyList<TxOutput> outputs, ulong fee, ulong ttl)
+        IReadOnlyList<TxInput> inputs, IReadOnlyList<TxOutput> outputs, ulong fee, ulong ttl,
+        AdaStaking.Certificate? certificate = null, Withdrawal? withdrawal = null)
     {
         var w = new CborWriter();
-        w.MapHeader(4);
+        w.MapHeader(4 + (certificate is null ? 0 : 1) + (withdrawal is null ? 0 : 1));
 
         w.UInt(0); // inputs
         w.ArrayHeader(inputs.Count);
@@ -59,6 +63,21 @@ public static class AdaTransfer
         w.UInt(fee);
         w.UInt(3); // ttl
         w.UInt(ttl);
+
+        if (certificate is not null)
+        {
+            w.UInt(4); // certificates
+            w.ArrayHeader(1);
+            w.Raw(certificate.Cbor);
+        }
+
+        if (withdrawal is not null)
+        {
+            w.UInt(5); // withdrawals
+            w.MapHeader(1);
+            w.Bytes(withdrawal.RewardAccount);
+            w.UInt(withdrawal.Coin);
+        }
 
         return w.ToArray();
     }
@@ -96,17 +115,24 @@ public static class AdaTransfer
     /// Assembles the signed transaction: [ body, { 0: [[vkey, signature]] }, true, null ] — the
     /// four-element Alonzo+ form (body, witness set, is_valid, auxiliary data) submitted to the chain.
     /// </summary>
-    public static byte[] BuildSignedTx(byte[] body, byte[] publicKey, byte[] signature)
+    public static byte[] BuildSignedTx(byte[] body, byte[] publicKey, byte[] signature) =>
+        BuildSignedTx(body, [(publicKey, signature)]);
+
+    /// <summary>The same with a signature for each key the transaction needs: payment, then stake.</summary>
+    public static byte[] BuildSignedTx(byte[] body, IReadOnlyList<(byte[] PublicKey, byte[] Signature)> witnesses)
     {
         var w = new CborWriter();
         w.ArrayHeader(4);
         w.Raw(body);                    // the exact body bytes that were hashed and signed
         w.MapHeader(1);                 // witness set
         w.UInt(0);                      // vkey witnesses
-        w.ArrayHeader(1);
-        w.ArrayHeader(2);
-        w.Bytes(publicKey);
-        w.Bytes(signature);
+        w.ArrayHeader(witnesses.Count);
+        foreach (var (publicKey, signature) in witnesses)
+        {
+            w.ArrayHeader(2);
+            w.Bytes(publicKey);
+            w.Bytes(signature);
+        }
         w.Bool(true);                   // is_valid
         w.Null();                       // no auxiliary data
         return w.ToArray();
@@ -168,7 +194,7 @@ public static class AdaTransfer
     }
 
     /// <summary>A minimal deterministic CBOR writer — just the definite-length items a Shelley tx needs.</summary>
-    private sealed class CborWriter
+    internal sealed class CborWriter
     {
         private readonly List<byte> _b = [];
 

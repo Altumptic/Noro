@@ -19,7 +19,7 @@
 | **BNB** | BNB Smart Chain | ✅ | ✅ | All BEP-20 | Binance native |
 | **SOL** | Solana | ✅ | ✅ | All SPL | Ultra-fast |
 | **TRX** | Tron | ✅ | ✅ | All TRC-20 | Powers USDT TRC-20 |
-| **TON** | TON | ✅ | ✅ | Jettons (balance) | Telegram's coin |
+| **TON** | TON | ✅ | ✅ | Jettons (balance) | Telegram's coin; renamed from Toncoin to Gram (GRAM) in 2026, addresses unchanged |
 | **ADA** | Cardano | ✅ | ✅ | Native assets | — |
 | **XMR** | Monero | ✅ | ✅ | — | 🟢 Maximum privacy |
 | **LTC** | Litecoin | ✅ | ✅ | — | Fast + cheap BTC |
@@ -525,8 +525,10 @@ threat model names each one as an open gap rather than implying it away.
 | Solana | ✅ stake, undelegate, withdraw | Native stake accounts at seeds of the wallet key (`phobia-stake-N`), delegated to a validator |
 | Cosmos Hub | ✅ delegate, claim, undelegate | Delegate to an active validator; undelegating takes 21 days |
 | NEAR | ✅ stake, unstake, withdraw | A validator's staking pool; unstaking takes four epochs, about 30 hours |
+| Cardano | ✅ delegate, claim, stop | The whole balance backs one stake pool; nothing is locked; a 2 ADA deposit comes back at the end |
+| Polkadot | ✅ stake, claim, unstake, withdraw | A nomination pool on Asset Hub; the network sets the wait, 2 or 28 days |
+| TON | ✅ stake, unstake, withdraw | A Ton Whales nominator pool; free when the validation cycle ends |
 | Ethereum | — described | Solo (32 ETH) or a liquid-staking pool |
-| Cardano | — described | Delegate to a stake pool |
 | TON | — described | Nominator pools |
 | Polygon | — described | Validator delegation on the staking contract |
 

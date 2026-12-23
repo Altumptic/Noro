@@ -117,8 +117,8 @@ coins for the minutes of the swap, and the screen says so in a warning colour. D
 
 ## Staking
 
-TRX, SOL, ATOM and NEAR stake from the wallet — freeze and vote on TRON, a stake account on Solana, a delegation on
-the Cosmos Hub, a validator's pool on NEAR — each built, checked and signed here and confirmed with your password like a send. The
+TRX, SOL, ATOM, NEAR, ADA, DOT and TON stake from the wallet — freeze and vote on TRON, a stake account on Solana, a delegation on
+the Cosmos Hub, a validator's pool on NEAR, a stake pool on Cardano, a nomination pool on Polkadot, a nominator pool on TON — each built, checked and signed here and confirmed with your password like a send. The
 transaction TronGrid builds for TRON is decoded and compared with what you asked before it is signed.
 Details: [guides/staking.md](guides/staking.md).
 

@@ -48,11 +48,16 @@ public static class AdaKeys
     }
 
     /// <summary>The extended payment private key (m/1852'/1815'/0'/0/0, 96 bytes) for signing.</summary>
-    public static byte[] PaymentKey(string mnemonic)
+    public static byte[] PaymentKey(string mnemonic) => AccountKey(mnemonic, role: 0);
+
+    /// <summary>The extended stake private key (m/1852'/1815'/0'/2/0, 96 bytes): signs delegations and withdrawals.</summary>
+    public static byte[] StakeKey(string mnemonic) => AccountKey(mnemonic, role: 2);
+
+    private static byte[] AccountKey(string mnemonic, uint role)
     {
         var master = MasterKey(EntropyFromMnemonic(mnemonic));
         var account = Derive(Derive(Derive(master, 1852 | Hardened), 1815 | Hardened), 0 | Hardened);
-        return Derive(Derive(account, 0), 0);
+        return Derive(Derive(account, role), 0);
     }
 
     /// <summary>Icarus master key from BIP39 entropy: PBKDF2-HMAC-SHA512, then the ed25519 clamp.</summary>
@@ -108,6 +113,9 @@ public static class AdaKeys
         ScalarMultBaseEncoded.Invoke(null, [scalar32, result, 0]);
         return result;
     }
+
+    /// <summary>The hash a Cardano address or certificate names a key by: BLAKE2b-224 of the public key.</summary>
+    public static byte[] KeyHash(byte[] publicKey) => Blake2b224(publicKey);
 
     private static byte[] Blake2b224(byte[] data)
     {

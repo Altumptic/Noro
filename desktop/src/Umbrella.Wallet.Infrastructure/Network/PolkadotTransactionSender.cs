@@ -40,7 +40,7 @@ public sealed class PolkadotTransactionSender
     private static HttpClient Read => PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
     private static HttpClient Submit => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
 
-    private const string DefaultServer = "https://polkadot-asset-hub-rpc.polkadot.io";
+    internal const string DefaultServer = "https://polkadot-asset-hub-rpc.polkadot.io";
     /// <summary>Where System.Events lives: twox128("System") ‖ twox128("Events") — public, the same on
     /// every Substrate chain.</summary>
     private const string SystemEventsStorage = "0x26aa394eea5630e07c48ae0c9558cef780d41e5e16056765bc8461851072c9d7";
@@ -84,17 +84,14 @@ public sealed class PolkadotTransactionSender
                     "the existential deposit an account needs to exist.");
             }
 
-            var (nonceResult, _) = await RpcAsync(server, "system_accountNextIndex", [from], ct);
-            if (nonceResult is not { ValueKind: JsonValueKind.Number } n || !n.TryGetUInt32(out var nonce))
+            if (await NextNonceAsync(server, from, ct) is not { } nonce)
                 return (null, $"Could not read this account's next nonce from {host}. Nothing was sent.");
 
             // The fee, for exactly this transfer (with an empty signature — a fee does not depend on it).
             var draft = new DotTransfer(fromKey, toKey, planck, nonce, spec, txVersion, genesis, headNumber, head);
             if (PolkadotTransactions.UnsignedForFee(md, draft) is not { } unsigned)
                 return (null, "Polkadot changed how transfers are built. Nothing was sent.");
-            var (feeHex, _) = await RpcAsync(server, "state_call",
-                ["TransactionPaymentApi_query_info", Hex([.. unsigned, .. Scale.U32((uint)unsigned.Length)])], ct);
-            if (PolkadotSendRules.ParseQueryInfoFee(feeHex?.GetString()) is not { } fee)
+            if (await FeeAsync(server, unsigned, ct) is not { } fee)
                 return (null, $"Could not get the fee from {host}. Nothing was sent.");
 
             var spendable = account.Spendable(ed);
@@ -112,25 +109,35 @@ public sealed class PolkadotTransactionSender
         return (null, "No Polkadot Asset Hub node answered. Check your connection (or Tor). Nothing was sent.");
     }
 
-    public async Task<DotSendOutcome> SignAndBroadcastAsync(DotSendQuote quote, Sr25519.Keypair key, CancellationToken ct = default)
+    public Task<DotSendOutcome> SignAndBroadcastAsync(DotSendQuote quote, Sr25519.Keypair key, CancellationToken ct = default) =>
+        SignAndBroadcastAsync(quote.Server, quote.From, quote.FromKey, quote.Nonce,
+            md => PolkadotTransactions.TransferCall(md, quote.ToKey, quote.Planck), key, ct);
+
+    /// <summary>
+    /// Signs one call (a transfer, or a staking call), has the node check it, submits it once and follows it to its
+    /// result. The call is built again from the metadata read now, so it always matches the runtime that will run it.
+    /// </summary>
+    internal static async Task<DotSendOutcome> SignAndBroadcastAsync(
+        string server, string from, byte[] fromKey, uint reviewedNonce,
+        Func<RuntimeMetadata, (byte[]? Call, string? Problem)> build, Sr25519.Keypair key, CancellationToken ct)
     {
         // The era is counted from the block now, and the nonce is read again: it is what makes this
         // transfer impossible to include twice, so it is never quietly replaced.
-        var chain = await ChainStateAsync(quote.Server, ct);
+        var chain = await ChainStateAsync(server, ct);
         if (chain is null) return new DotSendOutcome(DotSubmitOutcome.Rejected, null, "Could not read the chain just before signing. Nothing was sent.");
         var (md, spec, txVersion, genesis, head, headNumber) = chain.Value;
 
-        var (nonceResult, _) = await RpcAsync(quote.Server, "system_accountNextIndex", [quote.From], ct);
-        if (nonceResult is not { ValueKind: JsonValueKind.Number } n || !n.TryGetUInt32(out var nonce))
+        if (await NextNonceAsync(server, from, ct) is not { } nonce)
             return new DotSendOutcome(DotSubmitOutcome.Rejected, null, "Could not read the account's nonce just before signing. Nothing was sent.");
-        if (nonce != quote.Nonce)
+        if (nonce != reviewedNonce)
             return new DotSendOutcome(DotSubmitOutcome.Rejected, null, "This account has sent something since the review. Review the transfer again. Nothing was sent.");
 
         byte[] extrinsic, hash;
         try
         {
-            (extrinsic, hash) = PolkadotTransactions.Sign(md,
-                new DotTransfer(quote.FromKey, quote.ToKey, quote.Planck, nonce, spec, txVersion, genesis, headNumber, head), key);
+            var (call, problem) = build(md);
+            if (call is null) return new DotSendOutcome(DotSubmitOutcome.Rejected, null, $"Polkadot changed how transactions are built ({problem}). Nothing was sent.");
+            (extrinsic, hash) = PolkadotTransactions.Sign(md, new DotContext(fromKey, nonce, spec, txVersion, genesis, headNumber, head), call, key);
         }
         catch (Exception ex)
         {
@@ -140,12 +147,12 @@ public sealed class PolkadotTransactionSender
         var hashHex = "0x" + Convert.ToHexString(hash).ToLowerInvariant();
 
         // The node checks it first — the signature, the era, the nonce, the fee — without broadcasting.
-        var (validity, _) = await RpcAsync(quote.Server, "state_call",
+        var (validity, _) = await RpcAsync(server, "state_call",
             ["TaggedTransactionQueue_validate_transaction", Hex([0x02, .. extrinsic, .. head])], ct);
         var (valid, reason) = PolkadotSendRules.ParseValidity(validity?.GetString());
         if (!valid) return new DotSendOutcome(DotSubmitOutcome.Rejected, null, $"{reason} Nothing was sent.");
 
-        var (submitted, refused) = await RpcAsync(quote.Server, "author_submitExtrinsic", [Hex(extrinsic)], ct, broadcast: true);
+        var (submitted, refused) = await RpcAsync(server, "author_submitExtrinsic", [Hex(extrinsic)], ct, broadcast: true);
         if (refused is not null) return new DotSendOutcome(DotSubmitOutcome.Rejected, null, $"The node refused the transfer: {refused}");
         _ = submitted;   // its answer is the same hash; no answer at all is followed up below just the same
 
@@ -155,15 +162,15 @@ public sealed class PolkadotTransactionSender
         for (var attempt = 0; attempt < 30; attempt++)
         {
             await Task.Delay(TimeSpan.FromSeconds(6), ct);
-            var (finalizedHash, _) = await RpcAsync(quote.Server, "chain_getFinalizedHead", [], ct);
+            var (finalizedHash, _) = await RpcAsync(server, "chain_getFinalizedHead", [], ct);
             if (finalizedHash?.GetString() is not { } fh) continue;
-            var (finalizedHeader, _) = await RpcAsync(quote.Server, "chain_getHeader", [fh], ct);
+            var (finalizedHeader, _) = await RpcAsync(server, "chain_getHeader", [fh], ct);
             if (BlockNumber(finalizedHeader) is not { } finalized) continue;
 
             for (var number = scanned + 1; number <= finalized && number <= lastEraBlock; number++)
             {
-                var (blockHash, _) = await RpcAsync(quote.Server, "chain_getBlockHash", [number], ct);
-                var (block, _) = await RpcAsync(quote.Server, "chain_getBlock", [blockHash?.GetString() ?? ""], ct);
+                var (blockHash, _) = await RpcAsync(server, "chain_getBlockHash", [number], ct);
+                var (block, _) = await RpcAsync(server, "chain_getBlock", [blockHash?.GetString() ?? ""], ct);
                 if (blockHash is null || block is null) goto nextAttempt;   // retry this block next round
 
                 var extrinsics = block.Value.GetProperty("block").GetProperty("extrinsics").EnumerateArray().Select(e => e.GetString() ?? "");
@@ -171,7 +178,7 @@ public sealed class PolkadotTransactionSender
                 scanned = number;
                 if (index < 0) continue;
 
-                var (events, _) = await RpcAsync(quote.Server, "state_getStorage", [SystemEventsStorage, blockHash.Value.GetString()!], ct);
+                var (events, _) = await RpcAsync(server, "state_getStorage", [SystemEventsStorage, blockHash.Value.GetString()!], ct);
                 return (events?.GetString() is { } ev ? PolkadotSendRules.ExtrinsicSucceeded(md, ev, index) : null) switch
                 {
                     true => new DotSendOutcome(DotSubmitOutcome.Included, hashHex, null),
@@ -192,8 +199,22 @@ public sealed class PolkadotTransactionSender
             $"six minutes after it was signed — and never after. Check {hashHex} on an explorer before sending again.");
     }
 
+    internal static async Task<uint?> NextNonceAsync(string server, string address, CancellationToken ct)
+    {
+        var (result, _) = await RpcAsync(server, "system_accountNextIndex", [address], ct);
+        return result is { ValueKind: JsonValueKind.Number } n && n.TryGetUInt32(out var nonce) ? nonce : null;
+    }
+
+    /// <summary>The fee the node would take for exactly this transaction.</summary>
+    internal static async Task<BigInteger?> FeeAsync(string server, byte[] unsigned, CancellationToken ct)
+    {
+        var (feeHex, _) = await RpcAsync(server, "state_call",
+            ["TransactionPaymentApi_query_info", Hex([.. unsigned, .. Scale.U32((uint)unsigned.Length)])], ct);
+        return PolkadotSendRules.ParseQueryInfoFee(feeHex?.GetString());
+    }
+
     /// <summary>Metadata (cached per runtime version), versions, genesis, and the finalized head.</summary>
-    private static async Task<(RuntimeMetadata Md, uint Spec, uint TxVersion, byte[] Genesis, byte[] Head, uint HeadNumber)?> ChainStateAsync(
+    internal static async Task<(RuntimeMetadata Md, uint Spec, uint TxVersion, byte[] Genesis, byte[] Head, uint HeadNumber)?> ChainStateAsync(
         string server, CancellationToken ct)
     {
         var (version, _) = await RpcAsync(server, "state_getRuntimeVersion", [], ct);
@@ -237,7 +258,7 @@ public sealed class PolkadotTransactionSender
         }
     }
 
-    private static async Task<(bool Exists, DotAccount? Account)> AccountAsync(string server, byte[] accountId, byte[] at, CancellationToken ct)
+    internal static async Task<(bool Exists, DotAccount? Account)> AccountAsync(string server, byte[] accountId, byte[] at, CancellationToken ct)
     {
         var (result, error) = await RpcAsync(server, "state_getStorage", [PolkadotAccounts.SystemAccountKey(accountId), Hex(at)], ct);
         if (error is not null) return (false, null);
@@ -256,7 +277,7 @@ public sealed class PolkadotTransactionSender
 
     /// <summary>A JSON-RPC call: its result (a JSON null result is returned as a null-valued element),
     /// its error message, or neither when the node did not answer.</summary>
-    private static async Task<(JsonElement? Result, string? Error)> RpcAsync(
+    internal static async Task<(JsonElement? Result, string? Error)> RpcAsync(
         string server, string method, object[] parameters, CancellationToken ct, bool broadcast = false)
     {
         try
@@ -278,8 +299,8 @@ public sealed class PolkadotTransactionSender
         }
     }
 
-    private static string Hex(byte[] bytes) => "0x" + Convert.ToHexString(bytes).ToLowerInvariant();
+    internal static string Hex(byte[] bytes) => "0x" + Convert.ToHexString(bytes).ToLowerInvariant();
 
-    private static string Dot(BigInteger planck) =>
+    internal static string Dot(BigInteger planck) =>
         PolkadotSendRules.ToDot(planck).ToString("0.##########", CultureInfo.InvariantCulture);
 }

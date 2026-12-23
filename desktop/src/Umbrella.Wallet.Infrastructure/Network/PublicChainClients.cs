@@ -1841,7 +1841,10 @@ public sealed class PublicMarketRatesClient
         ["USDT"] = "tether",
     };
 
-    /// <summary>Binance USDT pairs. XMR is absent — Binance delisted it in 2024.</summary>
+    /// <summary>
+    /// Binance USDT pairs, by the name each coin trades under now: Toncoin became GRAM in mid-2026 and MATIC became
+    /// POL in 2024, and their old pairs are closed. XMR and FTM are absent — Binance delisted them.
+    /// </summary>
     private static readonly Dictionary<string, string> BinancePairs = new(StringComparer.OrdinalIgnoreCase)
     {
         ["BTC"] = "BTCUSDT",
@@ -1850,12 +1853,11 @@ public sealed class PublicMarketRatesClient
         ["DOGE"] = "DOGEUSDT",
         ["TRX"] = "TRXUSDT",
         ["SOL"] = "SOLUSDT",
-        ["TON"] = "TONUSDT",
+        ["TON"] = "GRAMUSDT",
         ["ADA"] = "ADAUSDT",
         ["BNB"] = "BNBUSDT",
-        ["MATIC"] = "MATICUSDT",
+        ["MATIC"] = "POLUSDT",
         ["AVAX"] = "AVAXUSDT",
-        ["FTM"] = "FTMUSDT",
         ["LINK"] = "LINKUSDT",
         ["UNI"] = "UNIUSDT",
         ["XRP"] = "XRPUSDT",
@@ -2377,7 +2379,7 @@ public sealed class PublicMarketRatesClient
                 map[kv.Key] = kv.Value;
         }
 
-        // Whatever is still unpriced (TON is listed nowhere above when CoinGecko is rate-limited), one
+        // Whatever is still unpriced (a source may be rate-limited), one
         // Bybit ticker each — a handful of requests at most.
         missing = list.Where(s => !map.ContainsKey(s) && BinancePairs.ContainsKey(s)).ToList();
         if (missing.Count > 0 && missing.Count <= 6)
@@ -2517,6 +2519,7 @@ public sealed class PublicMarketRatesClient
     private static string KuCoinBase(string symbol) => symbol.ToUpperInvariant() switch
     {
         "MATIC" => "POL",
+        "TON" => "GRAM",
         _ => symbol.ToUpperInvariant(),
     };
 
@@ -2584,23 +2587,34 @@ public sealed class PublicMarketRatesClient
             using var doc = await JsonDocument.ParseAsync(
                 await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
             var byPair = pairs.ToDictionary(p => p.Pair!, p => p.Symbol, StringComparer.OrdinalIgnoreCase);
-            foreach (var row in doc.RootElement.EnumerateArray())
-            {
-                var pair = row.GetProperty("symbol").GetString();
-                if (pair is null || !byPair.TryGetValue(pair, out var symbol)) continue;
-                var price = decimal.Parse(
-                    row.GetProperty("lastPrice").GetString()!, CultureInfo.InvariantCulture);
-                var change = decimal.Parse(
-                    row.GetProperty("priceChangePercent").GetString()!, CultureInfo.InvariantCulture);
-                map[symbol] = (price, change);
-            }
-
-            return map;
+            return ParseBinanceTickers(doc.RootElement, byPair, DateTimeOffset.UtcNow);
         }
         catch
         {
             return map;
         }
+    }
+
+    /// <summary>
+    /// Binance's 24-hour tickers, by the wallet's symbols. A pair Binance has closed is not a price: a row with no
+    /// price, or whose 24 hours ended more than an hour ago, is left for the next source.
+    /// </summary>
+    public static Dictionary<string, (decimal Usd, decimal Change24h)> ParseBinanceTickers(
+        JsonElement root, IReadOnlyDictionary<string, string> byPair, DateTimeOffset now)
+    {
+        var map = new Dictionary<string, (decimal, decimal)>(StringComparer.OrdinalIgnoreCase);
+        if (root.ValueKind != JsonValueKind.Array) return map;
+        foreach (var row in root.EnumerateArray())
+        {
+            if (!row.TryGetProperty("symbol", out var name) || name.GetString() is not { } pair ||
+                !byPair.TryGetValue(pair, out var symbol)) continue;
+            if (!TryDec(row, "lastPrice", out var price) || price <= 0 ||
+                !TryDec(row, "priceChangePercent", out var change)) continue;
+            if (!row.TryGetProperty("closeTime", out var closed) || !closed.TryGetInt64(out var ms) ||
+                now - DateTimeOffset.FromUnixTimeMilliseconds(ms) > TimeSpan.FromHours(1)) continue;
+            map[symbol] = (price, change);
+        }
+        return map;
     }
 }
 
