@@ -2975,6 +2975,7 @@ public partial class MainViewModel : ViewModelBase
         _watchSpec = null;
         _watchSources.Clear();
         _watchScans.Clear();
+        _watchFloors.Clear();
         WatchPsbtAccounts.Clear();
         ClearWatchPsbt();
         ForgetExplorerKey();

@@ -32,8 +32,11 @@ public partial class MainViewModel
     /// <summary>The address source of each watched account, by its row's derivation key.</summary>
     private readonly Dictionary<string, XpubAddressSource> _watchSources = new(StringComparer.Ordinal);
 
-    /// <summary>Each watched account's last scan: the next unused receive address and its coins.</summary>
+    /// <summary>Each watched account's last COMPLETE scan: its coins, and the proof that a full walk was made.</summary>
     private readonly Dictionary<string, UtxoScanResult> _watchScans = new(StringComparer.Ordinal);
+
+    /// <summary>The furthest used addresses of each watched account, from every scan so far.</summary>
+    private readonly Dictionary<string, UtxoScanFloors> _watchFloors = new(StringComparer.Ordinal);
 
     /// <summary>True while a watch-only wallet is open: there is nothing here that can sign.</summary>
     public bool IsWatchWallet => _watchSpec is not null;
@@ -147,6 +150,7 @@ public partial class MainViewModel
     {
         _watchSources.Clear();
         _watchScans.Clear();
+        _watchFloors.Clear();
         if (!WatchWalletFile.IsWatchSecret(secret))
         {
             _watchSpec = null;
@@ -220,16 +224,16 @@ public partial class MainViewModel
         foreach (var (key, source) in _watchSources.ToList())
         {
             var symbol = SymbolFor(source.Chain);
-            var previous = _watchScans.GetValueOrDefault(key);
-            var floors = previous is null
-                ? UtxoScanFloors.None
-                : new UtxoScanFloors(null, previous.HighestUsedExternalIndex, null, previous.HighestUsedInternalIndex);
 
             UtxoScanResult? scan;
             try
             {
-                scan = await _utxoScanner.ScanAsync(source, UtxoExplorerFor(symbol), floors, ct: ct,
-                    gapLimit: previous is null ? null : UtxoAccountScanner.RefreshGapLimit);
+                // The short refresh only after a full walk has gone through to its end. A walk cut short
+                // used to count as one: the next refresh looked at the first three addresses, and called
+                // whatever they held the balance.
+                scan = await _utxoScanner.ScanAsync(source, UtxoExplorerFor(symbol),
+                    _watchFloors.GetValueOrDefault(key) ?? UtxoScanFloors.None, ct: ct,
+                    gapLimit: _watchScans.ContainsKey(key) ? UtxoAccountScanner.RefreshGapLimit : null);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch { scan = null; }
@@ -241,25 +245,41 @@ public partial class MainViewModel
             if (at < 0) continue;
             var row = Accounts[at];
 
-            if (scan is null)
+            // The receive address moves past every address ever seen used, and never back.
+            if (scan is not null) RememberWatchedAddresses(key, scan);
+            var next = _watchFloors.GetValueOrDefault(key)?.LastSeenUsedExternalIndex is { } used ? used + 1 : 0u;
+            row = row with { Address = source.At(0, next, UtxoScriptKind.Default).Address };
+            var total = (scan?.TotalSat ?? 0) / 100_000_000d;
+
+            if (scan is null or { Partial: true })
             {
-                // Nobody answered: the last figure stays, marked as such (P0.6).
-                if (row.Balance == BalanceRead.Live) Accounts[at] = row with { Balance = BalanceRead.Cached };
-                continue;
+                // Nobody answered, or only for some addresses: the last figure stays, marked as such, and
+                // only money found past it raises it (P0.6).
+                var (known, state) = BalanceReadout.ApplyPartial(total, row.Amount, row.Balance);
+                Accounts[at] = WithPrice(row with { Amount = known, Balance = state }, prices);
+            }
+            else
+            {
+                _watchScans[key] = scan;
+                Accounts[at] = WithPrice(row with { Amount = total, Balance = BalanceRead.Live }, prices);
             }
 
-            _watchScans[key] = scan;
-            var amount = (scan.ConfirmedSat + scan.PendingSat) / 100_000_000d;
-            var next = scan.HighestUsedExternalIndex is { } used ? used + 1 : 0u;
-            Accounts[at] = WithPrice(row with
-            {
-                Amount = amount,
-                Address = source.At(0, next, UtxoScriptKind.Default).Address,
-                Balance = scan.Partial ? BalanceRead.Cached : BalanceRead.Live,
-            }, prices);
             RefreshHoldings();
             RecalcBalance();
         }
+    }
+
+    /// <summary>The furthest addresses a watched account has been seen to use. Kept from every scan, the
+    /// unfinished ones too: an address that was used stays used.</summary>
+    private void RememberWatchedAddresses(string key, UtxoScanResult scan)
+    {
+        static uint? Further(uint? a, uint? b) => a is null ? b : b is null ? a : Math.Max(a.Value, b.Value);
+        var before = _watchFloors.GetValueOrDefault(key) ?? UtxoScanFloors.None;
+        _watchFloors[key] = before with
+        {
+            LastSeenUsedExternalIndex = Further(before.LastSeenUsedExternalIndex, scan.HighestUsedExternalIndex),
+            LastSeenUsedInternalIndex = Further(before.LastSeenUsedInternalIndex, scan.HighestUsedInternalIndex),
+        };
     }
 
     /// <summary>The history reads of a watch-only wallet: its accounts' used addresses, and its addresses.</summary>
@@ -268,10 +288,7 @@ public partial class MainViewModel
         var reads = new List<Task<IReadOnlyList<ChainTx>>>();
         foreach (var (key, source) in _watchSources)
         {
-            var scan = _watchScans.GetValueOrDefault(key);
-            var floors = scan is null
-                ? UtxoScanFloors.None
-                : new UtxoScanFloors(null, scan.HighestUsedExternalIndex, null, scan.HighestUsedInternalIndex);
+            var floors = _watchFloors.GetValueOrDefault(key) ?? UtxoScanFloors.None;
             var own = Umbrella.Wallet.Core.Psbt.OwnScripts.For(source, floors);
             var plan = HistoryAddresses.Plan(own, floors, XpubAddressSource.NetworkFor(source.Chain));
             var symbol = SymbolFor(source.Chain);

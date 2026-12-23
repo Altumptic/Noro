@@ -56,7 +56,12 @@ public partial class MainViewModel
         for (var i = 0; i < Accounts.Count; i++)
         {
             var a = Accounts[i];
-            if (byKey.TryGetValue(CacheKey(a.Symbol, a.Address, a.Chain), out var e))
+            // A watched account shows its next unused receive address, which moves: its row is the same
+            // row by its account, not by the address it happened to show last time.
+            var e = a.Derivation.StartsWith(WatchXpubPrefix, StringComparison.Ordinal)
+                ? cached.LastOrDefault(c => c.Symbol == a.Symbol && c.Derivation == a.Derivation)
+                : byKey.GetValueOrDefault(CacheKey(a.Symbol, a.Address, a.Chain));
+            if (e is not null)
             {
                 // Marked CACHED, not live: this is the last number the wallet saw, and until the
                 // refresh answers it is not entitled to be presented as the current one (P0.6).
@@ -110,9 +115,12 @@ public partial class MainViewModel
     {
         if (_accountsWalletKey is null || _accountsWalletKey != ActiveWalletCacheKey) return;
         if (_dataKey is not { } key || key.WalletId != _accountsWalletKey) return;
+        // A balance nobody has read is not written down: saved with its price and 0, it came back at the
+        // next unlock as a last known amount of nothing.
         var entries = Accounts
-            .Where(a => a.Amount > 0 || a.Price > 0)
-            .Select(a => new BalanceStore.Entry(a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain));
+            .Where(a => a.Balance != BalanceRead.Unknown && (a.Amount > 0 || a.Price > 0))
+            .Select(a => new BalanceStore.Entry(
+                a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation));
         _balanceStore.Save(key, entries);
         if (ShowAllWalletTotals) RefreshWalletList();   // the open wallet's figure in the switcher
     }
