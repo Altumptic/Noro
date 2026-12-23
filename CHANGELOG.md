@@ -37,6 +37,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **The connection line stands under every action that signs**: the send and swap reviews and staking, as well as Send
   and Receive. When a payment would be refused because Tor or the proxy you chose is not in use, it says so before you
   press Confirm. It is worked out from the same state as the refusal.
+  The send review also names the server that is handed the payment first, or says that a random node of the network is.
 - **Text is easier to read in every theme.** Hints inside fields, green amounts on the light themes and labels on
   blue buttons were below the 4.5:1 contrast that WCAG 2.2 AA asks for. A test now measures every text on nine screens
   in all eight themes, and checks that Tab reaches every control.

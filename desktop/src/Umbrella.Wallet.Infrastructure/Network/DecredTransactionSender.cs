@@ -47,7 +47,7 @@ public sealed class DecredTransactionSender
     /// <summary>Where a finished transaction can be looked at.</summary>
     public static string ExplorerFor(string txId) => $"https://dcrdata.decred.org/tx/{txId}";
 
-    private static IReadOnlyList<string> Roots =>
+    public static IReadOnlyList<string> Roots =>
         ChainEndpoints.Candidates("DCR", DefaultRoot).Select(r => r.TrimEnd('/')).ToList();
 
     /// <summary>

@@ -31,7 +31,7 @@ public sealed record TronSendQuote(
 /// </summary>
 public sealed class TronTransactionSender
 {
-    private const string ApiBase = "https://api.trongrid.io";
+    public const string ApiBase = "https://api.trongrid.io";
 
     /// <summary>Tether (USDT) TRC-20 contract on TRON mainnet.</summary>
     private const string UsdtContract = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";

@@ -80,7 +80,7 @@ these addresses, the broadcast goes to node X". The information already exists i
 
 **Status:** the line is on Send, Receive, the send and swap reviews and staking. It names the route, what
 servers see, and the refusal when the gate would refuse; it comes from the same state as the gate
-(`SendTransportGate`, `RouteLineTests`). Left: the name of the server that will take this payment.
+(`SendTransportGate`, `RouteLineTests`). The send review also names the server that is handed the payment first (`PaymentServerTests`).
 
 **Roadmap:** item Q.4.
 
@@ -179,7 +179,7 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 
 | Item | Done when |
 |---|---|
-| Q.4: live route line under each send and receive action | done after 4.10.0: built from the send gate's state (`RouteLineTests`); naming the server is left |
+| Q.4: live route line under each send and receive action | done after 4.10.0: built from the send gate's state (`RouteLineTests`), with the first server named (`PaymentServerTests`) |
 | Q.5: recovery drill with a test wallet and no network | done after 4.10.0 (`RecoveryDrillTests`) |
 | Fuzzing for PSBT, BIP21, address decoding and Zcash transactions | fuzz project in CI; Scorecard Fuzzing check no longer 0 |
 | R.4 first step: which installer files reproduce, and what is missing | published in BUILD_VERIFY |

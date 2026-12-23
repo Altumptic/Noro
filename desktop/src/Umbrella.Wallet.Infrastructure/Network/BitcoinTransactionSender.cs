@@ -380,7 +380,7 @@ public sealed class BitcoinTransactionSender
         // Private broadcast first (roadmap P2.4): one random node of the network, over a circuit of its
         // own — then the explorers are asked whether the network carried it. Only through Tor or a
         // proxy: going direct, the node would learn the IP exactly as the explorer does.
-        if (PrivateRelay && RelayNetwork(symbol) is { } network &&
+        if (RelaysThroughPeer(symbol) && RelayNetwork(symbol) is { } network &&
             PublicHttp.ActiveProxy is { } proxy && Uri.TryCreate(proxy, UriKind.Absolute, out var proxyUri))
         {
             if (await PeerRelay.RelayThroughProxyAsync(network, tx, proxyUri, ct) &&
@@ -403,6 +403,15 @@ public sealed class BitcoinTransactionSender
     /// active; without one this switch changes nothing.
     /// </summary>
     public static bool PrivateRelay { get; set; } = true;
+
+    /// <summary>Whether a payment sent now would go to a random node of the network before any server.</summary>
+    public static bool RelaysThroughPeer(string symbol) =>
+        PrivateRelay && RelayNetwork(symbol) is not null && PublicHttp.ActiveProxy is { } proxy &&
+        Uri.TryCreate(proxy, UriKind.Absolute, out _);
+
+    /// <summary>The server asked first to broadcast a payment, or asked whether the network carried it.</summary>
+    public static string FirstServer(string symbol) =>
+        IsBlockCypher(symbol) || IsHaskoin(symbol) ? ExplorerFor(symbol) : EsploraHosts(symbol)[0];
 
     /// <summary>How each transaction broadcast this session first left the device.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, BroadcastRoute> Routes = new();

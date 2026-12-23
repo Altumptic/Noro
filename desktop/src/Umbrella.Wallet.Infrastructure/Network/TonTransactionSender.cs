@@ -26,7 +26,7 @@ public sealed record TonSendQuote(
 public sealed class TonTransactionSender
 {
     /// <summary>The server the user chose for TON, the same one their balance is read from.</summary>
-    internal static string Base => $"{ChainEndpoints.Resolve("TON", "https://toncenter.com")}/api/v2";
+    public static string Base => $"{ChainEndpoints.Resolve("TON", "https://toncenter.com")}/api/v2";
     internal const decimal NanoPerTon = 1_000_000_000m;
 
     /// <summary>A comfortable gas buffer for a single v4 transfer (paid from the balance, not the value).</summary>
