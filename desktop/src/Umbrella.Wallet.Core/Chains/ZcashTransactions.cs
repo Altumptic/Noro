@@ -60,6 +60,7 @@ public static class ZcashTransactions
     /// NU6.3 was missing until 2026-10-14 — every Zcash send signed after block 3,428,143 (late July
     /// 2026) was refused by the network, and nothing was spent. NU7 was scheduled for mainnet on
     /// 2026-10-21 (Zebra, ZIP-259) and added here on 2026-10-29, with sends moved to v5 because NU7 refuses v4.
+    /// NU8 was missing until 2026-12-23, reported in issue #203: refused the same way, nothing spent.
     /// </summary>
     private static readonly (uint Height, uint BranchId)[] Upgrades =
     [
@@ -75,6 +76,7 @@ public static class ZcashTransactions
         (3_364_600, 0x5437_F330),   // NU6.2
         (3_428_143, 0x37A5_165B),   // NU6.3 (Ironwood)
         (3_543_405, 0x7719_0AD9),   // NU7 (ZIP-259) — v5 or v6 only from here (ZIP-2003)
+        (3_685_000, 0x42E1_3092),   // NU8 (ZIP-280) — v5 still accepted
     ];
 
     /// <summary>
