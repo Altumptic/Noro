@@ -57,6 +57,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Security
 
+- **A Dogecoin server can no longer turn your change into the miner's fee.** A Dogecoin signature does not cover
+  what a coin is worth, so before signing the wallet now reads the transaction that made each coin and refuses
+  when the value differs.
 - **A token can no longer pass for a coin by its name.** Price, logo and a place in the coin's row now need a
   contract the wallet knows; a token calling itself LTC or USDT stays on its own row, in letters, without a price.
 - **A Polkadot server can no longer crash the wallet** with a made-up description of its data. A false length asked

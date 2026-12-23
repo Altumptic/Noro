@@ -71,6 +71,8 @@ public static class SendErrorText
         "senderr.nanoUnverified",
         "senderr.nanoPocket",
         "senderr.nanoUnsure",
+        "senderr.coinUnread",
+        "senderr.coinMisstated",
         "senderr.xlmUnfunded",
         "senderr.xrpInactive",
         "senderr.nearNoAccount",

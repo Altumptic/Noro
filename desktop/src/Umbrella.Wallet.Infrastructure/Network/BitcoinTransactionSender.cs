@@ -183,6 +183,10 @@ public sealed class BitcoinTransactionSender
     {
         try
         {
+            // Before an address is reserved or anything is signed.
+            if (plan.Chain == ChainId.Doge && await UnprovenCoinAsync(symbol, plan, ct) is { } unproven)
+                return (false, null, unproven, false);
+
             var changeAddress = ReserveChangeAddress(mnemonic, key, store, symbol, plan);
 
             var (tx, error) = _spender.BuildSigned(mnemonic, plan, request, changeAddress);
@@ -195,6 +199,45 @@ public sealed class BitcoinTransactionSender
         {
             return (false, null, $"Send failed: {ex.Message}", false);
         }
+    }
+
+    public const string CoinUnread =
+        "A coin could not be checked against the transaction that made it. Nothing was sent; try again.";
+
+    public const string CoinMisstated =
+        "The server gives a coin a value that the transaction which made it does not show. Nothing was sent.";
+
+    /// <summary>
+    /// Dogecoin's signature does not cover what a coin is worth: a server that understated one would have the
+    /// difference go to the miner as fee. So each coin's own transaction is read, checked to be the one its id
+    /// names, and asked what that output really holds. (Segregated Witness, Bitcoin Cash, Zcash and Decred
+    /// sign or verify the value, so a false one there only makes a transaction the network refuses.)
+    /// Null when every coin is what the plan says.
+    /// </summary>
+    private async Task<string?> UnprovenCoinAsync(string symbol, UtxoSpendPlan plan, CancellationToken ct)
+    {
+        foreach (var spent in plan.Inputs.GroupBy(i => i.TxId, StringComparer.OrdinalIgnoreCase))
+        {
+            RawTransaction source;
+            try
+            {
+                using var res = await ExplorerHttp.GetAsync(
+                    Http, $"{ExplorerFor(symbol)}/txs/{Uri.EscapeDataString(spent.Key)}?includeHex=true", ct);
+                res.EnsureSuccessStatusCode();
+                using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+                source = RawTransaction.Parse(Convert.FromHexString(doc.RootElement.GetProperty("hex").GetString()!));
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                return CoinUnread;
+            }
+
+            if (!source.TxId.Equals(spent.Key, StringComparison.OrdinalIgnoreCase) ||
+                spent.Any(i => i.Vout < 0 || i.Vout >= source.Outputs.Count || source.Outputs[i.Vout].Value != i.ValueSat))
+                return CoinMisstated;
+        }
+
+        return null;
     }
 
     /// <summary>
