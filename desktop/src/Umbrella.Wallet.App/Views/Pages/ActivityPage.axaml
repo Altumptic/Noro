@@ -265,5 +265,9 @@
     <!-- The list is drawn a page at a time; the rest of the history is one press away. -->
     <Button Classes="ghost" HorizontalAlignment="Center" IsVisible="{Binding HasMoreActivity}"
             Content="{Binding MoreActivityLabel}" Command="{Binding ShowMoreActivityCommand}"/>
+    <Button Classes="ghost" HorizontalAlignment="Center" IsVisible="{Binding CanLoadOlder}"
+            Content="{Binding [activity.older], Source={x:Static app:Loc.Instance}}"
+            ToolTip.Tip="{Binding [activity.olderHint], Source={x:Static app:Loc.Instance}}"
+            Command="{Binding LoadOlderHistoryCommand}"/>
   </StackPanel>
 </UserControl>

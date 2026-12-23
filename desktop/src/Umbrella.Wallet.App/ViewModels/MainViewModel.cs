@@ -1332,7 +1332,8 @@ public partial class MainViewModel : ViewModelBase
     private readonly WatchAddressStore _watchStore = new();
     private readonly ActivityStore _activityStore = new();
     private readonly AddressBookStore _addressBook = new();
-    private readonly OnChainHistoryClient _history = new();
+    /// <summary>Replaced at every unlock: it remembers where each source's history stopped, for one wallet's addresses.</summary>
+    private OnChainHistoryClient _history = new();
     // Latest fetched USD prices, snapshotted on each live refresh, so the Send screen can show a fiat
     // equivalent for the amount without re-fetching (roadmap §4).
     private IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> _priceUsd =
@@ -3462,6 +3463,7 @@ public partial class MainViewModel : ViewModelBase
     {
         Activity.Clear();
         RecentActivity.Clear();
+        _history = new OnChainHistoryClient();
         _onChainRows.Clear();       // fetched chain history too — it re-pulls on the next Refresh
         _activityStore.Clear();
         _swapStore.Clear();
@@ -6136,6 +6138,7 @@ public partial class MainViewModel : ViewModelBase
         PushActivity("Security", "Vault", "unlocked", "this device", "now");
         timings.Mark("swaps-and-log");
         _onChainRows.Clear();
+        _history = new OnChainHistoryClient();
         HistorySynced = false; // this wallet's history hasn't been pulled yet → show "loading", not "empty"
         if (!_isTonWallet && !_isMoneroWallet) _ = LoadOnChainHistoryAsync(); // real on-chain history across the user's addresses
         else _ = LoadTxNotesAsync();   // no history read to bring them in: this wallet's notes, for its own rows
