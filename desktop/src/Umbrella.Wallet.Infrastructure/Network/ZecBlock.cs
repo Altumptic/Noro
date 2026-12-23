@@ -156,8 +156,8 @@ public static class ZecBlock
 
     /// <summary>
     /// Hands over an already signed transaction. True only when the server says its node took it and names
-    /// this same transaction. Everything else is "no answer", never "refused": this API words every
-    /// failure the same way, one it already has in its mempool included.
+    /// this same transaction. Everything else is "no answer", never "refused": a 409 means
+    /// the network already has the transaction, and the lookup that follows an unclear answer confirms that.
     /// </summary>
     public static async Task<bool> BroadcastAsync(HttpClient http, string rawHex, string txId, CancellationToken ct)
     {
