@@ -18,6 +18,10 @@ public static class ExplorerHttp
 {
     private static readonly ConcurrentDictionary<string, HostGate> Gates = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>A new route (Tor on or off, another proxy) reaches the servers from another address: who
+    /// was refusing the old one says nothing about it.</summary>
+    static ExplorerHttp() => PublicHttp.RouteChanged += ForgetBenches;
+
     /// <summary>The longest the wallet will wait before asking again, whatever Retry-After says.
     /// An hour-long ban is not something to sit through; the scan reports "unknown" instead.</summary>
     public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(8);
@@ -76,8 +80,14 @@ public static class ExplorerHttp
 
             if (response is not null)
             {
-                if (response.IsSuccessStatusCode || !IsTransient(response.StatusCode) || attempt >= attempts)
+                if (response.IsSuccessStatusCode || !IsTransient(response.StatusCode))
                     return response;
+                if (attempt >= attempts)
+                {
+                    // Where it said for how long it wants to be left alone, its peers are asked first until then.
+                    if (AskedWait(response.Headers.RetryAfter) is { } asked) Bench(url, asked);
+                    return response;
+                }
 
                 wait = Backoff(attempt, response.Headers.RetryAfter);
                 response.Dispose();
@@ -127,9 +137,10 @@ public static class ExplorerHttp
     private static string HostOf(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.Host : url;
 
-    /// <summary>Answers that mean "not now" rather than "no".</summary>
+    /// <summary>Answers that mean "not now" rather than "no". 430 is how Blockchair, and some shops' front
+    /// ends, say "too many requests".</summary>
     public static bool IsTransient(HttpStatusCode status) =>
-        status == HttpStatusCode.TooManyRequests || (int)status >= 500;
+        status == HttpStatusCode.TooManyRequests || (int)status == 430 || (int)status >= 500;
 
     /// <summary>
     /// True for a failure worth another try: a timeout, a dropped connection, or a "not now" status.
@@ -155,6 +166,10 @@ public static class ExplorerHttp
 
         return false;
     }
+
+    /// <summary>How long the server asked to be left alone; null when it did not say.</summary>
+    public static TimeSpan? AskedWait(RetryConditionHeaderValue? retryAfter) =>
+        retryAfter?.Delta ?? (retryAfter?.Date is { } date ? date - DateTimeOffset.UtcNow : null);
 
     /// <summary>How long to wait before attempt <paramref name="attempt"/> + 1: what the server asked
     /// for when it said, otherwise 0.8 s, 1.6 s, 3.2 s… with a little jitter so parallel probes do not

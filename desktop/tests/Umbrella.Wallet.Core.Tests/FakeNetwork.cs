@@ -22,10 +22,13 @@ internal sealed class FakeNetwork : HttpMessageHandler
     private static readonly FieldInfo Shared =
         typeof(PublicHttp).GetField("_shared", BindingFlags.Static | BindingFlags.NonPublic)!;
 
-    private readonly object? _before;
+    private readonly object? _shared;
 
     /// <summary>The answer to a request, given its address and body; null refuses the connection.</summary>
     public Func<string, string, HttpResponseMessage?> Answer { get; set; }
+
+    /// <summary>Awaited before the answer is given: a server that is slow, or says nothing at all.</summary>
+    public Func<string, string, CancellationToken, Task>? Before { get; set; }
 
     /// <summary>Every request made, in order: "GET https://…" or "POST https://… body".</summary>
     public ConcurrentQueue<string> Asked { get; } = new();
@@ -33,7 +36,7 @@ internal sealed class FakeNetwork : HttpMessageHandler
     public FakeNetwork(Func<string, string, HttpResponseMessage?>? answer = null)
     {
         Answer = answer ?? ((_, _) => null);
-        _before = Shared.GetValue(null);
+        _shared = Shared.GetValue(null);
         Shared.SetValue(null, new HttpClient(this, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(20) });
         ChainEndpoints.ClearAll();
         ExplorerHttp.ForgetBenches();
@@ -46,6 +49,7 @@ internal sealed class FakeNetwork : HttpMessageHandler
         var url = request.RequestUri!.ToString();
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(ct);
         Asked.Enqueue($"{request.Method} {url} {body}".TrimEnd());
+        if (Before is { } before) await before(url, body, ct);
         return Answer(url, body) ??
                throw new HttpRequestException("refused", new SocketException((int)SocketError.ConnectionRefused));
     }
@@ -60,7 +64,7 @@ internal sealed class FakeNetwork : HttpMessageHandler
     {
         if (disposing)
         {
-            Shared.SetValue(null, _before);
+            Shared.SetValue(null, _shared);
             ExplorerHttp.ForgetBenches();
             TestDataIsolation.PointEveryChainAtNothing();
         }

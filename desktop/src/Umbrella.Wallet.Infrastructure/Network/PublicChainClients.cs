@@ -545,10 +545,11 @@ public sealed class PublicChainBalanceClient
             return null;
 
         var key = Umbrella.Wallet.Core.Polkadot.PolkadotAccounts.SystemAccountKey(accountId);
-        var hub = await FirstAnswerAsync("DOT", DotAssetHubRoot, (root, token) => BoxAsync(ReadDotAccountAsync(root, key, token)), ct);
-        if (hub is null) return null;
-        var relay = await FirstAnswerAsync("DOT-RELAY", DotRelayRoot, (root, token) => BoxAsync(ReadDotAccountAsync(root, key, token)), ct);
-        if (relay is null) return null;
+        // Two different chains, read together: one after the other was the sum of both waits.
+        var hubRead = FirstAnswerAsync("DOT", DotAssetHubRoot, (root, token) => BoxAsync(ReadDotAccountAsync(root, key, token)), ct);
+        var relayRead = FirstAnswerAsync("DOT-RELAY", DotRelayRoot, (root, token) => BoxAsync(ReadDotAccountAsync(root, key, token)), ct);
+        await Task.WhenAll(hubRead, relayRead);
+        if (await hubRead is not { } hub || await relayRead is not { } relay) return null;
 
         return new ChainBalance(ChainId.Dot, address, hub.Value + relay.Value, "DOT");
     }
@@ -588,6 +589,60 @@ public sealed class PublicChainBalanceClient
 
         return null;
     }
+
+    /// <summary>
+    /// One request of a balance read to one server, with the explorer's deadline: the client's own limit is
+    /// twenty seconds, and a server that hangs held the balance back that long before the next was asked.
+    /// A server that answers "not now" or nothing in time is benched — for as long as it asked, when it said —
+    /// so the next read asks another first. Null when it gave no usable answer.
+    /// </summary>
+    private static async Task<decimal?> AskAsync(
+        string server, Func<CancellationToken, Task<HttpResponseMessage>> send, Func<JsonElement, decimal?> parse,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(ExplorerHttp.AttemptDeadline);
+            using var res = await send(deadline.Token);
+            if (!res.IsSuccessStatusCode)
+            {
+                BenchIfBusy(server, res);
+                return null;
+            }
+
+            using var doc = await JsonDocument.ParseAsync(
+                await res.Content.ReadAsStreamAsync(deadline.Token), cancellationToken: deadline.Token);
+            return parse(doc.RootElement);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            if (ex is OperationCanceledException || ExplorerHttp.IsTransient(ex)) ExplorerHttp.Bench(server);
+            return null;
+        }
+    }
+
+    private static void BenchIfBusy(string server, HttpResponseMessage res)
+    {
+        if (ExplorerHttp.IsTransient(res.StatusCode))
+            ExplorerHttp.Bench(server, ExplorerHttp.AskedWait(res.Headers.RetryAfter));
+    }
+
+    /// <summary>A JSON-RPC <c>eth_getBalance</c> answer, in ETH (or the network's own coin); null when it is none.</summary>
+    private static decimal? WeiResult(JsonElement root) =>
+        root.TryGetProperty("result", out var result) ? RawAmount.FromHex(result.GetString(), 18) : null;
+
+    private static object EthBalanceRequest(string address) => new
+    {
+        jsonrpc = "2.0",
+        id = 1,
+        method = "eth_getBalance",
+        @params = new object[] { address, "latest" },
+    };
 
     /// <summary>System.Account at the FINALIZED head of one chain — never a block that can still be
     /// reorganised away.</summary>
@@ -744,26 +799,29 @@ public sealed class PublicChainBalanceClient
     /// <summary>TON native balance via toncenter (returns nanoTON as a string).</summary>
     private static async Task<ChainBalance?> GetTonAsync(string address, CancellationToken ct)
     {
-        using var res = await Http.GetAsync(
-            $"{TonRoot}/api/v2/getAddressBalance?address={Uri.EscapeDataString(address)}", ct);
-        if (!res.IsSuccessStatusCode) return null;
-        using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        if (!doc.RootElement.TryGetProperty("result", out var r)) return null;
-        var nano = r.ValueKind == JsonValueKind.String ? r.GetString() : r.GetRawText();
-        if (!decimal.TryParse(nano, NumberStyles.Any, CultureInfo.InvariantCulture, out var raw)) return null;
-        return new ChainBalance(ChainId.Ton, address, raw / 1_000_000_000m, "TON");
+        var url = $"{TonRoot}/api/v2/getAddressBalance?address={Uri.EscapeDataString(address)}";
+        var ton = await AskAsync(url, token => Http.GetAsync(url, token), root =>
+        {
+            if (!root.TryGetProperty("result", out var r)) return null;
+            var nano = r.ValueKind == JsonValueKind.String ? r.GetString() : r.GetRawText();
+            return decimal.TryParse(nano, NumberStyles.Any, CultureInfo.InvariantCulture, out var raw)
+                ? raw / 1_000_000_000m
+                : null;
+        }, ct);
+        return ton is { } amount ? new ChainBalance(ChainId.Ton, address, amount, "TON") : null;
     }
 
     /// <summary>Cardano native (ADA) balance via Koios (returns lovelace as a string).</summary>
     private static async Task<ChainBalance?> GetAdaAsync(string address, CancellationToken ct)
     {
-        using var body = new StringContent(
-            $"{{\"_addresses\":[\"{address}\"]}}", Encoding.UTF8, "application/json");
-        using var res = await Http.PostAsync(
-            $"{ChainEndpoints.Resolve("ADA", "https://api.koios.rest")}/api/v1/address_info", body, ct);
-        if (!res.IsSuccessStatusCode) return null;
-        using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        return ParseKoiosBalance(doc.RootElement) is { } ada ? new ChainBalance(ChainId.Ada, address, ada, "ADA") : null;
+        var url = $"{ChainEndpoints.Resolve("ADA", "https://api.koios.rest")}/api/v1/address_info";
+        var ada = await AskAsync(url, async token =>
+        {
+            using var body = new StringContent(
+                $"{{\"_addresses\":[\"{address}\"]}}", Encoding.UTF8, "application/json");
+            return await Http.PostAsync(url, body, token);
+        }, ParseKoiosBalance, ct);
+        return ada is { } amount ? new ChainBalance(ChainId.Ada, address, amount, "ADA") : null;
     }
 
     /// <summary>
@@ -816,7 +874,7 @@ public sealed class PublicChainBalanceClient
                 }
 
                 if (!ExplorerHttp.IsTransient(res.StatusCode)) return null;   // a definite "no"
-                if (bases.Count > 1) ExplorerHttp.Bench(apiBase);
+                if (bases.Count > 1) ExplorerHttp.Bench(apiBase, ExplorerHttp.AskedWait(res.Headers.RetryAfter));
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -995,27 +1053,17 @@ public sealed class PublicChainBalanceClient
         var data = "0x70a08231" + address[2..].ToLowerInvariant().PadLeft(64, '0');
         var reads = await Task.WhenAll(EvmStablecoins.Select(async token =>
         {
-            foreach (var rpc in EthTransactionSender.Chains[token.ChainKey].Rpcs)
+            foreach (var rpc in ExplorerHttp.HealthyFirst(EthTransactionSender.Chains[token.ChainKey].Rpcs))
             {
-                try
+                var payload = new
                 {
-                    var payload = new
-                    {
-                        jsonrpc = "2.0", id = 1, method = "eth_call",
-                        @params = new object[] { new { to = token.Contract, data }, "latest" },
-                    };
-                    using var res = await Http.PostAsJsonAsync(rpc, payload, ct);
-                    if (!res.IsSuccessStatusCode) continue;
-                    using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                    if (!doc.RootElement.TryGetProperty("result", out var r) ||
-                        RawAmount.FromHex(r.GetString(), token.Decimals) is not { } amount) continue;
+                    jsonrpc = "2.0", id = 1, method = "eth_call",
+                    @params = new object[] { new { to = token.Contract, data }, "latest" },
+                };
+                if (await AskAsync(rpc, cancel => Http.PostAsJsonAsync(rpc, payload, cancel), root =>
+                        root.TryGetProperty("result", out var r) ? RawAmount.FromHex(r.GetString(), token.Decimals) : null, ct)
+                    is { } amount)
                     return (token, (decimal?)amount);
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                catch
-                {
-                    // the next server
-                }
             }
             return (token, (decimal?)null);
         }));
@@ -1097,28 +1145,16 @@ public sealed class PublicChainBalanceClient
 
     private static async Task<ChainBalance?> GetEthAsync(string address, CancellationToken ct)
     {
-        foreach (var rpc in EffectiveEthRpcs)
+        // The user's own server is asked first, whatever it said last time; the shipped ones in the order of
+        // who is answering.
+        var servers = ChainEndpoints.OverrideFor("ETH") is null
+            ? ExplorerHttp.HealthyFirst(EthRpcs)
+            : EffectiveEthRpcs.ToList();
+        foreach (var rpc in servers)
         {
-            try
-            {
-                var payload = new
-                {
-                    jsonrpc = "2.0",
-                    id = 1,
-                    method = "eth_getBalance",
-                    @params = new object[] { address, "latest" },
-                };
-                using var res = await Http.PostAsJsonAsync(rpc, payload, ct);
-                if (!res.IsSuccessStatusCode) continue;
-                using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                if (!doc.RootElement.TryGetProperty("result", out var result)) continue;
-                if (RawAmount.FromHex(result.GetString(), 18) is not { } eth) continue;
+            if (await AskAsync(rpc, token => Http.PostAsJsonAsync(rpc, EthBalanceRequest(address), token), WeiResult, ct)
+                is { } eth)
                 return new ChainBalance(ChainId.Eth, address, eth, "ETH");
-            }
-            catch
-            {
-                /* try next RPC */
-            }
         }
 
         return null;
@@ -1190,28 +1226,11 @@ public sealed class PublicChainBalanceClient
 
     private static async Task<decimal?> EvmNativeBalanceAsync(string[] rpcs, string address, CancellationToken ct)
     {
-        foreach (var rpc in rpcs)
+        foreach (var rpc in ExplorerHttp.HealthyFirst(rpcs))
         {
-            try
-            {
-                var payload = new
-                {
-                    jsonrpc = "2.0",
-                    id = 1,
-                    method = "eth_getBalance",
-                    @params = new object[] { address, "latest" },
-                };
-                using var res = await Http.PostAsJsonAsync(rpc, payload, ct);
-                if (!res.IsSuccessStatusCode) continue;
-                using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                if (!doc.RootElement.TryGetProperty("result", out var result)) continue;
-                if (RawAmount.FromHex(result.GetString(), 18) is not { } amount) continue;
+            if (await AskAsync(rpc, token => Http.PostAsJsonAsync(rpc, EthBalanceRequest(address), token), WeiResult, ct)
+                is { } amount)
                 return amount;
-            }
-            catch
-            {
-                /* try next RPC */
-            }
         }
 
         return null;
@@ -1227,25 +1246,20 @@ public sealed class PublicChainBalanceClient
             method = "getBalance",
             @params = new object[] { address },
         };
-        using var res = await Http.PostAsJsonAsync(
-            ChainEndpoints.Resolve("SOL", "https://api.mainnet-beta.solana.com"), payload, ct);
-        if (!res.IsSuccessStatusCode) return null;
-        using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        if (!doc.RootElement.TryGetProperty("result", out var result)) return null;
-        if (!result.TryGetProperty("value", out var value)) return null;
-        var lamports = value.GetInt64();
-        return new ChainBalance(ChainId.Sol, address, lamports / 1_000_000_000m, "SOL");
+        var server = ChainEndpoints.Resolve("SOL", "https://api.mainnet-beta.solana.com");
+        var sol = await AskAsync(server, token => Http.PostAsJsonAsync(server, payload, token), root =>
+            root.TryGetProperty("result", out var result) && result.TryGetProperty("value", out var value)
+                ? value.GetInt64() / 1_000_000_000m
+                : null, ct);
+        return sol is { } amount ? new ChainBalance(ChainId.Sol, address, amount, "SOL") : null;
     }
 
     private static async Task<ChainBalance?> GetTronAsync(string address, CancellationToken ct)
     {
-        using var res = await Http.GetAsync(
-            $"https://apilist.tronscanapi.com/api/account?address={Uri.EscapeDataString(address)}", ct);
-        if (!res.IsSuccessStatusCode) return null;
-        using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-        if (!doc.RootElement.TryGetProperty("balance", out var balEl)) return null;
-        var sun = balEl.GetInt64();
-        return new ChainBalance(ChainId.Tron, address, sun / 1_000_000m, "TRX");
+        var url = $"https://apilist.tronscanapi.com/api/account?address={Uri.EscapeDataString(address)}";
+        var trx = await AskAsync(url, token => Http.GetAsync(url, token), root =>
+            root.TryGetProperty("balance", out var balance) ? balance.GetInt64() / 1_000_000m : null, ct);
+        return trx is { } amount ? new ChainBalance(ChainId.Tron, address, amount, "TRX") : null;
     }
 
     /// <summary>
@@ -1517,7 +1531,7 @@ public sealed class PublicChainBalanceClient
         if (address.Length != 42) return read;
         var data = "0x70a08231" + address[2..].ToLowerInvariant().PadLeft(64, '0');
 
-        foreach (var rpc in EthTokenRpcs)
+        foreach (var rpc in ExplorerHttp.HealthyFirst(EthTokenRpcs))
         {
             var missing = VerifiedEthTokens.Where(t => !read.ContainsKey(t.Contract)).ToList();
             if (missing.Count == 0) break;
@@ -1545,7 +1559,11 @@ public sealed class PublicChainBalanceClient
                 @params = new object[] { new { to = token.Contract, data }, "latest" },
             }).ToArray();
             using var res = await Http.PostAsJsonAsync(rpc, batch, deadline.Token);
-            if (!res.IsSuccessStatusCode) return read;
+            if (!res.IsSuccessStatusCode)
+            {
+                BenchIfBusy(rpc, res);
+                return read;
+            }
             using var doc = await JsonDocument.ParseAsync(
                 await res.Content.ReadAsStreamAsync(deadline.Token), cancellationToken: deadline.Token);
             if (doc.RootElement.ValueKind != JsonValueKind.Array) return read;
@@ -1560,9 +1578,10 @@ public sealed class PublicChainBalanceClient
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch
+        catch (Exception ex)
         {
             // the next server
+            if (ex is OperationCanceledException || ExplorerHttp.IsTransient(ex)) ExplorerHttp.Bench(rpc);
         }
 
         return read;
