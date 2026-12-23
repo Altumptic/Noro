@@ -52,18 +52,18 @@ public sealed class RestoreFromSeedProofTests
             // 1. The wallet issues twenty receive addresses. Index 0 is implicit, so this reserves
             //    #1..#20 and persists each one BEFORE it could be handed out.
             var store = new AddressIndexStore(statePath);
-            for (var i = 0; i < 20; i++) store.ReserveNextExternalIndex("wallet-1", symbol);
-            Assert.Equal(20u, store.GetState("wallet-1", symbol).LastIssuedExternalIndex);
+            for (var i = 0; i < 20; i++) store.ReserveNextExternalIndex(WalletDataKey.For("wallet-1", Phrase), symbol);
+            Assert.Equal(20u, store.GetState(WalletDataKey.For("wallet-1", Phrase), symbol).LastIssuedExternalIndex);
 
             // 2. Somebody pays the address at external #15. Nothing else is funded.
             var funded = Deriver.DeriveBitcoinLikeAt(Phrase, chain, change: 0, index: FundedIndex).Address;
             var explorer = new FakeExplorer();
             explorer.Fund(funded, FundedSat);
 
-            // 3. The machine is gone: the address-index file goes with it.
-            File.Delete(statePath);
-            Assert.False(File.Exists(statePath));
-            var restoredState = new AddressIndexStore(statePath).GetState("wallet-1", symbol);
+            // 3. The machine is gone: the address counters go with it.
+            Directory.Delete(statePath, recursive: true);
+            Assert.False(Directory.Exists(statePath));
+            var restoredState = new AddressIndexStore(statePath).GetState(WalletDataKey.For("wallet-1", Phrase), symbol);
             Assert.Null(restoredState.LastIssuedExternalIndex);
             Assert.Null(restoredState.LastSeenUsedExternalIndex);
 
@@ -152,11 +152,11 @@ public sealed class RestoreFromSeedProofTests
     }
 
     private static string TempPath() =>
-        Path.Combine(Path.GetTempPath(), $"umbrella-restore-{Guid.NewGuid():N}.json");
+        Path.Combine(Path.GetTempPath(), $"umbrella-restore-{Guid.NewGuid():N}");
 
     private static void Delete(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch { /* best effort */ }
+        try { Directory.Delete(path, recursive: true); } catch { /* best effort */ }
     }
 
     private sealed class FakeExplorer : IUtxoExplorer

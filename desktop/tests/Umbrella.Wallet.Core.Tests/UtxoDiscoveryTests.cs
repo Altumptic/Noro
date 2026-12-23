@@ -40,7 +40,7 @@ public sealed class UtxoDiscoveryTests
     }
 
     /// <summary>
-    /// A fresh install with no addr-indexes.json (a seed restore) must still find funded addresses
+    /// A fresh install with no address counters (a seed restore) must still find funded addresses
     /// purely by gap-scanning from index 0 — the balance cannot depend on local state.
     /// </summary>
     [Fact]

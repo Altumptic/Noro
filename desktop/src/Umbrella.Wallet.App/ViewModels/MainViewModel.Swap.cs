@@ -596,7 +596,7 @@ public partial class MainViewModel
 
             StatusMessage = Loc.Instance["status.signingSwap"];
             var fromAddr = _deriver.DeriveReceiveAddress(_unlockedMnemonic!, fromChain).Address;
-            var walletId = _registry.Active?.Id ?? "default";
+            var dataKey = OpenDataKey;
 
             bool ok;
             string? txid, sendErr;
@@ -634,7 +634,7 @@ public partial class MainViewModel
                 // its own key. The THORChain memo rides as an OP_RETURN in the same transaction.
                 if (!_utxoScans.TryGetValue(from, out var scan) || scan is null)
                 {
-                    var fl = _addrIndex.FloorsFor(walletId, from);
+                    var fl = _addrIndex.FloorsFor(dataKey, from);
                     scan = await _utxoScanner.ScanAsync(_unlockedMnemonic!, fromChain, UtxoExplorerFor(from), fl);
                     if (!scan.Partial) _utxoScans[from] = scan;
                 }
@@ -651,7 +651,7 @@ public partial class MainViewModel
 
                 bool depositUnclear;
                 (ok, txid, sendErr, depositUnclear) = await _btcSender.SignAndBroadcastHdAsync(
-                    _unlockedMnemonic!, walletId, _addrIndex, from, btcPlan, request);
+                    _unlockedMnemonic!, dataKey, _addrIndex, from, btcPlan, request);
                 if (depositUnclear) sendErr = $"{sendErr} The swap was not marked failed: check the deposit before trying again.";
                 _utxoScans.Remove(from);
             }

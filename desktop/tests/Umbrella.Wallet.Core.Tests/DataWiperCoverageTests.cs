@@ -128,9 +128,11 @@ public sealed class DataWiperCoverageTests : IDisposable
     public void The_issued_address_count_and_the_price_cache_go_too()
     {
         Seed("addr-indexes.json", "market.json");
+        Directory.CreateDirectory(Path.Combine(_root, "addresses"));
         DataWiper.WipeAll(_root);
 
         Assert.False(File.Exists(Path.Combine(_root, "addr-indexes.json")));
+        Assert.False(Directory.Exists(Path.Combine(_root, "addresses")));
         Assert.False(File.Exists(Path.Combine(_root, "market.json")));
     }
 

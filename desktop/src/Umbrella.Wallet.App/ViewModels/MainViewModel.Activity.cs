@@ -423,7 +423,6 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasFilteredActivity)); // let the "loading" state show immediately
         try
         {
-            var walletId = _registry.Active?.Id ?? "default";
             var mnemonic = _unlockedMnemonic!;
             var dataKey = _dataKey;
 
@@ -462,7 +461,7 @@ public partial class MainViewModel
                     {
                         try
                         {
-                            var floors = _addrIndex.FloorsFor(walletId, sym);
+                            var floors = _addrIndex.FloorsFor(dataKey!, sym);
                             var own = Umbrella.Wallet.Core.Psbt.OwnScripts.For(_deriver, mnemonic, chain, floors);
                             var (_, _, network, _) = HdAddressDeriver.BitcoinLikeParams(chain);
                             list.Add((sym, HistoryAddresses.Plan(own, floors, network)));

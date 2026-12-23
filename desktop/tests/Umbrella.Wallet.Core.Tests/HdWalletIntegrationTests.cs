@@ -57,7 +57,7 @@ public sealed class HdWalletIntegrationTests
         try
         {
             var store = new AddressIndexStore(storePath);
-            var changeIndex = store.ReserveNextChangeIndex("wallet-1", "BTC");
+            var changeIndex = store.ReserveNextChangeIndex(WalletDataKey.For("wallet-1", Phrase), "BTC");
             Assert.Equal(0u, changeIndex); // first change output takes internal #0
             var changeAddress = deriver.DeriveBitcoinLikeAt(Phrase, chain, change: 1, index: changeIndex).Address;
 
@@ -82,7 +82,7 @@ public sealed class HdWalletIntegrationTests
             Assert.Equal(plan.FeeSat, plan.InputSat - request.AmountSat - plan.ChangeSat);
 
             // 5. After broadcast the change UTXO sits on internal #0. A RESTORED wallet with no local
-            //    addr-indexes.json rediscovers it purely by gap-scanning from index 0.
+            //    address counters rediscovers it purely by gap-scanning from index 0.
             var afterSpend = new FakeExplorer();
             afterSpend.Fund(Addr(1, 0), plan.ChangeSat);
 
@@ -94,12 +94,12 @@ public sealed class HdWalletIntegrationTests
         }
         finally
         {
-            try { if (File.Exists(storePath)) File.Delete(storePath); } catch { /* best effort */ }
+            try { Directory.Delete(storePath, recursive: true); } catch { /* best effort */ }
         }
     }
 
     private static string TempPath() =>
-        Path.Combine(Path.GetTempPath(), $"umbrella-hdint-{Guid.NewGuid():N}.json");
+        Path.Combine(Path.GetTempPath(), $"umbrella-hdint-{Guid.NewGuid():N}");
 
     private sealed class FakeExplorer : IUtxoExplorer
     {

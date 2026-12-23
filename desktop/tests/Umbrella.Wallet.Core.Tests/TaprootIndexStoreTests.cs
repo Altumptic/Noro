@@ -14,6 +14,8 @@ namespace Umbrella.Wallet.Core.Tests;
 /// </summary>
 public sealed class TaprootIndexStoreTests
 {
+    private static readonly WalletDataKey W1 = WalletDataKey.For("w1", "a secret");
+
     [Fact]
     public void The_two_branches_reserve_change_on_independent_counters()
     {
@@ -23,14 +25,14 @@ public sealed class TaprootIndexStoreTests
             var store = new AddressIndexStore(path);
             var taproot = AddressIndexStore.BranchKey("BTC", UtxoScriptKind.Taproot);
 
-            Assert.Equal(0u, store.ReserveNextChangeIndex("w1", "BTC"));
-            Assert.Equal(1u, store.ReserveNextChangeIndex("w1", "BTC"));
+            Assert.Equal(0u, store.ReserveNextChangeIndex(W1, "BTC"));
+            Assert.Equal(1u, store.ReserveNextChangeIndex(W1, "BTC"));
 
             // The Taproot branch starts at its own zero, untouched by the SegWit reservations above…
-            Assert.Equal(0u, store.ReserveNextChangeIndex("w1", taproot));
+            Assert.Equal(0u, store.ReserveNextChangeIndex(W1, taproot));
 
             // …and reserving there did not advance the SegWit counter.
-            Assert.Equal(2u, store.ReserveNextChangeIndex("w1", "BTC"));
+            Assert.Equal(2u, store.ReserveNextChangeIndex(W1, "BTC"));
         }
         finally { Cleanup(path); }
     }
@@ -57,10 +59,10 @@ public sealed class TaprootIndexStoreTests
                 ExternalAddresses: Array.Empty<string>(), Partial: false,
                 HighestUsedTaprootExternalIndex: 7, HighestUsedTaprootInternalIndex: 2);
 
-            store.RecordScan("w1", "BTC", scan);
+            store.RecordScan(W1, "BTC", scan);
 
             // Read back through a fresh instance: the floors must survive a restart.
-            var floors = new AddressIndexStore(path).FloorsFor("w1", "BTC");
+            var floors = new AddressIndexStore(path).FloorsFor(W1, "BTC");
 
             Assert.Equal(3u, floors.LastSeenUsedExternalIndex);
             Assert.Null(floors.LastSeenUsedInternalIndex);
@@ -80,9 +82,9 @@ public sealed class TaprootIndexStoreTests
         try
         {
             var store = new AddressIndexStore(path);
-            store.ReserveNextChangeIndex("w1", AddressIndexStore.BranchKey("BTC", UtxoScriptKind.Taproot));
+            store.ReserveNextChangeIndex(W1, AddressIndexStore.BranchKey("BTC", UtxoScriptKind.Taproot));
 
-            var floors = store.FloorsFor("w1", "BTC");
+            var floors = store.FloorsFor(W1, "BTC");
 
             Assert.Equal(0u, floors.TaprootLastIssuedInternalIndex);
             Assert.Null(floors.LastIssuedInternalIndex);
@@ -91,10 +93,10 @@ public sealed class TaprootIndexStoreTests
     }
 
     private static string TempPath() =>
-        Path.Combine(Path.GetTempPath(), $"umbrella-addridx-tr-{Guid.NewGuid():N}.json");
+        Path.Combine(Path.GetTempPath(), $"umbrella-addridx-tr-{Guid.NewGuid():N}");
 
     private static void Cleanup(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch { /* best effort */ }
+        try { Directory.Delete(path, recursive: true); } catch { /* best effort */ }
     }
 }

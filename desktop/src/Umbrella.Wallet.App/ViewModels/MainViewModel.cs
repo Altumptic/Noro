@@ -1314,6 +1314,7 @@ public partial class MainViewModel : ViewModelBase
     // watched addresses, found accounts): its secret and passphrase, so the wallet behind the duress
     // password or a passphrase never opens the real one's. Null while locked.
     private WalletDataKey? _dataKey;
+    private WalletDataKey OpenDataKey => _dataKey ?? throw new InvalidOperationException("The wallet is locked.");
     // The other wallets' balances for the switcher, read this session. Kept in memory only: on disk they
     // would have to be sealed with secrets this session does not hold.
     private readonly Dictionary<string, List<BalanceStore.Entry>> _otherWalletBalances = new(StringComparer.Ordinal);
@@ -5674,9 +5675,9 @@ public partial class MainViewModel : ViewModelBase
         var cts = new CancellationTokenSource();
         _reuseCheckCts = cts;
         var symbol = SelectedReceiveSymbol;
-        var walletId = _registry.Active?.Id ?? "default";
+        var dataKey = OpenDataKey;
         uint? floor = null;
-        try { floor = _addrIndex.GetState(walletId, symbol).LastSeenUsedExternalIndex; } catch { }
+        try { floor = _addrIndex.GetState(dataKey, symbol).LastSeenUsedExternalIndex; } catch { }
         ReceiveAddressCheckPending = true;
 
         _ = Task.Run(async () =>
@@ -5828,8 +5829,8 @@ public partial class MainViewModel : ViewModelBase
         ReceiveHistory.Clear();
         if (!CanRotateReceive || _receiveChain is null || _unlockedMnemonic is null) return;
 
-        var walletId = _registry.Active?.Id ?? "default";
-        var lastIssued = _addrIndex.GetState(walletId, symbol).LastIssuedExternalIndex ?? 0;
+        var dataKey = OpenDataKey;
+        var lastIssued = _addrIndex.GetState(dataKey, symbol).LastIssuedExternalIndex ?? 0;
 
         // What each address holds, from the last COMPLETE scan only: a partial one would present a
         // floor as a fact, so without a complete scan the row says it has not been checked.
@@ -5869,10 +5870,10 @@ public partial class MainViewModel : ViewModelBase
         if (!CanRotateReceive || _receiveChain is null || _unlockedMnemonic is null) return;
 
         var symbol = SelectedReceiveSymbol;
-        var walletId = _registry.Active?.Id ?? "default";
+        var dataKey = OpenDataKey;
         try
         {
-            var index = _addrIndex.ReserveNextExternalIndex(walletId, symbol);
+            var index = _addrIndex.ReserveNextExternalIndex(dataKey, symbol);
             var addr = _deriver.DeriveBitcoinLikeAt(_unlockedMnemonic!, _receiveChain.Value, 0, index).Address;
             SelectedReceiveAddress = addr;
             ReceiveQr = BuildQr(BuildReceivePayload(addr));
