@@ -15,11 +15,17 @@
 #   bash scripts/verify-published-release.sh            # the latest release
 #   bash scripts/verify-published-release.sh v4.8.2     # a specific tag
 #
+# An attestation names the repository as it was called when the release was built. Releases from
+# 4.10.0-beta.10 on were built in Altumptic/Noro; for an older tag pass that name in ATTEST_REPO:
+#   ATTEST_REPO=Altumptic/Phobia-Wallet   4.10.0-beta.7 to 4.10.0-beta.9
+#   ATTEST_REPO=thefear078/Phobia-Wallet  4.10.0-beta.6 and older
+#
 # Requires: gh (authenticated), sha256sum, openssl.
 set -euo pipefail
 
 TAG="${1:-}"
-REPO="${GH_REPO:-Altumptic/Phobia-Wallet}"
+REPO="${GH_REPO:-Altumptic/Noro}"
+ATTEST_REPO="${ATTEST_REPO:-$REPO}"
 KEY="$(cd "$(dirname "$0")/.." && pwd)/keys/phobia-release-signing.pem"
 # Releases published from this date on must carry SHA256SUMS-<label>.txt.sig; earlier ones never did.
 SIGNED_SINCE="2026-10-29"
@@ -105,8 +111,8 @@ if [ -e "${bundles[0]}" ]; then
   for f in PhobiaWallet-* SHA256SUMS-*.txt; do
     [ -e "$f" ] || continue
     # The numbered copies' manifest has an attestation of its own, kept by GitHub rather than attached.
-    gh attestation verify "$f" --repo "$REPO" --bundle "${bundles[0]}" > /dev/null 2>&1 ||
-      gh attestation verify "$f" --repo "$REPO" > /dev/null
+    gh attestation verify "$f" --repo "$ATTEST_REPO" --bundle "${bundles[0]}" > /dev/null 2>&1 ||
+      gh attestation verify "$f" --repo "$ATTEST_REPO" > /dev/null
     echo "$f: attestation OK"
   done
 else
