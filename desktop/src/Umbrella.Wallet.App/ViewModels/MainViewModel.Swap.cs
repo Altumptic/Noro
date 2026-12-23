@@ -632,12 +632,7 @@ public partial class MainViewModel
             {
                 // Same multisource HD path as a normal send: UTXOs from every owned address, each signed with
                 // its own key. The THORChain memo rides as an OP_RETURN in the same transaction.
-                if (!_utxoScans.TryGetValue(from, out var scan) || scan is null)
-                {
-                    var fl = _addrIndex.FloorsFor(dataKey, from);
-                    scan = await _utxoScanner.ScanAsync(_unlockedMnemonic!, fromChain, UtxoExplorerFor(from), fl);
-                    if (!scan.Partial) _utxoScans[from] = scan;
-                }
+                var scan = await ScanForSpendingAsync(from, fromChain, dataKey);
                 if (scan.Partial) { SwapError = Loc.Instance["swap.err.syncing"]; return; }
 
                 // THORChain returns the BCH vault as a bare CashAddr; NBitcoin's BCash parser needs the prefix.
