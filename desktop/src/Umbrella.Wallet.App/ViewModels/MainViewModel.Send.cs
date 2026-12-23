@@ -912,8 +912,9 @@ public partial class MainViewModel
         {
             if (!DueForUtxoScan(symbol)) continue;
 
+            // The coin's own row: a token calling itself "BTC" must not be handed the wallet's scan.
             var account = Accounts.FirstOrDefault(a =>
-                a.Symbol == symbol && a.SupportStatus == "Ready" && IsRealAddress(a.Address));
+                a.Symbol == symbol && a.Contract.Length == 0 && a.SupportStatus == "Ready" && IsRealAddress(a.Address));
             if (account is null) continue;
 
             var chain = ParseChain(symbol);

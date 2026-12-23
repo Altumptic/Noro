@@ -4743,9 +4743,9 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Identity of a cached holding. The network matters: ETH on mainnet, Arbitrum, Base,
     /// Optimism and Linea all carry the symbol "ETH" at the same 0x address and are five different
-    /// balances.</summary>
-    private static string CacheKey(string symbol, string address, string network) =>
-        symbol + "|" + address + "|" + network;
+    /// balances. So does the contract: a token by the coin's ticker is not the coin.</summary>
+    private static string CacheKey(string symbol, string address, string network, string contract) =>
+        symbol + "|" + address + "|" + network + "|" + contract;
 
     /// <summary>Apply the last-seen balances/prices for the active wallet so the total is right the
     /// instant it unlocks — before the live refresh returns — instead of flashing $0. Matched to
@@ -4760,10 +4760,11 @@ public partial class MainViewModel : ViewModelBase
         // It already did - Ethereum and its L2 rollups all report symbol "ETH" at the SAME 0x address,
         // so a cache holding ETH on both Arbitrum and Base threw "an item with the same key has already
         // been added" and took the whole unlock down with it. A display cache must never be able to do
-        // that, so the newest row wins and a malformed file costs nothing.
+        // that. The first row wins: rows are written as the wallet holds them, its own coins before any
+        // token, and a file from before contracts were saved cannot tell a fake "ETH" from the coin.
         var byKey = cached
-            .GroupBy(e => CacheKey(e.Symbol, e.Address, e.Network), StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
+            .GroupBy(e => CacheKey(e.Symbol, e.Address, e.Network, e.Contract), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
         var touched = false;
         for (var i = 0; i < Accounts.Count; i++)
@@ -4773,7 +4774,7 @@ public partial class MainViewModel : ViewModelBase
             // row by its account, not by the address it happened to show last time.
             var e = a.Derivation.StartsWith(WatchXpubPrefix, StringComparison.Ordinal)
                 ? cached.LastOrDefault(c => c.Symbol == a.Symbol && c.Derivation == a.Derivation)
-                : byKey.GetValueOrDefault(CacheKey(a.Symbol, a.Address, a.Chain));
+                : byKey.GetValueOrDefault(CacheKey(a.Symbol, a.Address, a.Chain, a.Contract));
             if (e is not null)
             {
                 // Marked CACHED, not live: this is the last number the wallet saw, and until the
@@ -4833,7 +4834,7 @@ public partial class MainViewModel : ViewModelBase
         var entries = Accounts
             .Where(a => a.Balance != BalanceRead.Unknown && (a.Amount > 0 || a.Price > 0))
             .Select(a => new BalanceStore.Entry(
-                a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation));
+                a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation, a.Contract));
         _balanceStore.Save(key, entries);
         if (ShowAllWalletTotals) RefreshWalletList();   // the open wallet's figure in the switcher
     }
@@ -4901,10 +4902,8 @@ public partial class MainViewModel : ViewModelBase
             // across every address), not by the single-address balance call — otherwise change sent to
             // an internal address would vanish from the shown balance. That was still happening to BCH
             // and DOGE, which spend to change like the others but were being read one address deep.
-            var balanceTargets = Accounts.ToList()
-                .Where(a => a.SupportStatus is "Ready" or "Receive only" && ParseChain(a.Symbol) is not null
-                            && !UtxoScanChains.Contains(a.Symbol, StringComparer.OrdinalIgnoreCase))
-                .ToList();
+            // Never by ticker alone: the rollups' rows also say "ETH", and a token can call itself anything.
+            var balanceTargets = Accounts.ToList().Where(CanReadAlone).ToList();
 
             // Each balance is shown the moment its chain answers — at the newest price known then — rather
             // than after the slowest chain AND the price round-trip, which over Tor could hold every figure
@@ -5047,7 +5046,7 @@ public partial class MainViewModel : ViewModelBase
                 var (usd, change) = prices.GetValueOrDefault(nativeSymbol);
                 var existing = Accounts.FirstOrDefault(a =>
                     a.Address.Equals(watch.Address, StringComparison.OrdinalIgnoreCase) &&
-                    a.Symbol == nativeSymbol);
+                    a.Symbol == nativeSymbol && a.Contract.Length == 0);
                 // Same rule as the wallet's own accounts: an unanswered lookup is not a zero balance.
                 var (watchAmount, watchState) = BalanceReadout.Apply(
                     bal?.NativeAmount, existing?.Amount ?? 0, existing?.Balance ?? BalanceRead.Unknown);
@@ -5115,7 +5114,7 @@ public partial class MainViewModel : ViewModelBase
                     .Where(t => IndexOfAccount(t) is var at and >= 0 && Accounts[at].Balance != BalanceRead.Live)
                     .ToList();
                 var unreadUtxo = Accounts.Any(a =>
-                    UtxoScanChains.Contains(a.Symbol, StringComparer.OrdinalIgnoreCase) &&
+                    a.Contract.Length == 0 && UtxoScanChains.Contains(a.Symbol, StringComparer.OrdinalIgnoreCase) &&
                     a.SupportStatus == "Ready" && a.Balance != BalanceRead.Live);
                 if (unread.Count == 0 && !unreadUtxo && silentTokens.Count == 0) break;
 

@@ -220,6 +220,71 @@ public sealed class TokenBalanceNeverVanishesTests
         Assert.DoesNotContain(wallet.Vm.Accounts, a => a.Symbol == "ATOM");
     }
 
+    // ---- a ticker is not an identity --------------------------------------------------------------------
+
+    private const string Fake = "0x1111111111111111111111111111111111111111";
+
+    /// <summary>One ETH on Ethereum, two on Arbitrum, and whatever tokens the indexer lists.</summary>
+    private static HttpResponseMessage? Chains(string url, string body, string tokens)
+    {
+        if (Blockscout(url)) return FakeNetwork.Json($"[{tokens}]");
+        if (!body.Contains("eth_getBalance", StringComparison.Ordinal)) return null;
+        return url.Contains("ethereum-rpc.publicnode.com", StringComparison.Ordinal)
+            ? FakeNetwork.Json("""{"result":"0xde0b6b3a7640000"}""")
+            : url.Contains("arb1.arbitrum.io", StringComparison.Ordinal)
+                ? FakeNetwork.Json("""{"result":"0x1bc16d674ec80000"}""")
+                : null;
+    }
+
+    [Fact]
+    public async Task A_rollups_eth_row_never_takes_the_ethereum_balance()
+    {
+        using var wallet = await RememberedWallet.CreateAsync("ETH");
+        using var net = new FakeNetwork((url, body) => Chains(url, body, ""));
+        await wallet.OpenAsync();
+        Assert.Equal(2, wallet.Row("ETH", "Arbitrum").Amount);
+
+        net.Answer = (url, body) => url.Contains("arb1.arbitrum.io", StringComparison.Ordinal) ? null : Chains(url, body, "");
+        await wallet.RefreshAsync();
+
+        Assert.Equal((2, BalanceRead.Cached), (wallet.Row("ETH", "Arbitrum").Amount, wallet.Row("ETH", "Arbitrum").Balance));
+    }
+
+    [Fact]
+    public async Task A_token_calling_itself_eth_never_stands_in_for_the_coin()
+    {
+        using var wallet = await RememberedWallet.CreateAsync("ETH");
+        var fake = BlockscoutToken(Fake, "ETH", 18, "1000000000000000000000");
+        using var net = new FakeNetwork((url, body) => Chains(url, body, fake));
+        await wallet.OpenAsync();
+        await wallet.RefreshAsync();   // the second refresh is the one that had the token row to aim at
+
+        var coin = wallet.Vm.Accounts.Single(a => a.Symbol == "ETH" && a.Contract.Length == 0 && a.Chain == "Ethereum");
+        Assert.Equal((1, 1000), (coin.Amount, Token(wallet, Fake)!.Amount));
+
+        wallet.Vm.LockVault();
+        net.Answer = (_, _) => null;
+        await wallet.OpenAsync();
+
+        coin = wallet.Vm.Accounts.Single(a => a.Symbol == "ETH" && a.Contract.Length == 0 && a.Chain == "Ethereum");
+        Assert.Equal((1, BalanceRead.Cached), (coin.Amount, coin.Balance));
+    }
+
+    [Fact]
+    public async Task A_token_calling_itself_btc_is_not_handed_the_bitcoin_scan()
+    {
+        using var wallet = await RememberedWallet.CreateAsync("ETH");   // no Bitcoin account in this wallet
+        var fake = BlockscoutToken(Fake, "BTC", 8, "500000000");
+        using var net = new FakeNetwork((url, body) => Chains(url, body, fake));
+        await wallet.OpenAsync();
+        await wallet.RefreshAsync();
+
+        Assert.Equal((5, BalanceRead.Live), Held(wallet, Fake));
+        // No balance was asked for a Bitcoin address: the wallet has no Bitcoin row of its own. (History
+        // is read from the same servers, at /txs.)
+        Assert.DoesNotContain(net.Asked, a => a.Contains("/api/address/") && !a.EndsWith("/txs", StringComparison.Ordinal));
+    }
+
     // ---- other wallets' paths ---------------------------------------------------------------------------
 
     [Fact]

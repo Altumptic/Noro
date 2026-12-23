@@ -43,10 +43,12 @@ public partial class MainViewModel
 
     private static string RowKey(WalletAccountViewModel row) => $"{row.Symbol}|{row.Address}|{row.Chain}|{row.Derivation}";
 
-    /// <summary>A row read by itself with one balance call: a coin at a single address of its own.</summary>
+    /// <summary>A row read by itself with one balance call: a coin at a single address of its own. Never
+    /// a token, nor a rollup's ETH — the call answers for the coin on its own chain, whatever the row's
+    /// ticker says.</summary>
     private bool CanReadAlone(WalletAccountViewModel row) =>
         row.SupportStatus is "Ready" or "Receive only" && row.Derivation != EvmSideDerivation &&
-        ParseChain(row.Symbol) is not null && IsRealAddress(row.Address) &&
+        row.Contract.Length == 0 && ParseChain(row.Symbol) is not null && IsRealAddress(row.Address) &&
         !UtxoScanChains.Contains(row.Symbol, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
