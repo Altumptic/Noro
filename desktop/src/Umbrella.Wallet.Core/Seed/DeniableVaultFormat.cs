@@ -3,9 +3,10 @@ using System.Text;
 
 namespace Umbrella.Wallet.Core.Seed;
 
-/// <summary>Derives an encryption key from a password and a salt. Injected so this format stays pure
-/// and testable — the real wallet passes Argon2id, tests pass something fast.</summary>
-public delegate byte[] VaultKeyDerivation(string password, byte[] salt);
+/// <summary>Derives an encryption key from a password and a salt, at the cost the file's format version
+/// names. Injected so this format stays pure and testable — the real wallet passes Argon2id, tests pass
+/// something fast.</summary>
+public delegate byte[] VaultKeyDerivation(string password, byte[] salt, byte formatVersion);
 
 /// <summary>
 /// A vault file that can hold more than one wallet, where the file itself does not reveal how many it
@@ -29,6 +30,12 @@ public delegate byte[] VaultKeyDerivation(string password, byte[] salt);
 /// </list>
 ///
 /// <para>
+/// A version 2 file is not upgraded when it is opened. The password at hand opens one slot, and the file
+/// cannot say whether the other holds a wallet, so rewriting it could silently erase one: under coercion,
+/// the real one. It moves to version 3 when its owner re-creates it, by setting or removing a key file.
+/// </para>
+///
+/// <para>
 /// What this does NOT defend against is anybody watching you type, a keylogger, or a backup of the
 /// file taken at two different times and compared — a slot that was random and is now ciphertext
 /// proves a wallet was added. Deniability is about the file at one moment, not about your whole life.
@@ -50,7 +57,13 @@ public static class DeniableVaultFormat
 
     private const int LengthPrefix = 2;
     private static readonly byte[] Magic = "UMBV"u8.ToArray();
-    private const byte FormatVersion = 2;
+
+    /// <summary>Written by versions before 4.10.0: Argon2id with 64 MiB and 4 passes. Still opened and still
+    /// edited in place; never written for a new vault.</summary>
+    public const byte Version2 = 2;
+
+    /// <summary>Written for every new vault: the same layout, Argon2id with 128 MiB and 3 passes.</summary>
+    public const byte Version3 = 3;
 
     private const int HeaderSize = 8;                                  // magic(4) + version(1) + reserved(3)
     private const int SlotSize = SaltSize + NonceSize + TagSize + PayloadSize;
@@ -140,7 +153,7 @@ public static class DeniableVaultFormat
     public static bool IsWellFormed(byte[]? file) =>
         file is { Length: FileSize }
         && file.AsSpan(0, Magic.Length).SequenceEqual(Magic)
-        && file[Magic.Length] == FormatVersion;
+        && file[Magic.Length] is Version2 or Version3;
 
     // --- internals -----------------------------------------------------------------------------
 
@@ -154,7 +167,7 @@ public static class DeniableVaultFormat
     {
         var file = RandomNumberGenerator.GetBytes(FileSize);
         Magic.CopyTo(file, 0);
-        file[Magic.Length] = FormatVersion;
+        file[Magic.Length] = Version3;
         for (var i = Magic.Length + 1; i < HeaderSize; i++) file[i] = 0;
         return file;
     }
@@ -180,13 +193,13 @@ public static class DeniableVaultFormat
 
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
         var nonce = RandomNumberGenerator.GetBytes(NonceSize);
-        var key = kdf(password, salt);
+        var key = kdf(password, salt, file[Magic.Length]);
         try
         {
             var ciphertext = new byte[PayloadSize];
             var tag = new byte[TagSize];
             using var aes = new AesGcm(key, TagSize);
-            aes.Encrypt(nonce, plaintext, ciphertext, tag, AssociatedData(slot));
+            aes.Encrypt(nonce, plaintext, ciphertext, tag, AssociatedData(file, slot));
 
             var o = SlotOffset(slot);
             salt.CopyTo(file, o);
@@ -211,12 +224,12 @@ public static class DeniableVaultFormat
         var tag = file.AsSpan(o + SaltSize + NonceSize, TagSize);
         var ciphertext = file.AsSpan(o + SaltSize + NonceSize + TagSize, PayloadSize);
 
-        var key = kdf(password, salt);
+        var key = kdf(password, salt, file[Magic.Length]);
         var plaintext = new byte[PayloadSize];
         try
         {
             using var aes = new AesGcm(key, TagSize);
-            aes.Decrypt(nonce, ciphertext, tag, plaintext, AssociatedData(slot));
+            aes.Decrypt(nonce, ciphertext, tag, plaintext, AssociatedData(file, slot));
         }
         catch (CryptographicException)
         {
@@ -252,6 +265,7 @@ public static class DeniableVaultFormat
     }
 
     /// <summary>Binds a slot's ciphertext to its position and the format version, so a slot cannot be
-    /// moved or replayed into another position and still authenticate.</summary>
-    private static byte[] AssociatedData(int slot) => [.. Magic, FormatVersion, (byte)slot];
+    /// moved or replayed into another position, or its version (and so its cost) altered, and still
+    /// authenticate.</summary>
+    private static byte[] AssociatedData(byte[] file, int slot) => [.. Magic, file[Magic.Length], (byte)slot];
 }

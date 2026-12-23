@@ -337,6 +337,7 @@ public partial class MainViewModel
     partial void OnActivityNotShownChanged(int value)
     {
         OnPropertyChanged(nameof(HasMoreActivity));
+        OnPropertyChanged(nameof(CanLoadOlder));
         OnPropertyChanged(nameof(MoreActivityLabel));
     }
 
@@ -346,6 +347,41 @@ public partial class MainViewModel
         _activityShown += ActivityPageSize * 3;
         RebuildFilteredActivity();
     }
+
+    /// <summary>True when an explorer said it has more than it gave, and everything read is on screen.</summary>
+    public bool CanLoadOlder => IsUnlocked && ActivityNotShown == 0 && !HistoryLoading && _history.HasOlder;
+
+    /// <summary>
+    /// One page further back in every source that has one (Bitcoin, Litecoin on an own server, Ethereum, TRON).
+    /// Only on this press: each page is another question about the address.
+    /// </summary>
+    [RelayCommand]
+    private async Task LoadOlderHistoryAsync()
+    {
+        if (!CanLoadOlder) return;
+        var epoch = _lockEpoch;
+        var load = ++_historyLoad;
+        var dataKey = _dataKey;
+        HistoryLoading = true;
+        try
+        {
+            var (older, complete) = await _history.ReadOlderAsync();
+            if (epoch != _lockEpoch) return;
+            var kept = dataKey is null ? [] : await Task.Run(() => _historyStore.Load(dataKey));
+            if (epoch != _lockEpoch) return;
+            var all = HistoryStore.Merge(older, kept);
+            if (dataKey is not null) _historyStore.Save(dataKey, all);
+            _activityShown += older.Count;
+            ShowOnChainHistory(all);
+            if (!complete) ShowToast(Loc.Instance["activity.olderFail"], isError: true);
+        }
+        finally
+        {
+            if (load == _historyLoad) HistoryLoading = false;
+        }
+    }
+
+    partial void OnHistoryLoadingChanged(bool value) => OnPropertyChanged(nameof(CanLoadOlder));
 
     private void RebuildTransactions()
     {
@@ -648,14 +684,15 @@ public partial class MainViewModel
 
     private async Task<IReadOnlyList<ChainTx>> ReadUtxoHistoryAsync(string symbol, HistoryAddressPlan plan)
     {
+        var history = _history;   // this wallet's, even if another is opened before the last address is read
         var all = new List<ChainTx>();
         foreach (var addr in plan.Query)
         {
             all.AddRange(symbol switch
             {
-                "BTC" => await _history.GetBitcoinAsync(addr, plan.Own),
-                "LTC" => await _history.GetLitecoinAsync(addr, plan.Own),
-                _ => await _history.GetBitcoinCashAsync(addr, plan.Own),
+                "BTC" => await history.GetBitcoinAsync(addr, plan.Own),
+                "LTC" => await history.GetLitecoinAsync(addr, plan.Own),
+                _ => await history.GetBitcoinCashAsync(addr, plan.Own),
             });
         }
         return all;

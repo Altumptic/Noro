@@ -15,7 +15,7 @@ Renaming the screens does not rename what existing installs depend on. These sta
 | Android package id and version-code rule | A phone installs a new version over the old one only if both match. |
 | Release file names `PhobiaWallet-*`, the signed `SHA256SUMS-*.txt` lists | Installed copies look for these names when they update. |
 | The Windows code-signing certificate subject and its pinned thumbprint | The updater checks it; changing it needs a coordinated release. |
-| Repository name `Altumptic/Phobia-Wallet` | Links, badges and update redirects point at it. |
+| The updater reads `Altumptic/Phobia-Wallet` | The repository is `Altumptic/Noro` now and GitHub redirects the old address. No other repository may ever take the old name. |
 
 ## Colour (dark theme, the default)
 
@@ -72,7 +72,8 @@ other ticker gets one colour pair of the same family, always the same one).
 
 Phone (390×844): Wallet · Collections · Swap · History · Market in the bottom bar; the home screen, send,
 review, swap, market, asset page and settings. Desktop (1440×900): a 248 px menu, search, the 56 px balance with the
-four actions, the tokens as cards, and a 360 px Market panel. Screenshots: `docs/assets/noro-*.png`.
+four actions, the tokens as cards, and a 360 px Market panel. Screenshots: `docs/assets/noro-*.png`, drawn
+by the app: `NORO_SHOTS_DIR=docs/assets dotnet test desktop/tests/Umbrella.Wallet.UiTests --filter ScreenshotTool`.
 
 ## Not built yet
 

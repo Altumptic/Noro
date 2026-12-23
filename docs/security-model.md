@@ -1,19 +1,19 @@
 # Security model
 
-What Phobia protects, how, and — the part most wallets skip — what it explicitly does **not**
+What Noro protects, how, and — the part most wallets skip — what it explicitly does **not**
 protect you from.
 
 If you only read one section, read [What this does not protect you from](#what-this-does-not-protect-you-from).
 
 ## Threat model
 
-Phobia is built for someone who assumes the network is hostile and the service is not on their side.
+Noro is built for someone who assumes the network is hostile and the service is not on their side.
 
 | Adversary | Covered? | How |
 |---|---|---|
 | A service that wants your identity | ✅ | There is no service. No account, email, phone, or KYC. |
 | A block explorer profiling you by IP | ✅ | Bundled Tor (in the APK too) + a kill-switch that fails closed; a separate circuit per kind of request. |
-| Someone who steals the vault file | ✅ | Argon2id (m=64 MiB) → AES-256-GCM. Brute force is expensive by design. |
+| Someone who steals the vault file | ✅ | Argon2id (m=128 MiB) → AES-256-GCM. Brute force is expensive by design. |
 | Someone who steals the whole laptop, locked | ✅ | Auto-lock on idle and on minimise; the seed is not at rest in memory. |
 | Screen recording / screenshots of your seed | ✅ | Seed and key screens set `WDA_EXCLUDEFROMCAPTURE` (Windows) and `FLAG_SECURE` (Android). |
 | Chain analysis linking your coins | ⚠️ Partly | Coin control, fresh change addresses, Privacy Radar warns you. It informs; it cannot undo a public ledger. |
@@ -31,7 +31,7 @@ Phobia is built for someone who assumes the network is hostile and the service i
 |---|---|---|
 | Entropy | OS CSPRNG, 256-bit | `RandomNumberGenerator`, never `System.Random` |
 | Seed | BIP39, 24 words | interoperable with every major wallet |
-| KDF | Argon2id, m=64 MiB, t=4, p=2 | memory-hard: GPU/ASIC brute force stops being cheap |
+| KDF | Argon2id, m=128 MiB, t=3, p=2 (vaults created before 4.10: m=64 MiB, t=4) | memory-hard: GPU/ASIC brute force stops being cheap |
 | Vault cipher | AES-256-GCM | authenticated — a tampered vault fails to open rather than decrypting to garbage |
 | Associated data | versioned | a vault from an older format cannot be silently reinterpreted |
 | Derivation | BIP32 / BIP44 / BIP84, SLIP-0010 ed25519, BIP32-Ed25519, Monero's scheme | per-chain standard, each pinned to official vectors |
@@ -105,7 +105,7 @@ capture-protected for the same reason the seed screen is.
 
 A Monero wallet cannot read the chain on its own — it asks a node, and unless you run one, that node
 is somebody else's machine. This is the most consequential setting on Monero and the easiest one for
-a wallet to make silently. Phobia did exactly that until this was added; now **Settings → Privacy →
+a wallet to make silently. Noro did exactly that until this was added; now **Settings → Privacy →
 Monero node** names the machine being asked, offers alternatives, and takes a custom `host:port`
 including a `.onion`.
 
@@ -251,7 +251,7 @@ Being direct about this is the point.
 **Malware running as your user.** If something is already executing on your machine with your
 privileges, it can read your keystrokes, your clipboard, and the wallet's memory while it is unlocked.
 No desktop wallet solves malware in the user session alone. Prefer a **hardware wallet** for serious
-amounts; Phobia’s interim path is Bitcoin **PSBT** (H.1). USB Ledger/Trezor is roadmap **H.2** —
+amounts; Noro’s interim path is Bitcoin **PSBT** (H.1). USB Ledger/Trezor is roadmap **H.2** —
 see [HARDWARE_WALLETS.md](HARDWARE_WALLETS.md).
 
 **Losing your 24 words.** If you lose both the words and the vault password, the funds are gone.
@@ -274,7 +274,7 @@ but they are not an audit. An audit is on the roadmap. Until it happens, this pa
 ## Reporting a vulnerability
 
 Please report privately:
-**[github.com/Altumptic/Phobia-Wallet/security/advisories/new](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)**
+**[github.com/Altumptic/Noro/security/advisories/new](https://github.com/Altumptic/Noro/security/advisories/new)**
 
 Do not open a public issue for anything that could put funds at risk. See [SECURITY.md](../SECURITY.md)
 for scope, expected response time, and what counts as in-scope.

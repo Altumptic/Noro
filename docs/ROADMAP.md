@@ -1,9 +1,7 @@
 # Noro — roadmap
 
-*Formerly Phobia Wallet. Where this file says Phobia, read Noro.*
-
-**Product version:** 4.10.0-beta.10, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.0-beta.10](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.10), 2026-12-23.  
+**Product version:** 4.10.0, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.0](https://github.com/Altumptic/Noro/releases/tag/v4.10.0), 2026-12-23.  
 **Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
@@ -20,19 +18,19 @@ In order. Each item says why it is here and what finishes it.
 
 | ID | Item | Why now | Next step | Status |
 |---|---|---|---|---|
-| **N.0** | Zcash after NU7 | Beta 6 and older cannot send ZEC. | None. | ✅ released in 4.10.0-beta.7 (v5, ZIP-244) |
+| **N.0** | Zcash after NU7 and NU8 | Betas 7 to 10 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0 |
 | **N.1** | Merge the open work into `main` | #167 and #169, then #187, #189 and #190. | None. | ✅ merged |
 | **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
 | **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
 | **N.5** | Three review findings on #169 (one High) | Fixed with a test each. | None. | ✅ released |
-| **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0-beta.11. | ✅ fixed, `MoneroRouteChangeTests` |
-| **N.7** | Vault key derivation: 64 MiB Argon2id against Sparrow's 256 MiB | One offline guess costs about 5.5 times less than against Sparrow ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure unlock time at 128 and 256 MiB on a low-end Android phone, then decide; new vaults only, old ones re-sealed on the next password change. | 📅 maintainer's decision |
+| **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0. | ✅ fixed, `MoneroRouteChangeTests` |
+| **N.7** | Vault key derivation against Sparrow's | One offline guess cost about 5 times less than against Sparrow, and now costs about 3 times less ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure 256 MiB on a low-end Android phone before going further. | ✅ new vaults use 128 MiB from 4.10.0; older ones keep 64 MiB until re-created |
 
 ---
 
 ## 2. Principles
 
-Phobia follows the Altumptic PSB principles (PSB §0). For this product they mean:
+Noro follows the Altumptic PSB principles (PSB §0). For this product they mean:
 
 - **Fund safety first.** A wrong balance on screen, a send that can pay twice, or a key in a log is a bug of the highest class.
 - **The user verifies; the user does not have to trust.** Every claim points to a proof: a test, a signature, an attestation or a command.
@@ -74,8 +72,8 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 |---|---|---|
 | P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The network half is done and pinned to three mainnet transactions. The screen, the copy and a real-funds check remain. |
 | P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 📅 In that order. Each ships after a real-funds check. ETH only through a pool the user picks. |
-| P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | 🟡 Paid as quoted and followed to the end is done. The remaining parts are the refund detail and the retry. |
-| P1.4 | Load older history where a source has a cursor (N.13) | 📅 |
+| P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
+| P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |
 | P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | 📅 |
 | P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | 🟡 Wallet names and private settings sealed on Windows and Android (4.10.0-beta.8). Open: the address counters, and Linux. Review by 2027-04-30. |
 
@@ -87,7 +85,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | P2.6 | Cold signing with a phone: the computer builds a PSBT, the phone reviews and signs it through QR | 📅 Design direction in [PRODUCT-QUALITY.md §3.2](PRODUCT-QUALITY.md#32-cold-signing-with-a-phone-new). Threat model first; no code before it. |
 | P2.2 | Receiving a PayJoin (BIP-78) | 📅 Needs an always-reachable endpoint. Sending is done (P2.2 in §5). |
 | P2.3 | CoinJoin (P2.3) | 📅 |
-| P2.4 | Silent Payments for BTC (P2.5) | 📅 |
+| P2.4 | Silent Payments for BTC (P2.5) | 🟡 Sending is in 4.10.0, checked against BIP-352's vectors (`SilentPaymentTests`); a payment on mainnet remains. Receiving is 📅: it needs an index of every block's Taproot outputs. |
 | P2.5 | Zcash shielded: receive, balance, send (P2.6) | 📅 Needs ZIP-32 derivation, a light-wallet server or full node for scanning, the note-commitment tree, and proofs built on the device. Plan: bundle the Zcash project's Rust library per platform, fetched and verified like Tor and Monero. Until then the wallet says “transparent only” wherever a ZEC address is shown. |
 
 ### P3 — platforms and maintainability
@@ -100,7 +98,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | H.7 | iOS | 📅 After macOS and after Android leaves beta. Tor and Monero must be linked in as libraries, because iOS cannot run bundled programs. |
 | M.1 | Split `MainViewModel` into feature views | 🟡 Partial classes exist. This file keeps growing, so the split should follow the next large feature. |
 | M.2 | Design system and WCAG AA on the critical screens | ⏳ |
-| M.3 | Price alerts | 📅 |
+| M.3 | Price alerts | ✅ 4.10.0: checked on the device while the wallet is open (`PriceAlertTests`). |
 | M.4 | Read-only exchange connectors, on request | 📅 |
 | M.5 | NFT or staking in the main navigation | ❌ Not before a full model and a spam policy exist. |
 | M.6 | Documentation review | ⏳ Monthly. The standard is in [STANDARDS.md](STANDARDS.md). |
@@ -127,7 +125,7 @@ Each line names what is proved and where. Dates are when the work landed in a me
 
 | Area | What | Proved by | Since |
 |---|---|---|---|
-| Vault | Argon2id 64 MiB, AES-256-GCM, two-slot deniable file for every wallet | `EncryptedFileSeedVault`, `DuressWalletScenarioTests` | 4.x |
+| Vault | Argon2id 128 MiB, AES-256-GCM, two-slot deniable file for every wallet | `EncryptedFileSeedVault`, `DuressWalletScenarioTests` | 4.x |
 | Restore | Restore from the phrase alone, funds found on address 15 and spent (P0.0) | `RestoreFromSeedProofTests` | 2026-09 |
 | History | Each transaction judged against the wallet's whole address set (P0.1) | history tests for BTC, LTC, BCH | 2026-10-02 |
 | Fail-closed | Balances read as unknown, never zero (P0.6); send gate at review and confirm (P0.7); isolation CI (P0.8) | `SendTransportGate`, `NetworkIsolationTests`, `KillSwitchTests` | 2026-09 to 2026-10-07 |
@@ -174,7 +172,7 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | AVAX | ✅ | ✅ | ✅ | ✅ | |
 | BNB / MATIC | ✅ | ✅ | ✅ | ✅ | history while the wallet holds the coin |
 | FTM / CRO | ✅ | ✅ | ✅ | ❌ | no keyless history source; the explorer key covers it |
-| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; Beta 6 and older cannot send after NU7, fixed in 4.10.0-beta.7 |
+| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0 since the NU8 upgrade |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
 | ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |
@@ -226,6 +224,8 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-10-30 | Records sealed per wallet and secret (PHB-2026-11); build installed on the maintainer's PC |
 | 2026-11-08 | Zcash NU7 active on mainnet; this roadmap and the standard rewritten; N.0–N.4 opened |
 | 2026-12-10 | 4.10.0-beta.7 released: new look, key file second factor, sync between devices, Android locking, Zcash v5 |
+| 2026-12-21 | The repository renamed to Altumptic/Noro; the old address redirects |
+| 2026-12-23 | 4.10.0-beta.10 released: the Noro name and look. 4.10.0 prepared: 128 MiB vaults, Silent Payments sending, price alerts, older history, THORChain swaps followed |
 
 ---
 
@@ -280,7 +280,6 @@ Rules that apply to every store, and to this README and the site:
 | [PRE_BETA_CHECKLIST.md](PRE_BETA_CHECKLIST.md) | The public-beta gate, as it stands |
 | [INDEX.md](INDEX.md) | The documentation hub |
 | [`../MANIFESTO.md`](../MANIFESTO.md) | The rules the backlog must follow |
-| [`CLAUDE_IMPLEMENTATION_ROADMAP_UK.md`](CLAUDE_IMPLEMENTATION_ROADMAP_UK.md), [`SECURE_ANON_ROADMAP.md`](SECURE_ANON_ROADMAP.md) | Earlier planning notes. Kept as history; this file is newer where they differ. |
 
 ---
 

@@ -1,15 +1,22 @@
 # Changelog
 
-All notable releases of **Phobia Wallet** (called Umbrella Wallet until 4.10.0).
+All notable releases of **Noro** (Phobia Wallet until 4.10.0-beta.10, Umbrella Wallet until 4.10.0).
 
 Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-For the next beta (4.10.0-beta.11).
+## [4.10.0] — 23 December 2026
+
+The first full release since 4.9.0: everything in the 4.10.0 betas below, and this since beta 10.
 
 ### Security
 
+- **A new wallet's vault costs more to guess.** Its key is derived with 128 MiB of memory and 3 passes of Argon2id
+  instead of 64 MiB and 4: about 1.6 times the time per guess on one test machine, and half as many guesses at once in
+  the same memory (`scripts/bench-vault-kdf.py`). A wallet created earlier keeps its old setting until you set or remove a key
+  file: the file cannot say whether its second slot holds a wallet, so it is never rewritten on unlock.
+  **Noro before 4.10.0 cannot open a vault or a backup made by this version.**
 - **PHB-2026-14 (Medium): the Monero service now follows a route change.** `monero-wallet-rpc` takes its route
   once, when it starts. Switching Tor on, arming Tor-only or setting a custom proxy while it ran left it talking to
   its Monero node from your real IP address, while the rest of the wallet had moved to Tor. It is now stopped when the
@@ -19,25 +26,48 @@ For the next beta (4.10.0-beta.11).
   build details to Avalonia's servers on every compile, including in this project's release pipeline. It is
   replaced with an empty step in `desktop/Directory.Build.targets`; no shipped program was affected.
 
-### Fixed
+### Added
 
-- **Zcash sends work again.** Since the NU8 upgrade at block 3,685,000 the network refused every ZEC
-  transfer this wallet made (nothing was spent): it still signed with NU7's branch id. Transfers now carry NU8's
-  (0x42E13092), checked against a Zebra node. Reported by Yonkoo11 (#203).
-- **With Tor-only on and Tor down, opening or switching a wallet no longer stalls for about ten seconds.** Every
-  request is refused on the device, but Litecoin and Dogecoin lookups still waited their turn for BlockCypher's
-  rate limit (and 3xpl's for some balances) before being refused. Switching now takes under a second there.
-- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
-  `Split` calls were ambiguous to the older compiler.
-- `scripts/verify-published-release.sh` and [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) name `Altumptic/Noro`
-  for attestations of this release on, and list the repository name to use for older ones.
+- **Bitcoin: pay a Silent Payments address** (`sp1…`, BIP-352). Each payment goes to a new address that only the
+  recipient can link to them. Checked against the BIP's own vectors; no payment has been made on mainnet yet.
+  Receiving Silent Payments is not supported.
+- **Price alerts.** Open a coin in Market and type a price; the wallet says when it is reached and keeps the alert
+  marked until you dismiss it. Checked once a minute while Noro is open, on this device only.
+- **Older transactions.** History can go back a page at a time for Bitcoin, Litecoin on your own server, Ethereum and
+  TRON. Nothing is asked until you press the button.
+- **A THORChain swap is followed in the wallet** until it is paid out or refunded, with the amounts. Before, its row said
+  "confirmed" the moment the payment was sent.
 
-### Documentation
+### Changed
 
+- **With Tor-only on and Tor down, a refresh ends at once** instead of waiting in each server's queue (31 s → 3 s in
+  the test that measures it).
+- **Swap and Market** show each coin's ticker monogram and serif amounts; the stickers are gone.
+- Libraries updated: Avalonia 11.3.24, NBitcoin 10.0.26, Nethereum 7.1.0, QRCoder 1.10.0.
+- **Links name the repository's new address**, `Altumptic/Noro`. The updater keeps reading the old one, which GitHub
+  redirects, as installed copies do. Build attestations carry the name the repository had when each release was
+  built; [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) says which name fits which release.
+- **The guides show the wallet as it is now**: every screenshot is drawn by the app, with a demonstration wallet.
 - [docs/COMPARISON.md](docs/COMPARISON.md): Noro next to Cake Wallet, Feather, Exodus, Trust Wallet, Electrum
   and Sparrow, with a measured cost of one offline password guess for each (`scripts/bench-vault-kdf.py`).
 - [docs/COMPLIANCE.md](docs/COMPLIANCE.md): Ukrainian law, the EU travel rule and the European Accessibility Act.
 
+### Fixed
+
+- **Zcash sends work again.** Since the NU8 upgrade the network refused every ZEC transfer this wallet made
+  (nothing was spent). Transfers now carry NU8's branch id. Reported by Yonkoo11 (#203).
+- **The phone shows Receive in one column**, with every coin's name and network whole. It was laid out for a wide
+  window and cut them to "…".
+- **The phone's Market cards** are one under another, so prices are no longer cut in half.
+- **The phone's quick actions have their icons back.**
+- **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
+- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
+  `Split` calls were ambiguous to the older compiler.
+
+### Removed
+
+- Images, animations and fonts no screen uses (about 5 MB unpacked), the old brand kit, the archive of the
+  discontinued web product and two superseded plans.
 
 ## [4.10.0-beta.10] — 23 December 2026 (a GitHub pre-release) — Noro: a new name and a new look
 

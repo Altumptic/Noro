@@ -1,17 +1,17 @@
 # Look and motion
 
-How Phobia looks, and the rules a change to the look has to keep. The code is `App/Theming.cs` (themes
+How Noro looks, and the rules a change to the look has to keep. The code is `App/Theming.cs` (themes
 and accents) and `App/App.axaml` (the styles that use them).
 
 ## Brand
 
-Phobia is made by Altumptic. The product keeps its own name and logo; Altumptic appears as the maker's
+Noro is made by Altumptic. The product keeps its own name and logo; Altumptic appears as the maker's
 signature, drawn in ink, never in a colour of its own.
 
 | Element | Rule |
 |---|---|
-| Headings | Newsreader |
-| Text and controls | Outfit |
+| Headings and sums | Source Serif 4 |
+| Text and controls | Inter |
 | Accent | One at a time. Blue by default, the colour of the logo |
 | Gain and loss | Green and red, used for figures only, never as an accent |
 | Corners | One radius, 10 |
@@ -20,12 +20,12 @@ signature, drawn in ink, never in a colour of its own.
 
 ## Themes
 
-Seven: **Paper** (default), Snow, Sand, Sage, **Ink** (dark), Graphite, Midnight. A theme changes the
+Eight: **Noro** (default, dark), **Paper**, Snow, Sand, Sage, **Ink** (dark), Graphite, Midnight. A theme changes the
 paper and the ink. It does not change the accent.
 
 ## Accents
 
-The user picks one in Settings → Appearance: Phobia blue, teal, violet, rose or graphite. Each accent has
+The user picks one in Settings → Appearance: Noro blue, teal, violet, rose or graphite. Each accent has
 two sets of colours, one for light themes and one for dark ones (`Theming.AccentColours`).
 
 ## Interface size

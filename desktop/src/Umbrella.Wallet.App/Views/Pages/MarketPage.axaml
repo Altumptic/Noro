@@ -57,13 +57,9 @@
                       CommandParameter="{Binding Symbol}">
                 <TextBlock Text="{Binding WatchGlyph}" Foreground="{Binding WatchColor}" FontSize="14"/>
               </Button>
-              <Border Grid.Column="1" Width="32" Height="32" CornerRadius="16" Background="{Binding BadgeBg}" ClipToBounds="True">
-                <Panel>
-                  <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" FontSize="16" FontWeight="Bold"
-                             Foreground="#FFFFFF" Text="{Binding BadgeGlyph}" IsVisible="{Binding !HasBadgeLogo}"
-                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                </Panel>
+              <Border Grid.Column="1" Width="36" Height="36" CornerRadius="18" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
+                <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
               </Border>
               <StackPanel Grid.Column="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
@@ -89,6 +85,8 @@
     <Style Selector="Border.mkRange">
       <Setter Property="Grid.Column" Value="1"/>
     </Style>
+    <Style Selector="Border.mkMover.second"><Setter Property="Grid.Column" Value="1"/></Style>
+    <Style Selector="Border.mkMover.third"><Setter Property="Grid.Column" Value="2"/></Style>
 
     <!-- A phone, or a narrow window. Those columns took 506 pixels on the right of every row: on a
          phone (about 360) the coin's name had none and the rows were a logo and a dash. The
@@ -106,6 +104,18 @@
         <Setter Property="Grid.Row" Value="1"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
         <Setter Property="Margin" Value="0,10,0,0"/>
+      </Style>
+      <!-- Three cards side by side left no room for a price: one under another instead. -->
+      <Style Selector="Border.mkMover"><Setter Property="Grid.ColumnSpan" Value="3"/></Style>
+      <Style Selector="Border.mkMover.second">
+        <Setter Property="Grid.Column" Value="0"/>
+        <Setter Property="Grid.Row" Value="1"/>
+        <Setter Property="Margin" Value="0,12,0,0"/>
+      </Style>
+      <Style Selector="Border.mkMover.third">
+        <Setter Property="Grid.Column" Value="0"/>
+        <Setter Property="Grid.Row" Value="2"/>
+        <Setter Property="Margin" Value="0,12,0,0"/>
       </Style>
     </ContainerQuery>
   </UserControl.Styles>
@@ -135,22 +145,44 @@
       </Border>
     </Grid>
 
+    <!-- Price alerts: checked against the prices this page reads anyway. A reached one is filled until dismissed. -->
+    <Border Classes="card" IsVisible="{Binding HasPriceAlerts}">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="eyebrow" Text="{Binding [alert.title], Source={x:Static app:Loc.Instance}}"/>
+        <ItemsControl ItemsSource="{Binding PriceAlerts}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="app:PriceAlert">
+              <Button Classes="chip" Margin="0,0,8,8" Classes.active="{Binding Reached}"
+                      AutomationProperties.Name="{Binding [alert.remove], Source={x:Static app:Loc.Instance}}"
+                      AutomationProperties.HelpText="{Binding Label}"
+                      ToolTip.Tip="{Binding [alert.remove], Source={x:Static app:Loc.Instance}}"
+                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemovePriceAlertCommand}"
+                      CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="mono" Text="{Binding Label}"/>
+                  <TextBlock Text="{Binding [alert.reachedShort], Source={x:Static app:Loc.Instance}}" IsVisible="{Binding Reached}"/>
+                  <TextBlock Text="✕"/>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource UmTextMuted}"
+                   Text="{Binding [alert.hint], Source={x:Static app:Loc.Instance}}"/>
+      </StackPanel>
+    </Border>
+
     <!-- Detail chart (click a coin) -->
     <Border Classes="card" IsVisible="{Binding HasChart}">
       <StackPanel Spacing="10">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
-          <TextBlock Text="{Binding SelectedMarketName}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding SelectedMarketName}" FontSize="20" FontFamily="{StaticResource UmSerif}" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <TextBlock Grid.Column="1" Text="{Binding SelectedMarketSymbol}" Classes="mono" FontSize="11"
                      Foreground="{DynamicResource UmTextMuted}" Margin="8,4,0,0" VerticalAlignment="Center"/>
-          <!-- Up/down market stickers, chosen by the chart window's direction. -->
-          <lottie:Lottie Grid.Column="2" Path="avares://Umbrella.Wallet.App/Assets/stickers/up.json"
-                         Width="38" Height="38" HorizontalAlignment="Left" Margin="10,0,0,0"
-                         IsVisible="{Binding ChartIsUp}"
-                         RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}"/>
-          <lottie:Lottie Grid.Column="2" Path="avares://Umbrella.Wallet.App/Assets/stickers/down.json"
-                         Width="38" Height="38" HorizontalAlignment="Left" Margin="10,0,0,0"
-                         IsVisible="{Binding !ChartIsUp}"
-                         RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}"/>
+
           <TextBlock Grid.Column="3" Text="{Binding SelectedMarketPriceLabel}" Classes="mono" FontSize="15"
                      VerticalAlignment="Center" Margin="0,0,12,0"/>
           <Button Grid.Column="4" Classes="chip" Content="{Binding [common.close], Source={x:Static app:Loc.Instance}}" Command="{Binding CloseChartCommand}"/>
@@ -323,6 +355,22 @@
           </Panel>
         </Border>
 
+        <!-- A price alert for this coin. -->
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="460" HorizontalAlignment="Left">
+            <TextBox Text="{Binding PriceAlertInput, Mode=TwoWay}" MinWidth="170"
+                     Watermark="{Binding [alert.price], Source={x:Static app:Loc.Instance}}"
+                     AutomationProperties.Name="{Binding [alert.price], Source={x:Static app:Loc.Instance}}"/>
+            <TextBlock Grid.Column="1" Classes="mono" FontSize="12" VerticalAlignment="Center"
+                       Foreground="{DynamicResource UmTextMuted}" Text="{Binding PriceAlertCurrency}"/>
+            <Button Grid.Column="2" Classes="chip" Content="{Binding [alert.add], Source={x:Static app:Loc.Instance}}"
+                    Command="{Binding AddPriceAlertCommand}"/>
+          </Grid>
+          <TextBlock Text="{Binding PriceAlertError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}"
+                     AutomationProperties.LiveSetting="Polite"
+                     IsVisible="{Binding PriceAlertError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+
         <!-- Uniswap-style stats row (24h), from the same Binance feed. -->
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" IsVisible="{Binding HasMarketStats}" Margin="0,4,0,0">
           <Border Classes="hairline" Padding="14,12">
@@ -367,8 +415,8 @@
          ALREADY fetched. No extra endpoint and no extra request — a privacy wallet should
          not pay for an overview screen with more traffic. Coins with no live price are left
          out rather than shown as a flat 0%. -->
-    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" IsVisible="{Binding HasMarketMovers}">
-      <Border Classes="card" Padding="16,14">
+    <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" IsVisible="{Binding HasMarketMovers}">
+      <Border Classes="card mkMover" Padding="16,14">
         <StackPanel Spacing="8">
           <TextBlock Classes="eyebrow" Foreground="{DynamicResource UmTextMuted}"
                      Text="{Binding [market.gainers], Source={x:Static app:Loc.Instance}}"/>
@@ -376,7 +424,7 @@
         </StackPanel>
       </Border>
 
-      <Border Grid.Column="1" Classes="card" Padding="16,14">
+      <Border Classes="card mkMover second" Padding="16,14">
         <StackPanel Spacing="8">
           <TextBlock Classes="eyebrow" Foreground="{DynamicResource UmTextMuted}"
                      Text="{Binding [market.losers], Source={x:Static app:Loc.Instance}}"/>
@@ -384,7 +432,7 @@
         </StackPanel>
       </Border>
 
-      <Border Grid.Column="2" Classes="card" Padding="16,14">
+      <Border Classes="card mkMover third" Padding="16,14">
         <StackPanel Spacing="8">
           <TextBlock Classes="eyebrow" Foreground="{DynamicResource UmTextMuted}"
                      Text="{Binding [market.watchlist], Source={x:Static app:Loc.Instance}}"/>

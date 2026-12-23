@@ -19,35 +19,33 @@ safely.
 
 ## 1. Download
 
-The current build is the **Beta**, a GitHub *pre-release*: get it from its
-**[release page](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.6)**. (GitHub's "Latest" label points at the last full release, 4.9.0, until a
-full 4.10.0 is out.)
+The current release is **4.10.0**: get it from its
+**[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)**.
 
 | Platform | File |
 |---|---|
-| Windows installer | `PhobiaWallet-Setup-Beta.exe` |
-| Windows portable | `PhobiaWallet-Beta-win-x64-portable.exe` — one file, no install |
-| Linux | `PhobiaWallet-Beta-linux-x64.tar.gz` — Tor and Monero included |
-| Android | `PhobiaWallet-Beta-android.apk` — Android 7.0+, see the [Android guide](guides/android.md) |
+| Windows installer | `PhobiaWallet-Setup-4.10.0.exe` |
+| Windows portable | `PhobiaWallet-4.10.0-win-x64-portable.exe` — one file, no install |
+| Linux | `PhobiaWallet-4.10.0-linux-x64.tar.gz` — Tor and Monero included |
+| Android | `PhobiaWallet-4.10.0-android.apk` — Android 7.0+, see the [Android guide](guides/android.md) |
 
-Also download **`SHA256SUMS-Beta.txt`** from the same release. A full release names its files by
-version instead (`PhobiaWallet-Setup-4.10.0.exe`, `SHA256SUMS-4.10.0.txt`). Files with a number in the
-name (`…-Beta-5…`) are the same bytes, kept for older copies' updaters — you can ignore them.
+Also download **`SHA256SUMS-4.10.0.txt`** from the same release. The files still
+say `PhobiaWallet`, the wallet's former name, because installed copies look for that name when they update.
 
 ## 2. Verify the file
 
 Do not run an unsigned copy you cannot check.
 
 ```powershell
-# Windows PowerShell — compare to the matching line in SHA256SUMS-Beta.txt
-Get-FileHash .\PhobiaWallet-Setup-Beta.exe -Algorithm SHA256
+# Windows PowerShell — compare to the matching line in SHA256SUMS-4.10.0.txt
+Get-FileHash .\PhobiaWallet-Setup-4.10.0.exe -Algorithm SHA256
 ```
 
 ```bash
 # Linux / macOS
-sha256sum -c SHA256SUMS-Beta.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.0.txt --ignore-missing
 # and who built it — every file carries a GitHub build attestation
-gh attestation verify PhobiaWallet-Beta-linux-x64.tar.gz --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-4.10.0-linux-x64.tar.gz --repo Altumptic/Noro
 ```
 
 Details: [SECURITY.md — Verifying what you run](../SECURITY.md#verifying-what-you-run).
@@ -67,11 +65,15 @@ app does not do yet.
 
 ## 4. First launch
 
+<p align="center"><img src="assets/noro-desktop-welcome.png" width="80%" alt="The first screen: create, import or watch a wallet"/></p>
+
 You will set a **vault password** (unlocks the encrypted vault on this device). This is **not** your
 24-word recovery phrase.
 
 Read and accept the terms when prompted (see [TERMS_OF_SERVICE.md](../TERMS_OF_SERVICE.md)). You must
 be **18+**.
+
+<sub>The pictures are the app itself, drawn with a demonstration wallet: the balances, transfers and prices are made up.</sub>
 
 ## 5. Create or import a wallet
 
@@ -80,7 +82,7 @@ the random word checks. Anyone with those words has the funds; if you lose them 
 can recover them — including us.
 
 **Import:** paste a BIP39 phrase from another wallet. Addresses will match the original derivation
-paths Phobia supports. Two other formats import as single-coin wallets:
+paths Noro supports. Two other formats import as single-coin wallets:
 
 - a **TON phrase** (Telegram Wallet, Tonkeeper, TON Space — 24 words) → a Toncoin-only wallet;
 - a **Monero seed** (Monero GUI, Feather, Cake Wallet, MyMonero — 25 words, in any of Monero's 12
@@ -98,19 +100,21 @@ Tor hides your **IP** from explorers. It does **not** make Bitcoin/Ethereum priv
 
 ## 7. Receive and send
 
+<p align="center"><img src="assets/noro-desktop-receive.png" width="80%" alt="Receive: every coin with its network and address"/></p>
+
 1. **Receive:** pick the coin, confirm the **network** under the name, show QR / address. On UTXO
    chains, prefer a fresh address when the wallet offers one.
 2. **Send a tiny test amount first.** Blockchain transfers are final.
 3. The amount box takes the **coin**, and says so on its right-hand side. The switch under it changes
    the box to your display currency; the line beside the switch always shows the same amount the other
    way round. Look at the unit before you look at the number.
-4. **Continue** opens the review over the page: check the amount, the whole destination, the fee, and
+4. **Continue** opens the [review](FEATURES.md#sending-safely) over the page: check the amount, the whole destination, the fee, and
    any warning in amber — a fee larger than the amount usually means the amount is in the wrong unit.
    Type your password and confirm.
 5. The receipt says how it ended (*confirmed*, *waiting for a block*, or *no clear answer — check before
    sending again*) and can be copied as text or saved as a picture.
 6. A **note for yourself** can be written on the form, on the receipt, or later under the transfer in
-   Activity (the pencil), together with a **name for the address** on its other side. Both are encrypted
+   History (the pencil), together with a **name for the address** on its other side. Both are encrypted
    and stay on the device. An address you have paid before is recognised; a look-alike of one is flagged.
 
 Every coin in the wallet sends.

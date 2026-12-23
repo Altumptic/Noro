@@ -19,7 +19,7 @@ labels: ["bug"]
 ### Actual
 
 ### Environment
-- Phobia version:
+- Noro version:
 - OS:
 - Tor on / off / Tor-only:
 - Installer or portable:

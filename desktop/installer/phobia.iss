@@ -35,8 +35,8 @@
   #define AppFileLabel AppVersion
 #endif
 
-#define AppUrl "https://t.me/PhobiaStat"
-#define AppReleases "https://github.com/Altumptic/Phobia-Wallet/releases"
+#define AppUrl "https://t.me/NoroStat"
+#define AppReleases "https://github.com/Altumptic/Noro/releases"
 
 [Setup]
 ; The AppId is the Umbrella-era one on purpose: it is what makes this an upgrade of the installed wallet
@@ -109,7 +109,7 @@ Name: "{group}\Uninstall Noro"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Noro"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Launch Phobia Wallet"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Launch Noro"; Flags: nowait postinstall skipifsilent
 
 [Code]
 // A wallet must never silently destroy funds on uninstall. We deliberately leave the encrypted
@@ -119,7 +119,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    MsgBox('Phobia Wallet has been removed.' + #13#10 + #13#10 +
+    MsgBox('Noro has been removed.' + #13#10 + #13#10 +
       'Your wallet data was NOT deleted — it stays encrypted on this PC in one of:' + #13#10 +
       '   • ' + ExpandConstant('{app}\data') + #13#10 +
       '   • ' + ExpandConstant('{userappdata}\UmbrellaWallet') + #13#10 + #13#10 +

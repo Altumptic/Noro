@@ -6,7 +6,7 @@
 #   pwsh .github/scripts/apply-repo-hardening.ps1
 
 $ErrorActionPreference = "Stop"
-$repo = "Altumptic/Phobia-Wallet"
+$repo = "Altumptic/Noro"
 
 Write-Host "Patching repository settings…" -ForegroundColor Cyan
 gh api --method PATCH "repos/$repo" `

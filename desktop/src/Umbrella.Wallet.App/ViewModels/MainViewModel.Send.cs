@@ -577,9 +577,10 @@ public partial class MainViewModel
 
                     // PayJoin (P2.2): said here, with its upper bound, so Confirm never does something
                     // the review did not describe.
+                    if (HdUtxoSpender.IsSilent(request)) SendQuoteFee += "\n" + Loc.Instance["send.silentReview"];
                     if (PayjoinEndpointFor(chain) is not null)
                     {
-                        if (BitcoinTransactionSender.CanAttemptPayjoin(chain, plan))
+                        if (BitcoinTransactionSender.CanAttemptPayjoin(chain, plan, request))
                         {
                             _payjoinPlanned = true;
                             SendQuoteFee += "\n" + string.Format(

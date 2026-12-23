@@ -257,7 +257,8 @@ public sealed class BitcoinTransactionSender
                 request.FeeRateSatPerVByte, HdUtxoSpender.InputVirtualSize(plan.Chain, plan.Inputs[0].Path.Kind))
             : 0;
 
-    public static bool CanAttemptPayjoin(string symbol, UtxoSpendPlan plan) =>
+    public static bool CanAttemptPayjoin(string symbol, UtxoSpendPlan plan, UtxoSpendRequest request) =>
+        !HdUtxoSpender.IsSilent(request) &&   // tied to exactly these coins (BIP-352)
         symbol.Equals("BTC", StringComparison.OrdinalIgnoreCase) &&
         plan.Inputs.Count > 0 &&
         plan.Inputs.Select(i => i.Path.Kind).Distinct().Count() == 1;
@@ -288,11 +289,11 @@ public sealed class BitcoinTransactionSender
 
         try
         {
-            if (!CanAttemptPayjoin(symbol, plan))
+            if (!CanAttemptPayjoin(symbol, plan, request))
             {
                 var (ok, txid, error, _) = await SignAndBroadcastHdAsync(mnemonic, walletId, store, symbol, plan, request, ct);
                 return new PayjoinOutcome(ok, txid, error, false,
-                    "PayJoin was not attempted: this payment spends more than one kind of address.", 0, false);
+                    "PayJoin was not attempted: this payment spends more than one kind of address, or goes to a Silent Payment address.", 0, false);
             }
 
             var changeAddress = ReserveChangeAddress(mnemonic, walletId, store, symbol, plan);

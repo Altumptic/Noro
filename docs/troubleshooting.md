@@ -39,7 +39,7 @@ recognise, and treat the machine as suspect before the wallet.
 That is an unsolicited airdrop. Anyone can send a token to any address; it arriving means nothing
 about you. Their name is the attack — it lures you to a site that asks for your seed phrase.
 
-Phobia folds them away and tells you how many. **Never open a site named in a token, and never enter
+Noro folds them away and tells you how many. **Never open a site named in a token, and never enter
 your 24 words anywhere.**
 
 They are hidden, not deleted — one click shows them. A token with a real market price is never
@@ -175,9 +175,9 @@ explicit culture in assertions rather than relying on the machine's.
 
 ## Still stuck
 
-- [Open an issue](https://github.com/Altumptic/Phobia-Wallet/issues)
-- [Telegram](https://t.me/PhobiaStat)
-- **Security problems: [report privately](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)**, not in a public issue.
+- [Open an issue](https://github.com/Altumptic/Noro/issues)
+- [Telegram](https://t.me/NoroStat)
+- **Security problems: [report privately](https://github.com/Altumptic/Noro/security/advisories/new)**, not in a public issue.
 
 Never post your seed phrase, a private key, or a screenshot containing either. No one legitimate will
 ever ask you for them — not us, not support, not anyone.

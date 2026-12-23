@@ -143,7 +143,7 @@ public partial class MainViewModel
 
     /// <summary>False when nothing can leave the device at all (the kill-switch with no Tor up yet).</summary>
     private static bool CanAskTheNetwork =>
-        !(PublicHttp.RequireProxy && string.IsNullOrEmpty(PublicHttp.ActiveProxy));
+        !PublicHttp.RefusesEverything;
 
     // ---- money arriving ------------------------------------------------------------------------------
 

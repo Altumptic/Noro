@@ -6,7 +6,7 @@ A threat model that only lists wins is marketing. Each vector below states the a
 wallet actually does, and what remains true afterwards. Where the honest answer is "this does not
 help", it says so.
 
-**Scope.** Phobia is a wallet for Windows and Linux, .NET 8 / Avalonia, with an Android beta built from
+**Scope.** Noro is a wallet for Windows and Linux, .NET 8 / Avalonia, with an Android beta built from
 the same code. There is no server, no account and no backend: nothing about a user exists anywhere
 except on their own device. Where the phone differs — Android may stop its Tor in the background (see
 [Vector 4](#vector-4--the-network-operator-isp-café-wi-fi-hostile-country)) — the vector says so.
@@ -52,7 +52,7 @@ except on their own device. Where the phone differs — Android may stop its Tor
 
 **Attacker.** Code already executing with the user's privileges on the same machine.
 
-**What the wallet does.** The vault is Argon2id (m = 64 MiB, t = 4, p = 2) → AES-256-GCM with versioned
+**What the wallet does.** The vault is Argon2id (m = 128 MiB, t = 3, p = 2; vaults created before 4.10: m = 64 MiB, t = 4) → AES-256-GCM with versioned
 associated data. Keys are zeroed after signing. The seed screen sets `WDA_EXCLUDEFROMCAPTURE`, so the
 window renders black to screenshots and screen sharing. The clipboard is cleared 45 seconds after an
 address is copied, and only if it still holds exactly what the wallet put there. Auto-lock defaults to
@@ -73,7 +73,7 @@ powered-off disk; it does not help malware already running as you.
 **Mitigation (partial today, stronger next):**
 
 - **H.1 ✅** — Bitcoin **PSBT** export/import so spends can be signed on a hardware wallet or
-  air-gapped machine; Phobia only signs coins its own scan found. Guide:
+  air-gapped machine; Noro only signs coins its own scan found. Guide:
   [docs/HARDWARE_WALLETS.md](docs/HARDWARE_WALLETS.md).
 - **H.2 🏆 next** — USB Ledger / Trezor so the seed never decrypts on this PC for spends.
 - **H.3** — Multisig 2-of-3 for amounts that justify operational complexity.
@@ -134,7 +134,7 @@ given. It cannot make a determined person stop asking.
 
 **Attacker.** Someone who copied the vault file — from a backup, a stolen disk, a synced folder.
 
-**What the wallet does.** Argon2id with 64 MiB of memory per guess, 4 iterations, 2 lanes. Memory-hard
+**What the wallet does.** Argon2id with 128 MiB of memory per guess, 3 iterations, 2 lanes (64 MiB and 4 iterations in a vault created before 4.10). Memory-hard
 by design: GPU and ASIC parallelism buys far less than it does against PBKDF2 or bcrypt. The vault file
 is a fixed-size binary with two slots; its parameters are not read from the file at all, so a tampered
 vault cannot ask for a trivially cheap derivation. (Older JSON vaults are still read, with their
@@ -235,9 +235,9 @@ pending transaction offline and says what it would reveal — chiefly which addr
 always goes to a freshly derived internal address.
 
 **Where the defence ends.** A transparent chain publishes the amount and both addresses permanently.
-A spend that joins two addresses cannot be un-joined. Whoever you paid knows you paid them. Phobia
-has **no CoinJoin, no PayJoin, no Dandelion++ and no Taproot** — these are real gaps, listed in the
-roadmap rather than implied away.
+A spend that joins two addresses cannot be un-joined. Whoever you paid knows you paid them. Noro
+can pay a PayJoin request and a Silent Payments address, which weaken those links, but it cannot receive either,
+and it has **no CoinJoin and no Dandelion++** — real gaps, listed in the roadmap rather than implied away.
 
 **Residual risk: HIGH on transparent chains. Monero is the answer the wallet actually has.**
 

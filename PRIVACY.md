@@ -100,7 +100,7 @@ Being direct about this is the point of the document.
 - **A spend links its inputs.** Two addresses joined by one transaction cannot be un-joined.
 - **Malware on your machine defeats all of it.** See [THREAT_MODEL.md](THREAT_MODEL.md), Vector 1.
 - **There is no CoinJoin and no Dandelion++ yet**, and PayJoin works only as the sender, with a
-  receiver that offers it. Taproot is in since 4.8. Real gaps, on the roadmap, not implied away.
+  receiver that offers it. A Silent Payments address (`sp1…`) can be paid, not received on. Taproot is in since 4.8. Real gaps, on the roadmap, not implied away.
 - **The local Monero service** (`monero-wallet-rpc`, on the desktop and on Android) listens on this device alone and
   answers only to a random login it makes at each start, in a file only your account can read. Before
   2026-10-07 it had no login.

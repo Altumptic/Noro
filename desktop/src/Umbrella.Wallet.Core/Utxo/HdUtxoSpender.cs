@@ -1,7 +1,9 @@
 using System.Text;
 using NBitcoin;
+using NBitcoin.Secp256k1;
 using Umbrella.Wallet.Core.Chains;
 using Umbrella.Wallet.Core.Derivation;
+using Umbrella.Wallet.Core.Payments;
 
 namespace Umbrella.Wallet.Core.Utxo;
 
@@ -124,8 +126,8 @@ public sealed class HdUtxoSpender
 
         var (_, _, network, scriptType) = HdAddressDeriver.BitcoinLikeParams(chain);
 
-        try { BitcoinAddress.Create(request.ToAddress, network); }
-        catch { return (null, "That is not a valid destination address for this network."); }
+        if (!IsDestination(chain, request.ToAddress, network))
+            return (null, "That is not a valid destination address for this network.");
 
         long devFee = 0;
         if (request.DevFeeSat > 0 && !string.IsNullOrWhiteSpace(request.DevFeeAddress))
@@ -140,7 +142,7 @@ public sealed class HdUtxoSpender
         var (_, outVb, overhead) = SizeModel(scriptType);
         var taprootOutVb = SizeModel(ScriptPubKeyType.TaprootBIP86).OutputVb;
         var opReturnVb = string.IsNullOrEmpty(request.Memo) ? 0 : Encoding.ASCII.GetByteCount(request.Memo) + 11;
-        var baseOutputs = 1 + (devFee > 0 ? 1 : 0); // recipient (+ dev fee)
+        var outputsVb = (IsSilent(request) ? taprootOutVb : outVb) + (devFee > 0 ? outVb : 0); // recipient (+ dev fee)
 
         // Only confirmed outputs are spendable — unconfirmed change can vanish on a reorg.
         var candidates = utxos.Where(u => u.Confirmed).OrderByDescending(u => u.ValueSat).ToList();
@@ -156,7 +158,7 @@ public sealed class HdUtxoSpender
             // Assume a change output while selecting; drop it below if change is dust. The change
             // output is sized on the branch it will actually land on, not on the chain default.
             var changeVb = ChangeKindFor(selected) == UtxoScriptKind.Taproot ? taprootOutVb : outVb;
-            var vsize = inputVb + baseOutputs * outVb + changeVb + overhead + opReturnVb;
+            var vsize = inputVb + outputsVb + changeVb + overhead + opReturnVb;
             fee = (long)Math.Ceiling(vsize * request.FeeRateSatPerVByte);
             if (total >= request.AmountSat + devFee + fee) break;
         }
@@ -199,6 +201,11 @@ public sealed class HdUtxoSpender
             if (!builder.Verify(tx, out var errors))
                 return (null, "Signature verification failed: " + string.Join("; ", errors.Select(e => e.ToString())));
 
+            // A Silent Payment's address was worked out from these exact coins (BIP-352): with one coin more
+            // or fewer the receiver would never find the money.
+            if (IsSilent(request) && !SpendsExactly(tx, plan))
+                return (null, "Build failed: the transaction does not spend the reviewed coins.");
+
             return (tx, null);
         }
         catch (Exception ex)
@@ -218,6 +225,9 @@ public sealed class HdUtxoSpender
     {
         try
         {
+            if (IsSilent(request))
+                return (null, null, "A PayJoin changes the coins of a payment, and a Silent Payment is tied to them.");
+
             var (builder, builderError) = PrepareBuilder(mnemonic, plan, request, changeAddress);
             if (builder is null) return (null, null, builderError);
 
@@ -323,6 +333,10 @@ public sealed class HdUtxoSpender
     {
         try
         {
+            // Whoever completes a PSBT may add coins, which would move a Silent Payment to an address its
+            // receiver never looks at. BIP-375's fields for this are not supported yet.
+            if (IsSilent(request)) return (null, "A Silent Payment cannot be exported as a PSBT.");
+
             var (builder, builderError) = PrepareBuilder(mnemonic, plan, request, changeAddress);
             if (builder is null) return (null, builderError);
 
@@ -439,6 +453,22 @@ public sealed class HdUtxoSpender
         }
     }
 
+    /// <summary>True when the payment goes to a BIP-352 address, which is Bitcoin's alone.</summary>
+    public static bool IsSilent(UtxoSpendRequest request) =>
+        request.Chain == ChainId.Btc && SilentPaymentAddress.LooksLikeOne(request.ToAddress);
+
+    private static bool IsDestination(ChainId chain, string address, Network network)
+    {
+        if (chain == ChainId.Btc && SilentPaymentAddress.LooksLikeOne(address))
+            return SilentPaymentAddress.TryParse(address, out _);
+        try { BitcoinAddress.Create(address, network); return true; }
+        catch { return false; }
+    }
+
+    private static bool SpendsExactly(Transaction tx, UtxoSpendPlan plan) =>
+        tx.Inputs.Select(i => i.PrevOut).ToHashSet()
+            .SetEquals(plan.Inputs.Select(i => new OutPoint(uint256.Parse(i.TxId), (uint)i.Vout)));
+
     /// <summary>
     /// The builder both signing paths share: every input with its own key, the recipient, the
     /// service fee and memo when present, the planned fee, and change. One place, so the PSBT a
@@ -457,6 +487,7 @@ public sealed class HdUtxoSpender
         // the guard off — the plan, not the builder, is the authority on outputs.
         builder.DustPrevention = false;
 
+        var silentInputs = new List<SilentPaymentInput>();
         foreach (var input in plan.Inputs)
         {
             var account = _deriver.DeriveUtxoAccount(mnemonic, input.Path);
@@ -465,9 +496,23 @@ public sealed class HdUtxoSpender
                 Money.Satoshis(input.ValueSat), account.ScriptPubKey);
             builder.AddCoins(coin);
             builder.AddKeys(account.PrivateKey);
+            if (IsSilent(request))
+                silentInputs.Add(new SilentPaymentInput(coin.Outpoint, input.Path.IsTaproot
+                    ? SilentPayment.TaprootOutputKey(account.PrivateKey)
+                    : ECPrivKey.Create(account.PrivateKey.ToBytes()), input.Path.IsTaproot));
         }
 
-        builder.Send(BitcoinAddress.Create(request.ToAddress, network), Money.Satoshis(plan.AmountSat));
+        try
+        {
+            var to = IsSilent(request) && SilentPaymentAddress.TryParse(request.ToAddress, out var silent)
+                ? SilentPayment.OutputsFor(silentInputs, [silent!])[0]
+                : BitcoinAddress.Create(request.ToAddress, network).ScriptPubKey;
+            builder.Send(to, Money.Satoshis(plan.AmountSat));
+        }
+        finally
+        {
+            foreach (var input in silentInputs) input.Key.Dispose();
+        }
 
         if (plan.DevFeeSat > 0 && !string.IsNullOrWhiteSpace(request.DevFeeAddress))
             builder.Send(BitcoinAddress.Create(request.DevFeeAddress!, network), Money.Satoshis(plan.DevFeeSat));

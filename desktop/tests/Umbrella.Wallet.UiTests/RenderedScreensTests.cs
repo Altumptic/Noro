@@ -111,6 +111,83 @@ public sealed class RenderedScreensTests
         Assert.True(problems.Count == 0, "Objects drawn as text:\n" + string.Join("\n", problems.Distinct()));
     }
 
+    /// <summary>
+    /// The phone shell never told the view model how wide it is, so the phone laid out as a 1240-pixel
+    /// window: Receive put its coins in two columns and every name, network and address was cut to "…" -
+    /// on the one screen where a person has to see which network an address belongs to.
+    /// </summary>
+    [AvaloniaFact]
+    public void The_phone_lays_out_as_a_phone_and_Receive_names_every_coin()
+    {
+        var vm = OpenWallet();
+        var window = new Window { Width = 390, Height = 844, Content = new MobileShell { DataContext = vm } };
+        window.Show();
+        vm.ActiveSection = "Receive";
+        Pump();
+
+        Assert.Equal(1, vm.HomeColumns);
+        var names = vm.Accounts.Select(a => a.Name).ToHashSet();
+        var cut = window.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.Text is { } text && names.Contains(text) && t.TextLayout.TextLines.Any(l => l.HasCollapsed))
+            .Select(t => t.Text).ToList();
+        window.Close();
+        Assert.True(cut.Count == 0, "Coin names cut on the phone: " + string.Join(", ", cut));
+    }
+
+    /// <summary>The movers' three cards shared a phone's width: prices were cut in half and the ticker had no room.</summary>
+    [AvaloniaFact]
+    public void The_phone_market_cards_are_wide_enough_for_a_price()
+    {
+        var vm = OpenWallet();
+        var window = new Window { Width = 390, Height = 844, Content = new MobileShell { DataContext = vm } };
+        window.Show();
+        vm.ActiveSection = "Market";
+        Pump();
+
+        var cards = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("mkMover")).ToList();
+        var widths = cards.Select(c => c.Bounds.Width).ToList();
+        window.Close();
+        Assert.Equal(3, cards.Count);
+        Assert.All(widths, w => Assert.True(w > 300, $"a card is {w:0} wide"));
+    }
+
+    /// <summary>The quick actions' icons had no stroke: six tiles with a name and nothing above it.</summary>
+    [AvaloniaFact]
+    public void The_phone_quick_actions_draw_their_icons()
+    {
+        var vm = OpenWallet();
+        var window = new Window { Width = 390, Height = 844, Content = new MobileShell { DataContext = vm } };
+        window.Show();
+        vm.ToggleQuickSheetCommand.Execute(null);
+        Pump();
+
+        var icons = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("mtile") && b.IsEffectivelyVisible)
+            .SelectMany(b => b.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()).Select(i => i.Stroke).ToList();
+        window.Close();
+        Assert.Equal(10, icons.Count);   // four on the home screen, six in the sheet
+        Assert.All(icons, Assert.NotNull);
+    }
+
+    /// <summary>Lines the view model writes itself follow a language switch at once, not after a restart.</summary>
+    [AvaloniaFact]
+    public void Switching_the_language_rewrites_the_history_days_and_the_empty_coins_button()
+    {
+        var vm = OpenWallet();
+        vm.Activity.Add(new ActivityRowViewModel("Received", "BTC", "+1", "x", "now", UnixMs: DateTimeOffset.Now.ToUnixTimeMilliseconds()));
+        try
+        {
+            vm.LanguageCode = "en";
+            var button = vm.EmptyHoldingsToggleText;
+            var raised = false;
+            vm.PropertyChanged += (_, e) => raised |= e.PropertyName == nameof(vm.EmptyHoldingsToggleText);
+            vm.LanguageCode = "uk";
+            Assert.True(raised);
+            Assert.NotEqual(button, vm.EmptyHoldingsToggleText);
+            Assert.Contains(vm.FilteredActivity, r => r.DayHeader == Loc.Instance["activity.today"]);
+        }
+        finally { vm.LanguageCode = "en"; }
+    }
+
     private static MainViewModel OpenWallet()
     {
         UiSettings.LoadAndApply();

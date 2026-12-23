@@ -58,4 +58,20 @@ public sealed class KillSwitchTests
             Assert.DoesNotContain("Tor-only mode is on", message, StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    [Fact]
+    public async Task A_refused_request_does_not_wait_in_a_servers_queue()
+    {
+        // BlockCypher and 3xpl are asked slowly on purpose. With the kill-switch refusing everything no
+        // server is asked, and that pacing made a refresh in Tor-only mode run on for ten seconds.
+        Assert.True(PublicHttp.RefusesEverything);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 10; i++)
+        {
+            await Assert.ThrowsAnyAsync<HttpRequestException>(
+                () => ExplorerHttp.GetAsync(PublicHttp.Shared, "https://api.blockcypher.com/v1/btc/main", CancellationToken.None));
+        }
+
+        Assert.True(clock.ElapsedMilliseconds < 2000, $"ten refusals took {clock.ElapsedMilliseconds} ms");
+    }
 }

@@ -9,7 +9,8 @@
 ### Open-source, non-custodial privacy wallet with Tor built in
 
 **18 blockchains in one encrypted vault — Monero as a full wallet — on Windows, Linux and Android.**<br/>
-No account · no email · no KYC · no tracking · no fee on your transfers.
+No account · no email · no KYC · no tracking · no fee on your transfers.<br/>
+An [Altumptic](https://altumptic.com/products/noro) project · [security design notes](https://altumptic.com/research/phobia-wallet-security-design) · [Strata, the security standard](https://altumptic.com/standards)
 
 [![CI](https://github.com/Altumptic/Noro/actions/workflows/ci.yml/badge.svg)](https://github.com/Altumptic/Noro/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Altumptic/Noro/actions/workflows/codeql.yml/badge.svg)](https://github.com/Altumptic/Noro/actions/workflows/codeql.yml)
@@ -19,7 +20,7 @@ No account · no email · no KYC · no tracking · no fee on your transfers.
 [![License: MIT](https://img.shields.io/badge/license-MIT-1677F2)](LICENSE)
 [![Altumptic PSB: class A](https://img.shields.io/badge/Altumptic%20PSB-class%20A-1677F2)](docs/PSB.md)
 [![Audit: none yet](https://img.shields.io/badge/external%20audit-none%20yet-8A8A8A)](AUDIT_STATUS.md)
-![Version](https://img.shields.io/badge/version-4.10.0--beta.10-2F6BEF)
+![Version](https://img.shields.io/badge/version-4.10.0-2F6BEF)
 ![Tests](https://img.shields.io/badge/tests-2%2C000%2B%20offline-7DCF8F)
 
 ![Windows](https://img.shields.io/badge/Windows-ready-1677F2?logo=windows&logoColor=white)
@@ -28,14 +29,14 @@ No account · no email · no KYC · no tracking · no fee on your transfers.
 ![Tor](https://img.shields.io/badge/Tor-bundled-1677F2?logo=torproject&logoColor=white)
 ![Monero](https://img.shields.io/badge/Monero-full%20wallet-F26822?logo=monero&logoColor=white)
 
-**[⬇ Download 4.10.0-beta.10](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.10)** ·
+**[⬇ Download 4.10.0](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)** ·
 [Verify a download](docs/BUILD_VERIFY.md) ·
 [Build from source](#build-from-source) ·
 [Feature tour](docs/FEATURES.md) ·
 [Security](SECURITY.md) ·
 [Security baseline](docs/PSB.md) ·
 [Docs](docs/INDEX.md) ·
-[Telegram](https://t.me/PhobiaStat)
+[Telegram](https://t.me/NoroStat)
 
 <br/>
 
@@ -44,13 +45,13 @@ No account · no email · no KYC · no tracking · no fee on your transfers.
 </div>
 
 > [!NOTE]
-> **Noro is in beta, and Umbrella Wallet is now Noro** — same code, same keys, same encrypted
-> vault. A beta copy finds the newer Beta by itself; a stable 4.9.0 copy is never offered a beta, so install
-> the Beta over it and the vault and settings stay. An Android copy installed before 7 October 2026 needs
+> **Umbrella Wallet and Phobia Wallet are now Noro** — same code, same keys, same encrypted vault. A 4.10 beta
+> finds this release by itself. A 4.9.0 copy has no updater: install 4.10.0 over it, and the vault and settings
+> stay. Android is still marked beta. An Android copy installed before 7 October 2026 needs
 > one reinstall ([why](docs/guides/android.md#updating)).
 
 > [!IMPORTANT]
-> **Updating from Beta 6 or older:** this Beta deletes the records older versions kept in plain text
+> **Updating from Beta 6 or older, or from 4.9.0:** 4.10.0 deletes the records older versions kept in plain text
 > instead of carrying them over, so a duress decoy can never be given the real wallet's history. History and
 > balances are read again from the chains; **the activity log, unfinished swaps and watched addresses start
 > empty.** Note any swap in progress and the addresses you watch before you update.
@@ -110,22 +111,26 @@ can receive, send, show its balance and read its history.
 - **Staking** for TRX, SOL and ATOM, signed in the wallet. **No platform fee**, ever.
 
 **Every day**
-- A balance chart drawn through your own transfers, an exchange-style market chart, Activity with fiat values
+- An exchange-style market chart, a history of transfers with fiat values
   and the whole history the wallet has read, CSV export, encrypted notes on transfers and names for addresses.
 - **Watch-only wallets** from descriptors or `zpub` keys, with no phrase on the machine; payments go out as PSBTs to sign elsewhere.
-- 7 themes and 5 accent colours, 6 languages, separate desktop and phone layouts.
+- 8 themes and 5 accent colours, 6 languages, separate desktop and phone layouts.
 
 See all of it, screen by screen, in the **[feature tour](docs/FEATURES.md)**.
 
 ## Screenshots
 
-Noro's look in one place: [docs/NORO-DESIGN.md](docs/NORO-DESIGN.md). The wallet screens below are the app on an empty
-wallet; the review screens use demonstration figures.
+The app itself, drawn with a **demonstration wallet**: the balances, transfers and prices are made up. More screens in
+the [feature tour](docs/FEATURES.md); the look in one place: [docs/NORO-DESIGN.md](docs/NORO-DESIGN.md).
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/noro-desktop-wallet.png" alt="Noro — wallet home on a desktop"/><br/><sub><b>Wallet</b> — the balance, four actions, the tokens as cards, a Market panel</sub></td>
 <td width="50%"><img src="docs/assets/noro-desktop-review.png" alt="Noro — review before a transfer"/><br/><sub><b>Review</b> — what changes in your balance, and what Noro checked</sub></td>
+<td width="50%"><img src="docs/assets/noro-desktop-security.png" alt="Noro — Security Center"/><br/><sub><b>Security Center</b> — what protects the wallet right now</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/assets/noro-desktop-chart.png" alt="Noro — market chart"/><br/><sub><b>Market</b> — candles, volume and the price axis</sub></td>
+<td width="50%"><img src="docs/assets/noro-desktop-receive.png" alt="Noro — receive"/><br/><sub><b>Receive</b> — every address with its network named</sub></td>
 </tr>
 </table>
 
@@ -162,7 +167,7 @@ most common way people lose money.
 | NEAR Protocol (NEAR) | ✅ | ✅ | ✅ | ✅ | ✅ | implicit account, to any `.near` name |
 | Polkadot (DOT) | ✅ | ✅ | ✅ | ✅ | — | same account as Polkadot.js / Nova; no route trades native DOT |
 | Nano (XNO) | ✅ | ✅ | ✅ | ✅ | ✅ | no fee — proof of work computed on your device |
-| Decred (DCR) | ✅ | ✅ | ✅ | ✅ | ✅ | the BIP44 account of Trust Wallet / Ledger / Exodus |
+| Decred (DCR) | ✅ | ✅ | ✅ | ✅ | ✅ | the BIP44 account of Trust Wallet / Ledger / Exodus; a swap can pay out DCR but not take it |
 | Linea (ETH) | ✅ | ✅ | ✅ | ✅ | — | history while you hold ETH there |
 | zkSync Era (ETH) | ✅ | ✅ | ✅ | ✅ | — | history while you hold ETH there |
 
@@ -173,28 +178,28 @@ not quote that coin when last checked. Per-chain detail: **[docs/12-coins-and-ch
 
 ## Download
 
-<img src="docs/assets/logo-phobia.png" width="56" align="right" alt="Phobia icon"/>
+<img src="docs/assets/logo-noro.png" width="56" align="right" alt="Noro icon"/>
 
-The current build is **4.10.0-beta.10** of 19 December 2026, a GitHub pre-release; older builds are on the
+The current build is **4.10.0** of 23 December 2026; older builds are on the
 [releases page](https://github.com/Altumptic/Noro/releases). The icon on the right is what you
 will see once it is installed.
 
 | | |
 |---|---|
-| **Windows installer** | [`PhobiaWallet-Setup-4.10.0-beta.10.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-Setup-4.10.0-beta.10.exe) |
-| **Windows portable** | [`PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe) — one file, no install |
-| **Linux** | [`PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-linux-x64.tar.gz) — Tor and Monero included |
-| **Android** | [`PhobiaWallet-4.10.0-beta.10-android.apk`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/PhobiaWallet-4.10.0-beta.10-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
-| **Checksums** | [`SHA256SUMS-4.10.0-beta.10.txt`](https://github.com/Altumptic/Noro/releases/download/v4.10.0-beta.10/SHA256SUMS-4.10.0-beta.10.txt) |
+| **Windows installer** | [`PhobiaWallet-Setup-4.10.0.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0/PhobiaWallet-Setup-4.10.0.exe) |
+| **Windows portable** | [`PhobiaWallet-4.10.0-win-x64-portable.exe`](https://github.com/Altumptic/Noro/releases/download/v4.10.0/PhobiaWallet-4.10.0-win-x64-portable.exe) — one file, no install |
+| **Linux** | [`PhobiaWallet-4.10.0-linux-x64.tar.gz`](https://github.com/Altumptic/Noro/releases/download/v4.10.0/PhobiaWallet-4.10.0-linux-x64.tar.gz) — Tor and Monero included |
+| **Android** | [`PhobiaWallet-4.10.0-android.apk`](https://github.com/Altumptic/Noro/releases/download/v4.10.0/PhobiaWallet-4.10.0-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
+| **Checksums** | [`SHA256SUMS-4.10.0.txt`](https://github.com/Altumptic/Noro/releases/download/v4.10.0/SHA256SUMS-4.10.0.txt) |
 
 **Check before you run anything:**
 
 ```bash
-sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing                      # the file is the one published
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro   # and it was built here
+sha256sum -c SHA256SUMS-4.10.0.txt --ignore-missing                      # the file is the one published
+gh attestation verify PhobiaWallet-Setup-4.10.0.exe --repo Altumptic/Noro   # and it was built here
 ```
 
-The checksum list is signed as well (`SHA256SUMS-4.10.0-beta.10.txt.sig`, key in [keys/](keys/README.md)),
+The checksum list is signed as well (`SHA256SUMS-4.10.0.txt.sig`, key in [keys/](keys/README.md)),
 and the wallet's own updater refuses a release whose list does not verify.
 
 Every file goes through the same chain before it reaches you, and every link of it can be checked
@@ -216,8 +221,7 @@ flowchart LR
 Windows files and the APK are also signed by the author (Windows thumbprint
 `89C2D871C195D57C14D1911B6C47629DE052C553`, self-signed for now; APK certificate in
 [SECURITY.md](SECURITY.md#verifying-what-you-run)). All the checks, and rebuilding it yourself:
-**[docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md)**. The release page also carries copies
-named `Beta` and `Beta-9` — the same bytes, for older copies' updaters; you need only the files above.
+**[docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md)**.
 
 ## Quick start
 
@@ -325,7 +329,7 @@ The step by step, with what each one prevents: [docs/architecture.md](docs/archi
 
 ### Security baseline
 
-Noro is held to the **Altumptic Product Security Baseline** as a class A (custody) product. Every
+Noro is held to **Strata**, the **Altumptic Product Security Baseline**, as a class A (custody) product. Every
 point is checked against the code with its proof, and what falls short is listed with an end date:
 **[docs/PSB.md](docs/PSB.md)**.
 
@@ -355,12 +359,12 @@ Each row says when it was measured. Re-run them yourself with the commands in
 |---|---|
 | Offline test suite (10 Dec, 4.10.0-beta.7) | ✅ **2,264 / 2,264** passed before release |
 | Live tests against real explorers, nodes and GitHub (10 Dec) | 🟡 **66 / 69**: THORChain had paused trading, the public Nano server answered with errors, and the Cosmos archive node no longer searches old transactions |
-| The published Beta re-checked as a stranger would (29 Oct) | ✅ every file against its checksum list, and the build attestation of all 11 files and both lists (`scripts/verify-published-release.sh`) |
+| The published Beta 6 re-checked as a stranger would (29 Oct) | ✅ every file against its checksum list, and the build attestation of all 11 files and both lists (`scripts/verify-published-release.sh`) |
 | Line coverage of the offline suite (9–14 Oct) | **Core 90.6 %** — the money logic: derivation, signing, fees, parsing · Infrastructure 41.9 % (network code; the live tests cover it instead) · App 54.1 % · **58.5 %** overall ([by assembly](docs/testing.md#coverage)) |
 | Static analysis (29 Oct) | ✅ CodeQL: **0** open alerts · ✅ Semgrep: **0** open findings, over the C# code, the workflows and secrets |
 | Android emulator: app starts, bundled Tor bootstraps (every pull request) | ✅ passed |
 | Linux desktop: the build reaches check.torproject.org through its own Tor (every pull request) | ✅ passed |
-| Windows signatures of the published Beta (29 Oct) | ✅ thumbprint `89C2…C553`, timestamped, and accepted by the wallet's own update check |
+| Windows signatures of the published Beta 6 (29 Oct) | ✅ thumbprint `89C2…C553`, timestamped, and accepted by the wallet's own update check |
 | Decred send: a wrong-key payment from a real coin (9–14 Oct) | ✅ refused by mainnet **only** at the signature |
 | Dependabot alerts (19 Dec) | ✅ **0** open |
 | OpenSSF Scorecard (26 Oct) | **7.2 / 10**. Its four open findings need a second reviewer, fuzzing, the OpenSSF best-practices badge and required approvals on `main`: things a one-maintainer project does not have yet ([live score](https://scorecard.dev/viewer/?uri=github.com/Altumptic/Noro)) |
@@ -371,7 +375,7 @@ Each row says when it was measured. Re-run them yourself with the commands in
 | | |
 |---|---|
 | ✅ Shipped | 18 chains with send and history · Tor + kill-switch · Monero full wallet · swaps · staking · Security Center · Privacy Radar · PSBT and PayJoin · duress password · signed, attested releases with SBOM |
-| 🆕 New in this Beta | Key file as a second factor · sync between your devices · Seedless watch-only wallets · panic password · private broadcast · your own explorer key · updates the wallet refuses unless the project signed them · history and activity encrypted per wallet · Zcash sends work after NU7 |
+| 🆕 New in 4.10 | Key file as a second factor · sync between your devices · Seedless watch-only wallets · panic password · private broadcast · your own explorer key · updates the wallet refuses unless the project signed them · history and activity encrypted per wallet · Zcash sends work after NU8 · paying a Silent Payments address · price alerts · THORChain swaps followed to the end |
 | 🔜 Next | Ledger / Trezor · NEAR staking on the Staking screen |
 | 🧪 Beta | Android, with its own Tor and Monero service |
 | 🗓 Planned | Byte-for-byte reproducible installers · a CA-issued Windows certificate · an external security audit |
@@ -426,23 +430,20 @@ Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 <div align="center">
 
-<img src="docs/assets/logo-thefear-ghost.png" width="112" alt="the fear"/>
+### Altumptic
 
-### the fear
-
-<sub>An independent developer. No company, no investors, no board to answer to —<br/>
+<sub>An independent cybersecurity brand. No investors, no board to answer to —<br/>
 which is exactly why there is no tracking and no cut of your transfers.</sub>
 
 <br/>
 
-<a href="https://t.me/PhobiaStat">
-  <img src="docs/assets/logo-telegram-channel.png" width="64" alt="Phobia Wallet on Telegram"/>
+<a href="https://t.me/NoroStat">
+  <img src="docs/assets/logo-telegram-channel.png" width="64" alt="Noro on Telegram"/>
 </a>
 
-**[t.me/PhobiaStat](https://t.me/PhobiaStat)** ·
-[GitHub](https://github.com/Altumptic/Phobia-Wallet) ·
-[TikTok @thefear078](https://www.tiktok.com/@thefear078) ·
-[Reddit u/Particular_Lime_7004](https://www.reddit.com/user/Particular_Lime_7004)
+**[t.me/NoroStat](https://t.me/NoroStat)** ·
+[GitHub](https://github.com/Altumptic/Noro) ·
+[altumptic.com](https://altumptic.com)
 
 <sub>Nobody there will ever ask you for your seed phrase.</sub>
 
@@ -451,6 +452,6 @@ which is exactly why there is no tracking and no cut of your transfers.</sub>
 [Privacy Policy](PRIVACY_POLICY.md) ·
 [Contact](CONTACT.md)
 
-<sub>© 2026 Noro · by <b>the fear</b></sub>
+<sub>© 2026 Altumptic</sub>
 
 </div>

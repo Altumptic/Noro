@@ -1,6 +1,6 @@
 # Coordinated disclosure
 
-How Phobia Wallet handles privately reported vulnerabilities.
+How Noro handles privately reported vulnerabilities.
 
 **Canonical user-facing policy:** [../SECURITY.md](../SECURITY.md)
 
@@ -8,8 +8,8 @@ How Phobia Wallet handles privately reported vulnerabilities.
 
 | Channel | Use |
 |---------|-----|
-| [GitHub Security Advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) | **Preferred** — private by default |
-| [t.me/PhobiaStat](https://t.me/PhobiaStat) | Only to ask for a private channel; no details in public |
+| [GitHub Security Advisories](https://github.com/Altumptic/Noro/security/advisories/new) | **Preferred** — private by default |
+| [t.me/NoroStat](https://t.me/NoroStat) | Only to ask for a private channel; no details in public |
 | Public GitHub Issues | **Forbidden** for security bugs |
 
 ## Timeline (targets)
@@ -28,7 +28,7 @@ How Phobia Wallet handles privately reported vulnerabilities.
 ## Reporting to the authorities (Cyber Resilience Act)
 
 Article 14 of Regulation (EU) 2024/2847 has applied since 11 September 2026 to manufacturers of products
-with digital elements. Phobia is free, open-source software; whether that makes its maintainer a
+with digital elements. Noro is free, open-source software; whether that makes its maintainer a
 "manufacturer" has not been decided by a lawyer, so the procedure is followed **as if it did**. It covers an
 **actively exploited vulnerability** and a **severe incident** affecting the security of the product (for
 example, a stolen signing key).
@@ -38,7 +38,7 @@ example, a stolen signing key).
 | ≤ **24 hours** | early warning: what is affected, and in which EU countries it is known to be available | ENISA's single reporting platform, to the CSIRT designated as coordinator |
 | ≤ **72 hours** | notification: the nature of the exploit or incident, measures taken, what users can do | the same |
 | ≤ **14 days** after a fix is available (vulnerability), or **1 month** after the notification (incident) | final report: severity, impact, the fix | the same |
-| Without delay | tell users what happened and what to do | release notes, the advisory, [t.me/PhobiaStat](https://t.me/PhobiaStat) |
+| Without delay | tell users what happened and what to do | release notes, the advisory, [t.me/NoroStat](https://t.me/NoroStat) |
 
 This has never been used or rehearsed. Official text:
 [eur-lex.europa.eu/eli/reg/2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj).

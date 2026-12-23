@@ -4,4 +4,3 @@
 :include .gitignore
 
 # The retired web stack's paperwork, kept for history.
-/docs/archive/

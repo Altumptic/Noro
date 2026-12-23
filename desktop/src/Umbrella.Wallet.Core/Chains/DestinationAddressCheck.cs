@@ -36,7 +36,8 @@ public static class DestinationAddressCheck
 
         bool? matches = sym switch
         {
-            "BTC" => addr.StartsWith("bc1") || addr.StartsWith("1") || addr.StartsWith("3"),
+            "BTC" => addr.StartsWith("bc1") || addr.StartsWith("1") || addr.StartsWith("3") ||
+                     Payments.SilentPaymentAddress.LooksLikeOne(addr),
             "LTC" => addr.StartsWith("ltc1") || addr.StartsWith("L") || addr.StartsWith("M"),
             "DOGE" => addr.StartsWith("D") || addr.StartsWith("A"),
             "ETH" or "BNB" or "MATIC" or "AVAX" or "FTM" or "CRO" => addr.StartsWith("0x") && addr.Length == 42,

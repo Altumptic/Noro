@@ -1,21 +1,20 @@
 # Contact
 
-**Phobia Wallet** is an independent project by **the fear** (thefear078).
+**Noro** is an [Altumptic](https://altumptic.com) project.
 
 | Channel | Link |
 |---|---|
-| **GitHub (source & releases)** | [github.com/Altumptic/Phobia-Wallet](https://github.com/Altumptic/Phobia-Wallet) |
-| **GitHub profile** | [github.com/thefear078](https://github.com/thefear078) |
+| **GitHub (source & releases)** | [github.com/Altumptic/Noro](https://github.com/Altumptic/Noro) |
+| **Website** | [altumptic.com](https://altumptic.com) |
+| **Email** | altumptic@gmail.com |
 | **GitHub Sponsors** | [github.com/sponsors/thefear078](https://github.com/sponsors/thefear078) |
-| **Telegram (official product)** | [t.me/PhobiaStat](https://t.me/PhobiaStat) |
-| **TikTok** | [@thefear078](https://www.tiktok.com/@thefear078) |
-| **Reddit** | [u/Particular_Lime_7004](https://www.reddit.com/user/Particular_Lime_7004) |
-| **Security (private)** | [Security advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) |
+| **Telegram (official product)** | [t.me/NoroStat](https://t.me/NoroStat) |
+| **Security (private)** | [Security advisories](https://github.com/Altumptic/Noro/security/advisories/new) |
 
 ## Rules
 
 - **Never** send a seed phrase, private key, or vault password to any channel.  
-- Security bugs → GitHub Security Advisories only (not public issues, not TikTok comments).  
+- Security bugs → GitHub Security Advisories only (not public issues).  
 - Product questions → Telegram.  
 - **Legal / trademark / store listing questions** → open a GitHub Discussion/Issue labeled appropriately, or message via Telegram **without** sending secrets. There is **no** separate `legal@…` inbox yet; do not invent placeholder emails.  
 - Store / legal docs: [TERMS_OF_SERVICE.md](TERMS_OF_SERVICE.md), [PRIVACY_POLICY.md](PRIVACY_POLICY.md), [APP_STORE_NOTES.md](APP_STORE_NOTES.md), [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md).  

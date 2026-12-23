@@ -1,7 +1,7 @@
 # Repository hardening status
 
 **Last verified:** 2026-09-15  
-**Repo:** [Altumptic/Phobia-Wallet](https://github.com/Altumptic/Phobia-Wallet)
+**Repo:** [Altumptic/Noro](https://github.com/Altumptic/Noro)
 
 Closes stale audits that claim “missing LICENSE / CODEOWNERS / Dependabot / trademark”. Those items
 are **present**. Code licence is **MIT**; brand protection is [TRADEMARK_POLICY.md](../TRADEMARK_POLICY.md).

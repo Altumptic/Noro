@@ -9,7 +9,7 @@ labels: []
 
 Report privately instead:
 
-→ https://github.com/Altumptic/Phobia-Wallet/security/advisories/new
+→ https://github.com/Altumptic/Noro/security/advisories/new
 
 Process and timelines: [SECURITY.md](../../SECURITY.md)
 

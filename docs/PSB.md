@@ -5,7 +5,7 @@ standard for software under the Altumptic / thefear mark.
 
 *Self-assessed by the maintainer on 29 October 2026, against the code that shipped in the Beta of 10 December 2026.
 This is not an independent audit; there has been none ([AUDIT_STATUS.md](../AUDIT_STATUS.md)). Each
-"yes" below links to the file, test or command that proves it. Where Phobia falls short, this page says
+"yes" below links to the file, test or command that proves it. Where Noro falls short, this page says
 so, and every exception has an end date ([§12](#12-exceptions)).*
 
 ## Strata 1.1
@@ -16,7 +16,7 @@ against 1.0. This table covers what 1.1 adds or states more strictly, assessed o
 The two points found unmet on 19 December are met from 4.10.0-beta.9. A "Built to Strata 1.1" claim waits
 for the product page on altumptic.com to show the same version.
 
-| Strata 1.1 | Phobia | Where |
+| Strata 1.1 | Noro | Where |
 |---|---|---|
 | Checksums, signed checksums, provenance, SBOM on every release | ✅ | [§3](#3-release-authenticity) |
 | Security changes on their own lines in release notes; fixes named with identifier, who is affected, fixed version | ✅ | [VULNERABILITY_HISTORY.md](../SECURITY/VULNERABILITY_HISTORY.md) |
@@ -33,15 +33,15 @@ for the product page on altumptic.com to show the same version.
 
 `PSB-A` · `SIGNED` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `TOR-CAPABLE` · `FAIL-CLOSED` · `LOCAL-FIRST` · `AUDIT:NONE` · `DISCLOSURE:OK`
 
-| Label | What it means for Phobia | Proof |
+| Label | What it means for Noro | Proof |
 |---|---|---|
 | **PSB-A** | Class A, custody: the wallet holds your keys, so the full baseline applies, plus the Key Custody addendum. Four exceptions are open; see [§12](#12-exceptions). | this page |
 | **SIGNED** | Windows programs carry an Authenticode signature (self-signed certificate). The APK is signed with one stable key. From the next release, the checksum list carries an RSA-4096 signature that the updater checks. | [keys/](../keys/README.md), [BUILD_VERIFY.md](BUILD_VERIFY.md) |
 | **ATTESTED** | Every release file and the checksum list carry GitHub build provenance (Sigstore), since 4.8.0. | `gh attestation verify` |
 | **SBOM** | An SPDX bill of materials is attached to every release since 8 October 2026. | release page |
-| **NO-TELEMETRY** | No analytics, no crash reports, no usage pings. Every server the code can contact is listed, and a test fails the build if one is missing. Building the wallet reports nothing either: Avalonia's build telemetry is replaced with an empty target (since 4.10.0-beta.11). | [PRIVACY.md](../PRIVACY.md), `NetworkCounterpartyTests`, `BuildTelemetryTests` |
+| **NO-TELEMETRY** | No analytics, no crash reports, no usage pings. Every server the code can contact is listed, and a test fails the build if one is missing. Building the wallet reports nothing either: Avalonia's build telemetry is replaced with an empty target (since 4.10.0). | [PRIVACY.md](../PRIVACY.md), `NetworkCounterpartyTests`, `BuildTelemetryTests` |
 | **TOR-CAPABLE** | Tor is bundled on every platform. It is **off until you switch it on**, so the label is not TOR-DEFAULT. | [docs/TOR.md](TOR.md) |
-| **FAIL-CLOSED** | With Tor-only on, a request that cannot go through Tor is refused before a socket opens. The Monero service is stopped whenever the route it was started on is no longer the wallet's route, and started again on the new one (since 4.10.0-beta.11). An update the wallet cannot attribute to the project is deleted, not run. | `KillSwitchTests`, `NetworkIsolationTests`, `MoneroRouteChangeTests`, `ReleaseSignatureTests` |
+| **FAIL-CLOSED** | With Tor-only on, a request that cannot go through Tor is refused before a socket opens. The Monero service is stopped whenever the route it was started on is no longer the wallet's route, and started again on the new one (since 4.10.0). An update the wallet cannot attribute to the project is deleted, not run. | `KillSwitchTests`, `NetworkIsolationTests`, `MoneroRouteChangeTests`, `ReleaseSignatureTests` |
 | **LOCAL-FIRST** | The project runs no servers. Keys, notes and history stay on the device. | [THREAT_MODEL.md](../THREAT_MODEL.md) |
 | **AUDIT:NONE** | No independent security audit yet. | [AUDIT_STATUS.md](../AUDIT_STATUS.md) |
 | **DISCLOSURE:OK** | Private reports via GitHub Security Advisories, acknowledged within 72 hours. | [SECURITY.md](../SECURITY.md), [security.txt](../.well-known/security.txt) |
@@ -61,11 +61,11 @@ for the product page on altumptic.com to show the same version.
 
 ### 2.1 What is used, and where
 
-Chosen by Phobia:
+Chosen by Noro:
 
 | Purpose | Primitive | Where |
 |---|---|---|
-| Vault (recovery phrase) | **Argon2id** (64 MiB, 4 passes, 2 lanes) → **AES-256-GCM**; format version in the associated data | `EncryptedFileSeedVault` |
+| Vault (recovery phrase) | **Argon2id** (128 MiB, 3 passes, 2 lanes; vaults created before 4.10: 64 MiB, 4 passes) → **AES-256-GCM**; format version in the associated data | `EncryptedFileSeedVault` |
 | Notes, exchange API keys, address book, explorer key | **HKDF-SHA256** from the recovery phrase, a separate context per store → **AES-256-GCM**, store name as associated data. The older format still opens and is rewritten on first read. | `SealedFile`, `SealedFileTests` |
 | History, activity log, swaps, cached balances, watched addresses, found accounts | the same, keyed by the wallet's secret **and** passphrase, one file per wallet and secret, so the decoy behind the duress password and a hidden wallet each have their own | `WalletDataKey`, `WalletDataSealingTests`, `DuressRecordsTests` |
 | Watch-only wallet description | **HKDF-SHA256** from a random 256-bit key held in the vault → **AES-256-GCM** | `WatchWalletFile` |
@@ -77,15 +77,15 @@ Chosen by Phobia:
 | Build provenance | Sigstore keyless (GitHub OIDC) | `release.yml` |
 
 Set by each network's protocol. The wallet must use these or the network rejects the transaction; they
-are not choices Phobia made:
+are not choices Noro made:
 
 | Purpose | Primitive | Why it is allowed here |
 |---|---|---|
 | Transaction signatures | secp256k1 ECDSA and BIP-340 Schnorr (Bitcoin family, EVM, TRON, Cosmos, XRP, Zcash, Decred), Ed25519 (Solana, Stellar, NEAR, TON, Cardano; Nano's Blake2b variant), sr25519 (Polkadot), Monero's own scheme | Protocol-mandated: no other signature is valid on these chains. |
 | Phrase → seed | PBKDF2-HMAC-SHA512 (BIP-39: 2,048 rounds; Cardano Icarus, Polkadot, TON variants) | Derives keys from a high-entropy phrase. It is **not** the password protection: the vault password goes through Argon2id only. |
-| Address and transaction formats | RIPEMD-160, Keccak-256, BLAKE2b, BLAKE-256, double SHA-256 | Fixed by each chain's protocol; Phobia uses them to match the chain, not as its own security hash. |
+| Address and transaction formats | RIPEMD-160, Keccak-256, BLAKE2b, BLAKE-256, double SHA-256 | Fixed by each chain's protocol; Noro uses them to match the chain, not as its own security hash. |
 
-Not used anywhere by Phobia's own code: MD5, SHA-1 for security, AES-ECB, AES-CBC, RC4, 3DES, DSA, RSA
+Not used anywhere by Noro's own code: MD5, SHA-1 for security, AES-ECB, AES-CBC, RC4, 3DES, DSA, RSA
 under 2048 bits, SSL or TLS 1.0/1.1. The one MD5 on the device belongs to `monero-wallet-rpc`'s HTTP Digest
 login on loopback; see exception [E-4](#12-exceptions).
 
@@ -231,7 +231,7 @@ flowchart LR
 
 - Policy: [SECURITY.md](../SECURITY.md); process: [SECURITY/COORDINATED_DISCLOSURE.md](../SECURITY/COORDINATED_DISCLOSURE.md).
 - `security.txt`: [on the website](https://altumptic.com/.well-known/security.txt) and [in this repository](../.well-known/security.txt).
-- Contact: [GitHub private security advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)
+- Contact: [GitHub private security advisories](https://github.com/Altumptic/Noro/security/advisories/new)
   (enabled), or [altumptic@gmail.com](mailto:altumptic@gmail.com) with the [PGP key](https://altumptic.com/.well-known/pgp-key.txt)
   (`117B A978 F332 80B5 12EE  84B5 D278 3C4F DE43 0CA6`); acknowledgement within 72 hours; safe harbour for good-faith research.
 

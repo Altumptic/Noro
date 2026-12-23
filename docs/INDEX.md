@@ -1,8 +1,8 @@
-# Phobia documentation
+# Noro documentation
 
 This is the **central index** for all official Noro documents.
 
-Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linux**, with an
+Noro is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linux**, with an
 **Android** app in beta. There is no web app and no backend that knows who you are.
 
 ---
@@ -106,7 +106,7 @@ Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Li
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | Community standards |
 | [GEO_BLOCKING.md](../GEO_BLOCKING.md) | Restricted jurisdictions (store policy) |
 | [APP_STORE_NOTES.md](../APP_STORE_NOTES.md) | Approved store wording |
-| [CONTACT.md](../CONTACT.md) | GitHub, Telegram, TikTok, Reddit |
+| [CONTACT.md](../CONTACT.md) | GitHub, Telegram, email |
 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | Tor, Monero, and other components |
 
 ## Machine-readable map
@@ -116,7 +116,7 @@ See [`_index.yml`](_index.yml) for a structured index used by tooling and humans
 ## Repository layout (docs-related)
 
 ```
-Phobia-Wallet/
+Noro/
 ├── README.md                 ← product overview (start here)
 ├── MANIFESTO.md              ← core philosophy
 ├── SECURITY.md · PRIVACY.md · THREAT_MODEL.md
@@ -126,12 +126,11 @@ Phobia-Wallet/
 │   ├── getting-started.md
 │   ├── ROADMAP.md
 │   ├── architecture.md · building.md · …
-│   └── archive/              ← discontinued web product (history only)
 └── .github/SUPPORT.md
 ```
 
 ---
 
-*Last updated: 2026-12-23 · Wallet version [4.10.0-beta.10](../VERSION)*
+*Last updated: 2026-12-23 · Wallet version [4.10.0](../VERSION)*
 
 📖 This page is the documentation hub. The look of the product: [NORO-DESIGN.md](NORO-DESIGN.md). Product overview: [README.md](../README.md).

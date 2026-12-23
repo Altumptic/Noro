@@ -43,14 +43,14 @@ The tag is signed, or the release workflow refuses it (public half: [keys/allowe
 
 ```bash
 git -c gpg.format=ssh -c user.signingkey=D:/Phobia-Signing/tag-signing/phobia_tag_ed25519 \
-  tag -s vX.Y.Z <merge commit> -m "Phobia Wallet X.Y.Z"
+  tag -s vX.Y.Z <merge commit> -m "Noro X.Y.Z"
 git push origin vX.Y.Z
 ```
 
 ## Release notes template
 
 ```markdown
-**Phobia Wallet <version>: <date>.** A pre-release: back up your recovery phrase before installing.
+**Noro <version>: <date>.** A pre-release: back up your recovery phrase before installing.
 
 ### Download
 (the table of files, as in the previous release)
@@ -58,7 +58,7 @@ git push origin vX.Y.Z
 Check before running: `sha256sum -c SHA256SUMS-<version>.txt --ignore-missing`,
 `openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-<version>.txt.sig SHA256SUMS-<version>.txt`
 and `gh attestation verify <file> --repo Altumptic/Noro`. Keys and fingerprints:
-[BUILD_VERIFY.md](https://github.com/Altumptic/Phobia-Wallet/blob/main/docs/BUILD_VERIFY.md).
+[BUILD_VERIFY.md](https://github.com/Altumptic/Noro/blob/main/docs/BUILD_VERIFY.md).
 
 ### Security
 - (each security-relevant change, in plain words: what was wrong or weak, who could have used it, what

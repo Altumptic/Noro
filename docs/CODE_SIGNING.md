@@ -1,6 +1,6 @@
 # Windows code signing: from self-signed to trusted
 
-Every Windows file Phobia ships is signed by the release workflow and timestamped
+Every Windows file Noro ships is signed by the release workflow and timestamped
 ([BUILD_VERIFY.md § B](BUILD_VERIFY.md#b-signature)). The certificate is **self-signed**, so the
 signature proves a file is untouched since the workflow signed it, but no certificate authority vouches
 for the name: Windows shows "Unknown publisher" and SmartScreen warns. A certificate issued by a public
@@ -22,7 +22,7 @@ releases — so this page lists the routes and exactly what the pipeline needs o
 - Its conditions: an OSI-approved licence with no proprietary parts, an active project already released
   in the form to be signed, a fully automated build from the repository, and **no malware or
   potentially unwanted programs**.
-- That last point needs a sentence in the application. Phobia bundles the Monero project's own
+- That last point needs a sentence in the application. Noro bundles the Monero project's own
   `monero-wallet-rpc`, and Microsoft Defender's machine-learning detection flags that official binary as a
   potentially unwanted program (for example `PUA:Win32/Caypnamer.A!ml`) — a false positive common to
   Monero software. Say so up front: the binary is fetched from getmonero.org at a pinned version, checked

@@ -59,8 +59,8 @@
             </Button>
         </DataTemplate>
 
-        <!-- Altumptic's type: Outfit for the interface, Newsreader for headings, Syne for the maker's
-             name. None of them has Cyrillic or Chinese, so those fall through to the system face. -->
+        <!-- Inter for the interface, Source Serif 4 for headings and sums (both have Cyrillic), Syne for
+             the maker's name. Chinese falls through to the system face. -->
         <FontFamily x:Key="UmSans">avares://Umbrella.Wallet.App/Inter, Segoe UI Variable, Segoe UI, AvaloniaSans</FontFamily>
         <FontFamily x:Key="UmSerif">avares://Umbrella.Wallet.App/Assets/fonts#Source Serif 4, Georgia, Segoe UI, AvaloniaSans</FontFamily>
         <FontFamily x:Key="UmMakerFont">avares://Umbrella.Wallet.App/Assets/fonts#Syne, Segoe UI, AvaloniaSans</FontFamily>

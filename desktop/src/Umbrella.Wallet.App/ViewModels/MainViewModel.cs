@@ -337,6 +337,8 @@ public partial class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(HeroEndLabel));
             NotifyPortfolioPoints();                            // the chart's times and values, in the new language
             OnPropertyChanged(nameof(SendBalancesFromLabel));   // "Balances from …" above the Send picker
+            OnPropertyChanged(nameof(EmptyHoldingsToggleText)); // "Show N more coins at zero"
+            RebuildFilteredActivity();   // the day headings: Today, Yesterday
             OnPropertyChanged(nameof(UpdateBannerText));   // "a new version is ready", in the new language
             MarkMoneroUnreadReason();           // the XMR row's reason, in the new language
             _ = RefreshPortfolioChartAsync();   // the chart's note and status are prose
@@ -465,6 +467,7 @@ public partial class MainViewModel : ViewModelBase
         ApplyMarketHoldings();
         RebuildMarketOverview();
         RepaintOpenChart();
+        LoadPriceAlerts();         // their prices are written in the currency too
         NotifyFiatEntry();
     }
 
@@ -1329,7 +1332,8 @@ public partial class MainViewModel : ViewModelBase
     private readonly WatchAddressStore _watchStore = new();
     private readonly ActivityStore _activityStore = new();
     private readonly AddressBookStore _addressBook = new();
-    private readonly OnChainHistoryClient _history = new();
+    /// <summary>Replaced at every unlock: it remembers where each source's history stopped, for one wallet's addresses.</summary>
+    private OnChainHistoryClient _history = new();
     // Latest fetched USD prices, snapshotted on each live refresh, so the Send screen can show a fiat
     // equivalent for the amount without re-fetching (roadmap §4).
     private IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> _priceUsd =
@@ -1534,6 +1538,7 @@ public partial class MainViewModel : ViewModelBase
         // The chosen currency from the rates saved last time — symbol and rate together, never one without
         // the other; dollars (and "USD" in the caption) until a rate for it has been read once.
         Fx.Use(_uiSettings.Currency, _fxCache.RateFor(_uiSettings.Currency));
+        LoadPriceAlerts();
         if (FetchCurrencyOnStart) _ = RefreshMarketAsync(); // live prices, and fresh currency rates with them
         RefreshHoldings();
         RecalcBalance();
@@ -1783,10 +1788,13 @@ public partial class MainViewModel : ViewModelBase
     /// wallet are kept here — the forty older, English-only ones (Umbrella 2.x, the paused web version …)
     /// are in the CHANGELOG, which the page links to.</summary>
     /// <summary>Official Telegram channel — news, releases and contact.</summary>
-    public string ChannelUrl => "https://t.me/PhobiaStat";
+    public string ChannelUrl => "https://t.me/NoroStat";
 
     public ObservableCollection<NewsItemViewModel> News { get; } =
     [
+        new("4.10", "Noro 4.10.0",
+            "Phobia is now Noro. Same keys, same encrypted vault, same data folder.\n\n• Zcash can be sent again. Since the NU8 upgrade the network refused every transfer this wallet made; nothing was spent.\n• A new wallet's vault takes 128 MB of memory for every password guess. Versions before 4.10.0 cannot open it, or a backup made from it.\n• Pay a Bitcoin Silent Payments address (sp1…). Receiving them is not supported.\n• Price alerts: open a coin in Market and type a price. Checked while Noro is open, on this device only.\n• A THORChain swap is followed until it is paid out or refunded.\n• History goes further back for Bitcoin, Litecoin on your own server, Ethereum and TRON.\n• The Monero service restarts when you turn Tor on or change the proxy; before, it kept its old route.",
+            "2026-12-23", "v4100"),
         new("BETA", "Phobia beta — the wallet works again, end to end",
             "Coins read again on Tor and off it, and every screen got the attention it was missing.\n\nCONNECTION\n• “Tor only” now starts Tor by itself. Before, it was remembered but Tor was not, and every balance read “unknown” after a restart.\n• A Tor left behind by an earlier run no longer stops Tor from starting, and a second copy of the wallet takes the next free port.\n• Servers that stopped answering were replaced: Ethereum, Polygon, Fantom and the other EVM networks, Bitcoin, Dogecoin, Zcash, prices, TRON tokens.\n\nYOUR MONEY FIRST\n• Your assets list shows what you hold, biggest first; coins at zero fold behind one button.\n• An imported phrase is searched at the paths MetaMask, Ledger Live, Phantom, Solflare, TronLink and older Bitcoin wallets use. What is found stays out of your assets unless you switch it on (Settings → Wallets).\n• Optional: every wallet\u2019s balance and the total in the wallet switcher.\n\nMARKET\n• A real exchange chart: candles, a volume band, the price axis on the right with the last price tagged, a crosshair on both axes and the hovered candle\u2019s open, high, low and close. Candle mode drew no candles before.\n• Charts and 24-hour stats fall back to KuCoin and Bybit when Binance refuses.\n\nACTIVITY\n• Every event has its own icon, the list is in time order with Today / Yesterday headers, and transfers show what they are worth.\n\nSECURITY\n• The password is asked again before every send (on by default).\n• One button in the Security Center turns on every recommended protection.\n\nStellar, Cosmos, NEAR, Nano and Decred have their own logos now.\n\nSWAP ANY COIN\n• Every coin you hold can be swapped for every coin you can receive, on its own network — Monero, Nano and Decred included. The route is chosen by trust and named before you pay: THORChain, then NEAR Intents, then the Exolix exchange (which holds the coins during the swap).\n• Nano can be sent now, with no fee: a few seconds of proof of work on your computer.\n• Charts open drawn, the balance chart reads only what you hold, a theme switches in a blink, and the balance is read again when you come back to the window.\n\nWALLETS, MARKET AND HISTORY\n• Switching wallets keeps working: the Switch buttons no longer stay grey after the first switch.\n• Every wallet’s balance (Settings → Wallets) shows each wallet and the total, read in the background; a wallet not read yet shows “—”.\n• Market lists blockchains and tokens apart — Uniswap and USDT are tokens on a network, not blockchains.\n• History for Dogecoin, Zcash, Nano and Decred, and every coin’s history now loads at once.",
             "2026-10-14", "v410beta"),
@@ -2008,7 +2016,7 @@ public partial class MainViewModel : ViewModelBase
 
     // --- Settings (real values, not decoration) -------------------------------
     public string VaultCryptoLabel =>
-        "Argon2id · m=64 MiB · t=4 · p=2 → AES-256-GCM (AEAD, versioned associated data)";
+        "Argon2id · m=128 MiB · t=3 · p=2 (before 4.10: m=64 MiB · t=4) → AES-256-GCM (AEAD, versioned associated data)";
 
     public string SeedSchemeLabel => "BIP39 24-word · 256-bit entropy · RNG from OS CSPRNG";
 
@@ -3458,6 +3466,7 @@ public partial class MainViewModel : ViewModelBase
     {
         Activity.Clear();
         RecentActivity.Clear();
+        _history = new OnChainHistoryClient();
         _onChainRows.Clear();       // fetched chain history too — it re-pulls on the next Refresh
         _activityStore.Clear();
         _swapStore.Clear();
@@ -3518,6 +3527,7 @@ public partial class MainViewModel : ViewModelBase
         var result = DataWiper.WipeAll(_registry.DataDirectory);
         Panic.EnsureExists();        // part of every install, set or not — now noise again
         _uiSettings.ForgetWallet();  // or the next save writes the wallet's name back
+        LoadPriceAlerts();
 
         // Every vault file (Main + additional) was just erased — rebuild the registry from the now
         // empty state and reset the add-wallet flags so onboarding starts clean.
@@ -4492,6 +4502,7 @@ public partial class MainViewModel : ViewModelBase
             SaveMarketCache();
             ApplyWatchlist();
             ApplyMarketHoldings();
+            CheckPriceAlerts(prices.ToDictionary(p => p.Key, p => p.Value.Usd));
             // The open coin's headline price follows the list; it was set once, when the coin was opened.
             if (HasChart && Market.FirstOrDefault(m => m.Symbol == SelectedMarketSymbol) is { HasPrice: true } open)
             {
@@ -5037,7 +5048,7 @@ public partial class MainViewModel : ViewModelBase
             // the device at all (the kill-switch with no Tor yet): every ask would be refused on the spot,
             // and Tor coming up starts a refresh of its own.
             if (ReferenceEquals(_refreshCts, mine)) IsRefreshing = false;
-            var canAsk = !(PublicHttp.RequireProxy && string.IsNullOrEmpty(PublicHttp.ActiveProxy));
+            var canAsk = !PublicHttp.RefusesEverything;
             foreach (var wait in canAsk ? UnreadRetryDelays : [])
             {
                 var unread = balanceTargets
@@ -6130,6 +6141,7 @@ public partial class MainViewModel : ViewModelBase
         PushActivity("Security", "Vault", "unlocked", "this device", "now");
         timings.Mark("swaps-and-log");
         _onChainRows.Clear();
+        _history = new OnChainHistoryClient();
         HistorySynced = false; // this wallet's history hasn't been pulled yet → show "loading", not "empty"
         if (!_isTonWallet && !_isMoneroWallet) _ = LoadOnChainHistoryAsync(); // real on-chain history across the user's addresses
         else _ = LoadTxNotesAsync();   // no history read to bring them in: this wallet's notes, for its own rows

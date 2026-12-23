@@ -147,7 +147,7 @@ public sealed class PayjoinPlanningTests
             var request = new UtxoSpendRequest(ChainId.Ltc, to, 1_000_000, FeeRateSatPerVByte: 5);
             var (plan, _) = Spender.PlanSpend(ChainId.Ltc, utxos, request);
 
-            Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("LTC", plan!));
+            Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("LTC", plan!, request));
 
             var outcome = await new BitcoinTransactionSender(Deriver).SignAndBroadcastPayjoinAsync(
                 Phrase, "w1", new AddressIndexStore(storePath), "LTC", plan!, request,
@@ -177,6 +177,6 @@ public sealed class PayjoinPlanningTests
         var (plan, _) = Spender.PlanSpend(ChainId.Btc, utxos, request);
 
         Assert.Equal(2, plan!.Inputs.Count);
-        Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("BTC", plan));
+        Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("BTC", plan, request));
     }
 }
