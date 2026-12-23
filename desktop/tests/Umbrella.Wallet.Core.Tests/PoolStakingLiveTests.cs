@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 
 namespace Umbrella.Wallet.Core.Tests;
 
-/// <summary>Cardano and Polkadot staking reads against the real networks (roadmap P1.2). <c>Category=Live</c>: CI skips it.</summary>
+/// <summary>Cardano, Polkadot and TON staking reads against the real networks (roadmap P1.2). <c>Category=Live</c>: CI skips it.</summary>
 [Trait("Category", "Live")]
 [Collection(LiveNetworkCollection.Name)]
 public sealed class PoolStakingLiveTests(ITestOutputHelper output)
@@ -44,5 +44,16 @@ public sealed class PoolStakingLiveTests(ITestOutputHelper output)
 
         Assert.InRange((await client.YieldAsync())!.Value, 0.5m, 30m);
         Assert.NotNull(await client.PositionAsync(new HdAddressDeriver().DeriveReceiveAddress(Mnemonic, Umbrella.Wallet.Core.Chains.ChainId.Dot).Address));
+    }
+
+    [Fact]
+    public async Task Ton_pools_and_an_account_read()
+    {
+        Online();
+        var client = new TonStakingClient();
+        var pools = await client.PoolsAsync();
+        Assert.NotEmpty(pools);
+        output.WriteLine(string.Join(", ", pools.Select(p => $"{p.Contract.Name} {p.Terms.FeePercent}% from {TonStakingClient.ToTon(p.Terms.MinStake)}")));
+        Assert.NotNull(await client.PositionAsync(new HdAddressDeriver().DeriveReceiveAddress(Mnemonic, Umbrella.Wallet.Core.Chains.ChainId.Ton).Address));
     }
 }

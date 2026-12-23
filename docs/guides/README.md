@@ -7,7 +7,7 @@ Start with [Getting started](../getting-started.md) if the wallet is not install
 |---|---|
 | [Getting started](../getting-started.md) | Download, verify, install, first wallet, Tor, first send, backup |
 | [Swap](swap.md) | Any coin for any coin: the three routes, review, paying, following a swap |
-| [Staking](staking.md) | Stake TRX, SOL, ATOM, NEAR, ADA and DOT from the wallet: rewards, unstaking, withdrawing |
+| [Staking](staking.md) | Stake TRX, SOL, ATOM, NEAR, ADA, DOT and TON from the wallet: rewards, unstaking, withdrawing |
 | [Your own server](own-server.md) | Read Bitcoin and Litecoin from your own Electrum or Esplora server |
 | [Connect](connect.md) | Watch other addresses read-only; read exchange balances with a read-only key |
 | [Android](android.md) | Installing the APK, the phone layout, what the phone app does not do yet |

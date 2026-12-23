@@ -273,7 +273,7 @@ public sealed class InterfaceAndSearchTests : IDisposable
     }
 
     [Fact]
-    public async Task Staking_offers_TRON_Solana_Cosmos_NEAR_Cardano_and_Polkadot_for_a_phrase_wallet_and_opens_each_action()
+    public async Task Staking_offers_TRON_Solana_Cosmos_NEAR_Cardano_Polkadot_and_TON_for_a_phrase_wallet_and_opens_each_action()
     {
         var vm = NewViewModel();
         vm.Password = "umbrella-test-vault-2026";
@@ -283,7 +283,7 @@ public sealed class InterfaceAndSearchTests : IDisposable
         await BackgroundRefresh.SettleAsync(vm);
         vm.RecomputeHoldingsForTest();
 
-        Assert.Equal(["TRX", "SOL", "ATOM", "NEAR", "ADA", "DOT"], vm.StakeChains.Select(c => c.Symbol).ToArray());
+        Assert.Equal(["TRX", "SOL", "ATOM", "NEAR", "ADA", "DOT", "TON"], vm.StakeChains.Select(c => c.Symbol).ToArray());
         // A snapshot: with no UI thread in a test, the new wallet's background refresh can rebuild the list
         // while it is read ("Collection was modified"); CopyTo does not check for that.
         Assert.DoesNotContain(vm.StakingRows.ToArray(), r => r.Symbol is "TRX" or "SOL" or "ATOM");   // the rest stay described

@@ -652,7 +652,7 @@ public sealed partial class OnChainHistoryClient
     {
         try
         {
-            var url = $"https://toncenter.com/api/v2/getTransactions?address={Uri.EscapeDataString(address)}" +
+            var url = $"{TonTransactionSender.Base}/getTransactions?address={Uri.EscapeDataString(address)}" +
                       $"&limit={limit}&archival=true";
             using var res = await Http.GetAsync(url, ct);
             if (!res.IsSuccessStatusCode) return [];

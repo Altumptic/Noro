@@ -18,6 +18,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **Polkadot staking** through nomination pools: join, add, claim, unstake, withdraw. The network sets how long
   unstaking takes (2 or 28 days), and the review shows it before you sign. The calls match polkadot.js; none has been
   sent on mainnet from this wallet yet.
+- **TON staking** in the Ton Whales nominator pools: stake, unstake part or all, withdraw when the validation cycle
+  ends. The pool's fees and smallest stake are read from its contract and shown before you sign. The pool's operator can
+  change that contract; the guide says what this means. The messages match @ton/core; none has been sent on mainnet
+  from this wallet yet.
 - **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
   Tested against a server written for the tests; not yet run against a real one.
@@ -36,6 +40,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Fixed
 
+- **TON: sending and history now use the server you chose for TON**, not only the balance. They went to toncenter
+  whatever the setting said.
 - **Cardano: a send whose connection breaks is no longer reported as failed.** The transaction may already be on its
   way, so the wallet now looks for it and says so when it cannot tell, instead of inviting a second payment.
 - **Cardano: coins that also carry tokens are left alone.** A send that picked one was refused by the network.

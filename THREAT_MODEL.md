@@ -345,10 +345,12 @@ signed unread.
   from Koios can make the network refuse one, or show wrong figures; it cannot send the ADA elsewhere.
 - Polkadot staking can express five nomination-pool calls. Unstaking and withdrawing name the wallet's own account
   and no other. A call whose shape differs from the one this wallet knows is not signed.
+- TON staking can express two messages, deposit and withdraw, and only to the six Ton Whales pools in the source.
 
 **Where the defence ends.** A custodial route that keeps the coins it was paid cannot be stopped by the
 wallet — which is why it is named and avoided wherever possible. A Cosmos validator that misbehaves can
-be slashed, and delegators lose a small share with it.
+be slashed, and delegators lose a small share with it. The operator of a TON pool can change the contract that holds the
+stake.
 
 **Residual risk: LOW for THORChain, NEAR Intents and staking; MEDIUM for the minutes a custodial swap
 holds the coins.**

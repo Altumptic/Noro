@@ -1,9 +1,9 @@
 # Staking
 
-Stake **TRX**, **SOL**, **ATOM**, **NEAR**, **ADA** and **DOT** right inside the wallet. Every staking action is a real
+Stake **TRX**, **SOL**, **ATOM**, **NEAR**, **ADA**, **DOT** and **TON** right inside the wallet. Every staking action is a real
 transaction: built, checked and signed in this wallet, confirmed with your password like a send, and
-written to **Activity**. Your coins never leave your keys — they are frozen, delegated or bonded on
-their own chain, and only your wallet can take them back.
+written to **Activity**. Your coins are frozen, delegated or bonded on their own chain, and come back only to
+your wallet. On NEAR and TON a pool's contract holds them meanwhile; see [Risks](#risks).
 
 <!-- TOC -->
 - [At a glance](#at-a-glance)
@@ -20,21 +20,21 @@ their own chain, and only your wallet can take them back.
 
 ## At a glance
 
-| | TRON (TRX) | Solana (SOL) | Cosmos Hub (ATOM) | NEAR | Cardano (ADA) | Polkadot (DOT) |
-|---|---|---|---|---|---|---|
-| What staking is | Freeze TRX (Stake 2.0) and give its votes to a **Super Representative** | Move SOL into a **stake account** delegated to a **validator** | **Delegate** ATOM to a **validator** | Deposit NEAR into a **validator's staking pool**, under your account's name | **Delegate** the whole balance to a **stake pool**; the ADA does not move | Join a **nomination pool**; the DOT stays in your account, held for the pool |
-| Who you choose from | The 27 elected Super Representatives, by rank and votes | Validators that vote, commission ≤ 10%, by stake | Active validators, commission ≤ 10%, by stake | Pools of active validators, fee ≤ 10%, by stake | Registered pools, margin ≤ 10%, less than 95% full, by stake | Open pools, commission ≤ 10%, by stake |
-| Starts earning | After the vote | Next epoch (about 2 days) | Next block | Next epoch (about 7 hours) | First reward after about 15–20 days | Next era (about a day) |
-| Rewards | Claimed by you, once a day at most | Added to the stake automatically every epoch | Claimed by you, any time | Added to the stake automatically every epoch | Every 5 days; claimed by you, any time, and staked meanwhile | Claimed by you, any time |
-| Getting out | Unfreeze → **14 days** → withdraw | Undelegate → end of the epoch → withdraw | Undelegate → **21 days** → back by itself | Unstake → **4 epochs, about 30 hours** → withdraw | Nothing is locked; **Unstake** ends it at once | Unstake → **the days the network sets** (2 or 28), shown before you sign → withdraw |
-| Typical reward (approx.) | ~3–5% a year | ~6–7% a year | ~15–20% a year, before commission | Read from the network and shown on the card | Read from the network and shown on the card | Read from the network and shown on the card |
-| Fee | A little bandwidth per transaction | A few thousandths of a SOL; ~0.0023 SOL reserve, returned on withdraw | A few hundredths of an ATOM | Up to 0.07 NEAR must be free for gas; what is not used comes back | About 0.2 ADA per transaction; a 2 ADA deposit the first time, returned when you stop | Shown in the review |
+| | TRON (TRX) | Solana (SOL) | Cosmos Hub (ATOM) | NEAR | Cardano (ADA) | Polkadot (DOT) | TON |
+|---|---|---|---|---|---|---|---|
+| What staking is | Freeze TRX (Stake 2.0) and give its votes to a **Super Representative** | Move SOL into a **stake account** delegated to a **validator** | **Delegate** ATOM to a **validator** | Deposit NEAR into a **validator's staking pool**, under your account's name | **Delegate** the whole balance to a **stake pool**; the ADA does not move | Join a **nomination pool**; the DOT stays in your account, held for the pool | Send TON to a **Ton Whales nominator pool**, a contract that credits it to your address |
+| Who you choose from | The 27 elected Super Representatives, by rank and votes | Validators that vote, commission ≤ 10%, by stake | Active validators, commission ≤ 10%, by stake | Pools of active validators, fee ≤ 10%, by stake | Registered pools, margin ≤ 10%, less than 95% full, by stake | Open pools, commission ≤ 10%, by stake | The Ton Whales pools open now, with their fee and smallest stake |
+| Starts earning | After the vote | Next epoch (about 2 days) | Next block | Next epoch (about 7 hours) | First reward after about 15–20 days | Next era (about a day) | A next validation cycle; cycles are about a day and a half |
+| Rewards | Claimed by you, once a day at most | Added to the stake automatically every epoch | Claimed by you, any time | Added to the stake automatically every epoch | Every 5 days; claimed by you, any time, and staked meanwhile | Claimed by you, any time | Added to the stake automatically every cycle |
+| Getting out | Unfreeze → **14 days** → withdraw | Undelegate → end of the epoch → withdraw | Undelegate → **21 days** → back by itself | Unstake → **4 epochs, about 30 hours** → withdraw | Nothing is locked; **Unstake** ends it at once | Unstake → **the days the network sets** (2 or 28), shown before you sign → withdraw | Unstake → the end of the cycle → withdraw |
+| Typical reward (approx.) | ~3–5% a year | ~6–7% a year | ~15–20% a year, before commission | Read from the network and shown on the card | Read from the network and shown on the card | Read from the network and shown on the card | Not shown: the pools publish no figure on chain |
+| Fee | A little bandwidth per transaction | A few thousandths of a SOL; ~0.0023 SOL reserve, returned on withdraw | A few hundredths of an ATOM | Up to 0.07 NEAR must be free for gas; what is not used comes back | About 0.2 ADA per transaction; a 2 ADA deposit the first time, returned when you stop | Shown in the review | The pool's fee per deposit and per withdrawal, 0.2 TON each when this was written; the review shows it |
 
 Rates are the networks' typical rewards, shown as a guide, not a promise.
 
 ## Stake
 
-1. Open **Discover → Staking**. A card for each of TRON, Solana, Cosmos Hub, NEAR, Cardano and Polkadot shows what is
+1. Open **Discover → Staking**. A card for each of TRON, Solana, Cosmos Hub, NEAR, Cardano, Polkadot and TON shows what is
    **available**, **staked** and earned as **rewards**.
 2. Press **Stake** on the coin's card. A panel opens at the top:
    - **With** — pick a Super Representative or validator. Each line shows its rank or commission and
@@ -60,7 +60,7 @@ too.
   transaction.
 - **Cardano:** press **Claim**; every reward earned so far comes to the balance in one transaction.
 - **Polkadot:** press **Claim**. Unstaking pays the rewards out as well.
-- **Solana and NEAR:** nothing to claim — rewards are added to the stake each epoch.
+- **Solana, NEAR and TON:** nothing to claim — rewards are added to the stake each epoch or cycle.
 
 ## Unstake and withdraw
 
@@ -81,6 +81,10 @@ too.
 - **Polkadot:** **Unstake** all of it or a part; what stays must be at least the smallest stake a pool takes. When the
   wait is over, **Withdraw** appears. An account can be in one pool at a time, so to change pools unstake
   everything and withdraw first.
+- **TON:** every pool is listed under the card. **Unstake** on one (the amount is filled in, change it to unstake
+  part). What the pool has not staked yet comes back at once; the rest is free when the validation cycle ends, and
+  **Withdraw** then collects it. Both are messages to the pool, and it charges its withdrawal fee for each. While an
+  unstake waits, the wallet will not add to that pool: a new deposit would cancel it.
 
 ## What the wallet checks for you
 
@@ -104,6 +108,10 @@ too.
   built from the running network's own description and refused if its shape changed; the node checks the signed
   transaction before it is sent. The calls match polkadot.js; the wallet's own first stake on mainnet has not been
   made yet.
+- **TON:** the wallet can send a pool two messages, deposit and withdraw, and only to the six contracts listed at
+  tonwhales.com. The pool pays only the address that made the deposit. Fees and the smallest stake are read from the
+  contract before each review. If a pool refuses a message, the TON comes back less the network fee. The messages
+  match @ton/core; the wallet's own first stake on mainnet has not been made yet.
 - Everywhere: nothing is signed before you confirm, the password is checked against this wallet's own
   vault, and the route must pass the same Tor / proxy rules as any send.
 
@@ -111,14 +119,17 @@ too.
 
 - **Locked time.** TRX takes 14 days and ATOM 21 days to come back; you cannot sell it meanwhile.
   NEAR takes about 30 hours. ADA is never locked. For DOT the network
-  sets the wait: 28 days while people who stake can be slashed, 2 while they cannot.
+  sets the wait: 28 days while people who stake can be slashed, 2 while they cannot. TON waits for the validation
+  cycle to end; the review shows when that is planned.
 - **Validator behaviour.** On the Cosmos Hub a validator that misbehaves can be *slashed*, and a small
   part of what is delegated to it is lost. Picking an established validator with a moderate commission
   reduces that risk. Solana, TRON, NEAR and Cardano do not slash delegators today.
-- **A contract holds staked NEAR.** It sits in the validator's pool contract until you withdraw it. The other
-  networks stake without one.
+- **A contract holds staked NEAR.** It sits in the validator's pool contract until you withdraw it.
 - **A pool's validators can be slashed on Polkadot** while the network has slashing on for people who stake; the loss
   is shared by the pool's members.
+- **A TON pool is a contract its operator can change.** The contract holds your TON while it is staked. The published
+  source lets its owner replace the code until they give that up, and raise the fees at any time, so this rests on
+  trusting Ton Whales more than the other networks rest on anyone. A validator's fine is shared by the pool.
 - **Your Cardano governance vote is set to "abstain".** Cardano pays rewards only to accounts that have delegated
   their vote, so the wallet sets it with your first delegation. A vote you delegated earlier, in another wallet with
   the same phrase, is left as it is.
@@ -126,7 +137,7 @@ too.
 
 ## Other networks
 
-Ethereum, TON and Polygon are listed under **Other networks** with how staking works there.
+Ethereum and Polygon are listed under **Other networks** with how staking works there.
 Staking them from inside the wallet is not in this build yet.
 
 ## Questions
@@ -138,7 +149,7 @@ roughly every two days. It earns from then on.
 spendable TRX is lower by the same amount until you unfreeze and withdraw.
 
 **Can I stake from a watched address?** No. Staking signs with your keys, so only the open wallet's own
-TRON, Solana, Cosmos, NEAR, Cardano and Polkadot accounts can stake.
+TRON, Solana, Cosmos, NEAR, Cardano, Polkadot and TON accounts can stake.
 
 ---
 

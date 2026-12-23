@@ -124,7 +124,7 @@ one-time deposit address, a contract that refunds) and `ExolixSwapClient` (custo
 Decred only). Every payment other than an in-wallet THORChain deposit goes through the Send screen,
 prefilled, for the normal review and password; the swap is then followed until done or refunded.
 
-## Staking (`TronStaking`, `SolanaStake`, `CosmosStaking`, `NearStaking`, `AdaStaking`, `PolkadotPools`)
+## Staking (`TronStaking`, `SolanaStake`, `CosmosStaking`, `NearStaking`, `AdaStaking`, `PolkadotPools`, `TonWhalesPools`)
 
 | Network | Core | Infrastructure | What is signed |
 |---|---|---|---|
@@ -134,6 +134,7 @@ prefilled, for the normal review and password; the swap is then followed until d
 | NEAR | `NearStaking` — deposit_and_stake, unstake, unstake_all, withdraw_all to a `.poolv1.near` / `.pool.near` pool, nothing else | `NearStakingClient` — pools from the validator set with their fees, positions from the pools' view methods (which pools: FastNEAR's index), yield from inflation and stake | One function call, the NEAR key |
 | Cardano | `AdaStaking` — certificates 13 (register, delegate, abstain), 10, 2 and 8, and a reward withdrawal, inside `AdaTransfer`'s body | `CardanoStakingClient` — account, pools with saturation, key deposit and yield from Koios; one output, back to the sender | The body hash, with the payment key and the stake key (`m/1852'/1815'/0'/2/0`) |
 | Polkadot | `PolkadotPools` — join, bond_extra, claim_payout, unbond, withdraw_unbonded, at the indices and types of the runtime's metadata; storage records read by field name | `PolkadotStakingClient` — member, pools and names from Asset Hub's storage, stake and rewards from `NominationPoolsApi`, yield from the last era | An extrinsic like a transfer's, with the sr25519 key |
+| TON | `TonWhalesPools` — the six Ton Whales contracts, the deposit and withdraw bodies, and the arithmetic of one request replacing another | `TonStakingClient` — terms, position and cycle from the contracts' get-methods; no answer from any pool means the position is unknown | A v4R2 wallet message like a transfer's, sent by `TonTransactionSender` |
 
 The view model (`MainViewModel.Staking.cs`) builds one action at a time, describes it in words, asks for
 the password like a send, and reads the position again afterwards.

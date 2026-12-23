@@ -36,7 +36,7 @@ Noro is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linu
 | [Getting started](getting-started.md) | Download, verify, first wallet, Tor, first send |
 | [Android](guides/android.md) | The phone app: installing the APK, the layout, what it does not do yet |
 | [Swap](guides/swap.md) | Any coin for any coin: routes, review, paying, following a swap |
-| [Staking](guides/staking.md) | Stake TRX, SOL, ATOM, NEAR, ADA and DOT from the wallet; claim, unstake, withdraw |
+| [Staking](guides/staking.md) | Stake TRX, SOL, ATOM, NEAR, ADA, DOT and TON from the wallet; claim, unstake, withdraw |
 | [Your own server](guides/own-server.md) | Read Bitcoin and Litecoin from your own Electrum or Esplora server |
 | [Connect](guides/connect.md) | Watched addresses and read-only exchange keys |
 | [Wallets and settings](guides/wallets-and-settings.md) | Several wallets, restore a removed one, Settings search, interface |
