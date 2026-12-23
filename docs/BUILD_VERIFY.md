@@ -152,7 +152,8 @@ android workload and a JDK 17).
 | Bundled .NET runtime | ✅ with the pinned SDK | Microsoft's own binaries, copied verbatim. |
 | Tor, `monero-wallet-rpc` | ✅ upstream's files | Pinned version, SHA-256 checked against the projects' **signed** sums (Tor Browser Developers `EF6E286D…3298290`, binaryFate `81AC591F…0BDF92`). See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). |
 | Linux download (`…-linux-x64.tar.gz`), after 4.10.0 | ✅ yes, with the same .NET SDK | Files in name order, dated by the commit, no build time inside. The same CI job packs it twice, Tor and Monero included, and compares the whole archive. |
-| Windows `Phobia.exe`, installer, APK | ❌ not bit-identical | They carry a signature only the maintainer can make, and the installer records build times. |
+| Windows app folder before signing, after 4.10.0 | ✅ yes, with the same .NET SDK | CI's `reproducible-build-windows` job publishes it twice from two folders and compares every file (`scripts/verify-reproducible-windows.ps1`). |
+| Signed Windows `Phobia.exe`, installer, APK | ❌ not bit-identical | They carry a signature only the maintainer can make, and the installer records build times. |
 
 **Linux:** the whole archive should match. On the released tag, with the .NET SDK that `global.json` names:
 

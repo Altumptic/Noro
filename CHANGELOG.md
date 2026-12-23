@@ -24,7 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
   from this wallet yet.
 - **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
-  Tested against a server written for the tests; not yet run against a real one.
+  Checked against a public server, where it agrees with Esplora on coins and history; a server you run yourself has not been tried.
 
 - **Coin logos everywhere**, drawn in each coin's own colours. A holding says under its name why its amount is a
   dash or an older figure.
