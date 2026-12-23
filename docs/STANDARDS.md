@@ -51,7 +51,7 @@ The PSB labels (PSB §3.3) appear only where their proof exists, and the proof i
 `PSB-A` · `SIGNED` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `OPT-IN-TELEMETRY` · `TOR-CAPABLE` · `TOR-DEFAULT` ·
 `FAIL-CLOSED` · `LOCAL-FIRST` · `AUDIT:NONE` · `AUDIT:PLANNED` · `AUDIT:YYYY` · `DISCLOSURE:OK`
 
-Phobia today: `PSB-A`, `SIGNED`, `ATTESTED`, `SBOM`, `NO-TELEMETRY`, `TOR-CAPABLE` (Tor is off until the
+Noro today: `PSB-A`, `SIGNED`, `ATTESTED`, `SBOM`, `NO-TELEMETRY`, `TOR-CAPABLE` (Tor is off until the
 user switches it on, so not `TOR-DEFAULT`), `FAIL-CLOSED`, `LOCAL-FIRST`, `AUDIT:NONE`, `DISCLOSURE:OK`.
 
 ## 5. Versions and names

@@ -1,6 +1,6 @@
 # Coordinated disclosure
 
-How Phobia Wallet handles privately reported vulnerabilities.
+How Noro handles privately reported vulnerabilities.
 
 **Canonical user-facing policy:** [../SECURITY.md](../SECURITY.md)
 
@@ -28,7 +28,7 @@ How Phobia Wallet handles privately reported vulnerabilities.
 ## Reporting to the authorities (Cyber Resilience Act)
 
 Article 14 of Regulation (EU) 2024/2847 has applied since 11 September 2026 to manufacturers of products
-with digital elements. Phobia is free, open-source software; whether that makes its maintainer a
+with digital elements. Noro is free, open-source software; whether that makes its maintainer a
 "manufacturer" has not been decided by a lawyer, so the procedure is followed **as if it did**. It covers an
 **actively exploited vulnerability** and a **severe incident** affecting the security of the product (for
 example, a stolen signing key).

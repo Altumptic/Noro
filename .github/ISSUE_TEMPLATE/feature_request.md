@@ -11,5 +11,5 @@ labels: ["enhancement"]
 ### Problem
 ### Proposed solution
 ### Alternatives considered
-### Why this fits Phobia
+### Why this fits Noro
 <!-- Honesty / non-custody / no telemetry — see MANIFESTO.md -->

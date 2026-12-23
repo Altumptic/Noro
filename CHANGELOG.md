@@ -19,12 +19,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **Bitcoin: pay a Silent Payments address** (`sp1…`, BIP-352). Each payment goes to a new address that only the
   recipient can link to them. Checked against the BIP's own vectors; no payment has been made on mainnet yet.
   Receiving Silent Payments is not supported.
+- **Price alerts.** Open a coin in Market and type a price; the wallet says when it is reached and keeps the alert
+  marked until you dismiss it. Checked once a minute while Noro is open, on this device only.
+- **Older transactions.** History can go back a page at a time for Bitcoin, Litecoin on your own server, Ethereum and
+  TRON. Nothing is asked until you press the button.
+- **A THORChain swap is followed in the wallet** until it is paid out or refunded, with the amounts. Before, its row said
+  "confirmed" the moment the payment was sent.
 
 ### Changed
 
 - **With Tor-only on and Tor down, a refresh ends at once** instead of waiting in each server's queue (31 s → 3 s in
   the test that measures it).
 - **Swap and Market** show each coin's ticker monogram and serif amounts; the stickers are gone.
+- Libraries updated: Avalonia 11.3.24, NBitcoin 10.0.26, Nethereum 7.1.0, QRCoder 1.10.0.
+
+### Removed
+
+- Images, animations and fonts no screen uses (about 5 MB unpacked), the old brand kit, the archive of the
+  discontinued web product and two superseded plans.
 
 ## [4.10.0-beta.11] — 23 December 2026 (a GitHub pre-release) — ZEC sends after NU8, and the phone's screens
 

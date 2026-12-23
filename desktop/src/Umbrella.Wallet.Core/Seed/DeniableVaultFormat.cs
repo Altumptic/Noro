@@ -58,7 +58,7 @@ public static class DeniableVaultFormat
     private const int LengthPrefix = 2;
     private static readonly byte[] Magic = "UMBV"u8.ToArray();
 
-    /// <summary>Written until 4.10.0-beta.11: Argon2id with 64 MiB and 4 passes. Still opened and still
+    /// <summary>Written by versions before 4.10.0: Argon2id with 64 MiB and 4 passes. Still opened and still
     /// edited in place; never written for a new vault.</summary>
     public const byte Version2 = 2;
 

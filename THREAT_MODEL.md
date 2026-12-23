@@ -236,8 +236,8 @@ always goes to a freshly derived internal address.
 
 **Where the defence ends.** A transparent chain publishes the amount and both addresses permanently.
 A spend that joins two addresses cannot be un-joined. Whoever you paid knows you paid them. Noro
-has **no CoinJoin, no PayJoin, no Dandelion++ and no Taproot** — these are real gaps, listed in the
-roadmap rather than implied away.
+can pay a PayJoin request and a Silent Payments address, which weaken those links, but it cannot receive either,
+and it has **no CoinJoin and no Dandelion++** — real gaps, listed in the roadmap rather than implied away.
 
 **Residual risk: HIGH on transparent chains. Monero is the answer the wallet actually has.**
 

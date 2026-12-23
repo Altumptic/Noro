@@ -22,7 +22,7 @@
     <Border Classes="card" Background="{DynamicResource UmCardAlt}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
         <Border Width="42" Height="42" CornerRadius="12" ClipToBounds="True" VerticalAlignment="Center">
-          <Image Source="avares://Umbrella.Wallet.App/Assets/phobia-channel.png" Stretch="UniformToFill"/>
+          <Image Source="avares://Umbrella.Wallet.App/Assets/phobia-mark.png" Stretch="UniformToFill"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
           <TextBlock Text="{Binding [sec.tgChannel], Source={x:Static app:Loc.Instance}}" FontWeight="SemiBold" FontSize="14"/>

@@ -25,7 +25,8 @@ every one of them can receive, show its balance, send and read its history.
 
 Monero runs the real `monero-wallet-rpc` on your machine, over loopback, behind a random login, because no
 explorer can compute a Monero balance for you. Bitcoin is a full HD wallet: native SegWit, every used
-address found, coin control, Taproot coins from a restored wallet spent, PSBT and PayJoin.
+address found, coin control, Taproot coins from a restored wallet spent, PSBT, PayJoin and payments
+to Silent Payments addresses (`sp1…`), where each payment lands on its own new address.
 
 ## Tor is bundled, not assumed
 
@@ -88,13 +89,16 @@ An exchange chart: candles or a line, a volume band, the price axis on the right
 tagged, a crosshair on both axes and the hovered candle's open, high, low and close — with KuCoin and Bybit
 behind Binance, so it still draws over Tor.
 
+**Price alerts**: open a coin, type a price, and the wallet tells you when it is reached. They are checked once a
+minute against the prices the wallet reads anyway, only while Noro is open, and never leave the device.
+
 ## History
 
 <p align="center"><img src="assets/noro-desktop-history.png" width="80%" alt="History"/></p>
 
 Every event has its own icon, the list runs newest first under Today / Yesterday, and every transfer shows
 what it is worth. History is read from the chains themselves, so transfers made before this wallet existed
-show too; private notes on transactions are encrypted; the list exports to CSV. A coin whose history cannot
+show too, and for Bitcoin, Ethereum and TRON **Load older transactions** goes back a page at a time; private notes on transactions are encrypted; the list exports to CSV. A coin whose history cannot
 be read is named, never shown as "no transactions".
 
 ## Swaps

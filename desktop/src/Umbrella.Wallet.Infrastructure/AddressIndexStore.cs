@@ -9,7 +9,7 @@ namespace Umbrella.Wallet.Infrastructure;
 /// The receive/change address state for one wallet on one UTXO chain. Indices are not secret
 /// (addresses are public); this just lets the same addresses be re-derived and scanned after a
 /// restart. <c>change = 0</c> is the external (receive) chain, <c>change = 1</c> the internal
-/// (change) chain — see docs/CLAUDE_IMPLEMENTATION_ROADMAP_UK.md §3.1.
+/// (change) chain.
 /// </summary>
 public sealed class UtxoAddressState
 {

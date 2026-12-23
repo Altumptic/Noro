@@ -60,6 +60,7 @@ Sources were read on 22–23 December 2026. Noro's column points to the file or 
 | Hardware wallet signing | ❌ planned (P2.1) | — | ✅ Ledger, Trezor [F1] | ✅ Trezor on desktop; Ledger on mobile [E1] | — | — | — |
 | Reproducible builds | 🟡 the wallet's own assemblies rebuild byte for byte; installers not yet ([BUILD_VERIFY.md](BUILD_VERIFY.md)) | — | ✅ and bootstrappable [F1] | — | — | — | — |
 | Signed release checksums, build provenance, SBOM | ✅ [PSB.md §3](PSB.md) | — | — | — | — | — | — |
+| Pays Silent Payments addresses (BIP-352) | ✅ sending only (`SilentPaymentTests`) | — | — | — | — | — | — |
 | Duress password and panic password | ✅ `DuressWalletScenarioTests`, `PanicPasswordTests` | — | — | — | — | — | — |
 | Shows what a payment reveals before sending | ✅ Privacy Radar (`PrivacyScoreInspectorTests`) | — | — | — | — | — | — |
 | Vault key derivation | Argon2id 128 MiB | — | — | — | — | PBKDF2 1,024 [§1] | Argon2id 256 MiB [§1] |

@@ -126,12 +126,11 @@ Noro/
 │   ├── getting-started.md
 │   ├── ROADMAP.md
 │   ├── architecture.md · building.md · …
-│   └── archive/              ← discontinued web product (history only)
 └── .github/SUPPORT.md
 ```
 
 ---
 
-*Last updated: 2026-12-23 · Wallet version [4.10.0-beta.11](../VERSION)*
+*Last updated: 2026-12-23 · Wallet version [4.10.0](../VERSION)*
 
 📖 This page is the documentation hub. The look of the product: [NORO-DESIGN.md](NORO-DESIGN.md). Product overview: [README.md](../README.md).

@@ -34,28 +34,28 @@
 
 ## 2. Завантаження й перевірка
 
-Файли Beta — на [сторінці релізу](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.11):
+Файли Beta — на [сторінці релізу](https://github.com/Altumptic/Noro/releases/tag/v4.10.0):
 
 | Система | Файл |
 |---|---|
-| Windows, інсталятор | `PhobiaWallet-Setup-4.10.0-beta.11.exe` |
-| Windows, портативна версія | `PhobiaWallet-4.10.0-beta.11-win-x64-portable.exe` |
-| Linux | `PhobiaWallet-4.10.0-beta.11-linux-x64.tar.gz` |
-| Android | `PhobiaWallet-4.10.0-beta.11-android.apk` |
-| Контрольні суми | `SHA256SUMS-4.10.0-beta.11.txt` |
+| Windows, інсталятор | `PhobiaWallet-Setup-4.10.0.exe` |
+| Windows, портативна версія | `PhobiaWallet-4.10.0-win-x64-portable.exe` |
+| Linux | `PhobiaWallet-4.10.0-linux-x64.tar.gz` |
+| Android | `PhobiaWallet-4.10.0-android.apk` |
+| Контрольні суми | `SHA256SUMS-4.10.0.txt` |
 
 Файли з `Beta` чи `Beta-11` у назві — ті самі байти для старіших копій, що оновлюються самі; їх можна не завантажувати.
 
 Перевірте файл перед запуском:
 
 ```powershell
-# Windows PowerShell: порівняйте з рядком у SHA256SUMS-4.10.0-beta.11.txt
-Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.11.exe -Algorithm SHA256
+# Windows PowerShell: порівняйте з рядком у SHA256SUMS-4.10.0.txt
+Get-FileHash .\PhobiaWallet-Setup-4.10.0.exe -Algorithm SHA256
 ```
 
 ```bash
 # Linux
-sha256sum -c SHA256SUMS-4.10.0-beta.11.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.0.txt --ignore-missing
 ```
 
 Кожен файл має ще й атестацію збірки GitHub: `gh attestation verify <файл> --repo Altumptic/Noro`.
@@ -243,8 +243,8 @@ Polygon описано в розділі «Інші мережі» — стей�
 Той самий гаманець на телефоні (бета): ті самі ключі, код підпису, монети й сторінки, лише розкладені
 під телефон. Фраза, створена на телефоні, відновлюється на комп'ютері — і навпаки.
 
-- **Встановлення:** зі сторінки релізу Beta завантажте `PhobiaWallet-4.10.0-beta.11-android.apk` (Android 7.0+),
-  звірте SHA256 з `SHA256SUMS-4.10.0-beta.11.txt`, відкрийте файл і один раз дозвольте браузеру чи файловому
+- **Встановлення:** зі сторінки релізу Beta завантажте `PhobiaWallet-4.10.0-android.apk` (Android 7.0+),
+  звірте SHA256 з `SHA256SUMS-4.10.0.txt`, відкрийте файл і один раз дозвольте браузеру чи файловому
   менеджеру встановлювати застосунки.
 - **Головний екран:** угорі перемикач гаманців, сканер (відкриває Отримати) і налаштування; баланс зі зміною за
   добу (око ховає суми); Отримати / Надіслати / Обмін / Купити; ваші монети картками. «Ще» відкриває швидкі дії:

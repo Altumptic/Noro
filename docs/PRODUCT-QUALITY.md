@@ -59,7 +59,7 @@ product, not only as code.
 | Security email and a security.txt on a domain (§8) | ✅ Both public on altumptic.com, with a PGP key | None. | R.7, R.8 | done 2026-12-10 |
 | Limits named next to features (§0 P6) | Done for Privacy Radar, the send report and the first run | Check every new feature against this rule before merge (STANDARDS §2). | ongoing | every change |
 | Monthly documentation review (ROADMAP M.6) | Done on 2026-11-08 | Repeat monthly; record the date at the top of each document. | M.6 | 2026-12-08 |
-| Altumptic site describes Phobia accurately | Site (`OUTR/src/content.ts`) calls the wallet "анонімний". The standard forbids this claim without proof. | Change the wording on the site to match STANDARDS §2 and §10. This is outside this repository. | — | 2026-11-30 |
+| Altumptic site describes Noro accurately | Site (`OUTR/src/content.ts`) calls the wallet "анонімний". The standard forbids this claim without proof. | Change the wording on the site to match STANDARDS §2 and §10. This is outside this repository. | — | 2026-11-30 |
 
 ---
 

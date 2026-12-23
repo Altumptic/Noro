@@ -10,8 +10,8 @@ signature, drawn in ink, never in a colour of its own.
 
 | Element | Rule |
 |---|---|
-| Headings | Newsreader |
-| Text and controls | Outfit |
+| Headings and sums | Source Serif 4 |
+| Text and controls | Inter |
 | Accent | One at a time. Blue by default, the colour of the logo |
 | Gain and loss | Green and red, used for figures only, never as an accent |
 | Corners | One radius, 10 |

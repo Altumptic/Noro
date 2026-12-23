@@ -468,6 +468,7 @@ threat model names each one as an open gap rather than implying it away.
 | **Dandelion++** | Broadcasting by flood lets an observer tie an IP to a transaction by propagation timing. A stem phase breaks that. |
 | ~~Taproot (BIP-341)~~ | **Found and spent; not yet issued.** A seed used in a Taproot wallet shows its `m/86'` coins and history and can spend them (key-path, alone or mixed with SegWit inputs). The wallet still hands out native SegWit receive addresses: switching the default is a separate decision, and an empty BTC scan already costs twice the probes it did. |
 | ~~PayJoin (BIP-78)~~ | **Sending done.** When a payment link offers it, the receiver adds a coin of its own, which breaks the "all inputs belong to the sender" assumption chain analysis is built on. The wallet cannot *receive* a PayJoin: that needs an endpoint reachable whenever someone pays, which a desktop app is not. |
+| ~~Silent Payments (BIP-352)~~ | **Sending done in 4.10.0**, checked against the BIP's own vectors; no payment has been made on mainnet yet. Each payment goes to a new Taproot address only the recipient can link to them. Receiving needs a scan of every block's Taproot outputs, which no public explorer serves. |
 | **CoinJoin** | The heavier answer to UTXO linkage; worth doing after PayJoin. |
 | **Hardware wallets** (Ledger / Trezor) | The only real answer to Vector 1 of the threat model — malware on the user's own machine. |
 

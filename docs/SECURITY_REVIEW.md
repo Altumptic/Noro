@@ -73,7 +73,7 @@ those files say a great deal about the person. Now:
 
 **Windows:** a data folder under `%APPDATA%` is private to your account by its ACL. A folder **beside the
 program** (portable, or installed to another drive such as `D:\Phobia`) inherits that drive's ACL, which on
-many machines lets other local accounts read it. On a computer shared with other people, keep Phobia in
+many machines lets other local accounts read it. On a computer shared with other people, keep Noro in
 your user folder. **Android:** the app's private storage, closed to other apps by the system.
 
 ## 4. Can anything on the computer talk to the wallet's local services?

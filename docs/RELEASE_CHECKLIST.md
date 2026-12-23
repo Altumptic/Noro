@@ -43,14 +43,14 @@ The tag is signed, or the release workflow refuses it (public half: [keys/allowe
 
 ```bash
 git -c gpg.format=ssh -c user.signingkey=D:/Phobia-Signing/tag-signing/phobia_tag_ed25519 \
-  tag -s vX.Y.Z <merge commit> -m "Phobia Wallet X.Y.Z"
+  tag -s vX.Y.Z <merge commit> -m "Noro X.Y.Z"
 git push origin vX.Y.Z
 ```
 
 ## Release notes template
 
 ```markdown
-**Phobia Wallet <version>: <date>.** A pre-release: back up your recovery phrase before installing.
+**Noro <version>: <date>.** A pre-release: back up your recovery phrase before installing.
 
 ### Download
 (the table of files, as in the previous release)

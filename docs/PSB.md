@@ -5,7 +5,7 @@ standard for software under the Altumptic / thefear mark.
 
 *Self-assessed by the maintainer on 29 October 2026, against the code that shipped in the Beta of 10 December 2026.
 This is not an independent audit; there has been none ([AUDIT_STATUS.md](../AUDIT_STATUS.md)). Each
-"yes" below links to the file, test or command that proves it. Where Phobia falls short, this page says
+"yes" below links to the file, test or command that proves it. Where Noro falls short, this page says
 so, and every exception has an end date ([§12](#12-exceptions)).*
 
 ## Strata 1.1
@@ -16,7 +16,7 @@ against 1.0. This table covers what 1.1 adds or states more strictly, assessed o
 The two points found unmet on 19 December are met from 4.10.0-beta.9. A "Built to Strata 1.1" claim waits
 for the product page on altumptic.com to show the same version.
 
-| Strata 1.1 | Phobia | Where |
+| Strata 1.1 | Noro | Where |
 |---|---|---|
 | Checksums, signed checksums, provenance, SBOM on every release | ✅ | [§3](#3-release-authenticity) |
 | Security changes on their own lines in release notes; fixes named with identifier, who is affected, fixed version | ✅ | [VULNERABILITY_HISTORY.md](../SECURITY/VULNERABILITY_HISTORY.md) |
@@ -33,7 +33,7 @@ for the product page on altumptic.com to show the same version.
 
 `PSB-A` · `SIGNED` · `ATTESTED` · `SBOM` · `NO-TELEMETRY` · `TOR-CAPABLE` · `FAIL-CLOSED` · `LOCAL-FIRST` · `AUDIT:NONE` · `DISCLOSURE:OK`
 
-| Label | What it means for Phobia | Proof |
+| Label | What it means for Noro | Proof |
 |---|---|---|
 | **PSB-A** | Class A, custody: the wallet holds your keys, so the full baseline applies, plus the Key Custody addendum. Four exceptions are open; see [§12](#12-exceptions). | this page |
 | **SIGNED** | Windows programs carry an Authenticode signature (self-signed certificate). The APK is signed with one stable key. From the next release, the checksum list carries an RSA-4096 signature that the updater checks. | [keys/](../keys/README.md), [BUILD_VERIFY.md](BUILD_VERIFY.md) |
@@ -61,7 +61,7 @@ for the product page on altumptic.com to show the same version.
 
 ### 2.1 What is used, and where
 
-Chosen by Phobia:
+Chosen by Noro:
 
 | Purpose | Primitive | Where |
 |---|---|---|
@@ -77,15 +77,15 @@ Chosen by Phobia:
 | Build provenance | Sigstore keyless (GitHub OIDC) | `release.yml` |
 
 Set by each network's protocol. The wallet must use these or the network rejects the transaction; they
-are not choices Phobia made:
+are not choices Noro made:
 
 | Purpose | Primitive | Why it is allowed here |
 |---|---|---|
 | Transaction signatures | secp256k1 ECDSA and BIP-340 Schnorr (Bitcoin family, EVM, TRON, Cosmos, XRP, Zcash, Decred), Ed25519 (Solana, Stellar, NEAR, TON, Cardano; Nano's Blake2b variant), sr25519 (Polkadot), Monero's own scheme | Protocol-mandated: no other signature is valid on these chains. |
 | Phrase → seed | PBKDF2-HMAC-SHA512 (BIP-39: 2,048 rounds; Cardano Icarus, Polkadot, TON variants) | Derives keys from a high-entropy phrase. It is **not** the password protection: the vault password goes through Argon2id only. |
-| Address and transaction formats | RIPEMD-160, Keccak-256, BLAKE2b, BLAKE-256, double SHA-256 | Fixed by each chain's protocol; Phobia uses them to match the chain, not as its own security hash. |
+| Address and transaction formats | RIPEMD-160, Keccak-256, BLAKE2b, BLAKE-256, double SHA-256 | Fixed by each chain's protocol; Noro uses them to match the chain, not as its own security hash. |
 
-Not used anywhere by Phobia's own code: MD5, SHA-1 for security, AES-ECB, AES-CBC, RC4, 3DES, DSA, RSA
+Not used anywhere by Noro's own code: MD5, SHA-1 for security, AES-ECB, AES-CBC, RC4, 3DES, DSA, RSA
 under 2048 bits, SSL or TLS 1.0/1.1. The one MD5 on the device belongs to `monero-wallet-rpc`'s HTTP Digest
 login on loopback; see exception [E-4](#12-exceptions).
 

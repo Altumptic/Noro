@@ -1,7 +1,7 @@
 # Noro — roadmap
 
-**Product version:** 4.10.0-beta.11, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.0-beta.11](https://github.com/Altumptic/Noro/releases/tag/v4.10.0-beta.11), 2026-12-23.  
+**Product version:** 4.10.0, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.0](https://github.com/Altumptic/Noro/releases/tag/v4.10.0), 2026-12-23.  
 **Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
@@ -72,8 +72,8 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 |---|---|---|
 | P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The network half is done and pinned to three mainnet transactions. The screen, the copy and a real-funds check remain. |
 | P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 📅 In that order. Each ships after a real-funds check. ETH only through a pool the user picks. |
-| P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | 🟡 Paid as quoted and followed to the end is done. The remaining parts are the refund detail and the retry. |
-| P1.4 | Load older history where a source has a cursor (N.13) | 📅 |
+| P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
+| P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |
 | P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | 📅 |
 | P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | 🟡 Wallet names and private settings sealed on Windows and Android (4.10.0-beta.8). Open: the address counters, and Linux. Review by 2027-04-30. |
 
@@ -85,7 +85,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | P2.6 | Cold signing with a phone: the computer builds a PSBT, the phone reviews and signs it through QR | 📅 Design direction in [PRODUCT-QUALITY.md §3.2](PRODUCT-QUALITY.md#32-cold-signing-with-a-phone-new). Threat model first; no code before it. |
 | P2.2 | Receiving a PayJoin (BIP-78) | 📅 Needs an always-reachable endpoint. Sending is done (P2.2 in §5). |
 | P2.3 | CoinJoin (P2.3) | 📅 |
-| P2.4 | Silent Payments for BTC (P2.5) | 📅 |
+| P2.4 | Silent Payments for BTC (P2.5) | 🟡 Sending is in 4.10.0, checked against BIP-352's vectors (`SilentPaymentTests`); a payment on mainnet remains. Receiving is 📅: it needs an index of every block's Taproot outputs. |
 | P2.5 | Zcash shielded: receive, balance, send (P2.6) | 📅 Needs ZIP-32 derivation, a light-wallet server or full node for scanning, the note-commitment tree, and proofs built on the device. Plan: bundle the Zcash project's Rust library per platform, fetched and verified like Tor and Monero. Until then the wallet says “transparent only” wherever a ZEC address is shown. |
 
 ### P3 — platforms and maintainability
@@ -98,7 +98,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | H.7 | iOS | 📅 After macOS and after Android leaves beta. Tor and Monero must be linked in as libraries, because iOS cannot run bundled programs. |
 | M.1 | Split `MainViewModel` into feature views | 🟡 Partial classes exist. This file keeps growing, so the split should follow the next large feature. |
 | M.2 | Design system and WCAG AA on the critical screens | ⏳ |
-| M.3 | Price alerts | 📅 |
+| M.3 | Price alerts | ✅ 4.10.0: checked on the device while the wallet is open (`PriceAlertTests`). |
 | M.4 | Read-only exchange connectors, on request | 📅 |
 | M.5 | NFT or staking in the main navigation | ❌ Not before a full model and a spam policy exist. |
 | M.6 | Documentation review | ⏳ Monthly. The standard is in [STANDARDS.md](STANDARDS.md). |
@@ -279,7 +279,6 @@ Rules that apply to every store, and to this README and the site:
 | [PRE_BETA_CHECKLIST.md](PRE_BETA_CHECKLIST.md) | The public-beta gate, as it stands |
 | [INDEX.md](INDEX.md) | The documentation hub |
 | [`../MANIFESTO.md`](../MANIFESTO.md) | The rules the backlog must follow |
-| [`CLAUDE_IMPLEMENTATION_ROADMAP_UK.md`](CLAUDE_IMPLEMENTATION_ROADMAP_UK.md), [`SECURE_ANON_ROADMAP.md`](SECURE_ANON_ROADMAP.md) | Earlier planning notes. Kept as history; this file is newer where they differ. |
 
 ---
 
