@@ -84,7 +84,7 @@ can recover them — including us.
 **Import:** paste a BIP39 phrase from another wallet. Addresses will match the original derivation
 paths Noro supports. Two other formats import as single-coin wallets:
 
-- a **TON phrase** (Telegram Wallet, Tonkeeper, TON Space — 24 words) → a Toncoin-only wallet;
+- a **TON phrase** (Telegram Wallet, Tonkeeper, TON Space — 24 words) → a TON-only wallet;
 - a **Monero seed** (Monero GUI, Feather, Cake Wallet, MyMonero — 25 words, in any of Monero's 12
   languages, Chinese included) → a Monero-only wallet. Give the day the wallet was made (or its restore
   height) in "Scan from" so the first scan does not read the whole chain.

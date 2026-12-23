@@ -1696,7 +1696,7 @@ public partial class MainViewModel : ViewModelBase
         new("ETH", "Ethereum", "~3–4%", "Beacon-chain staking (32 ETH solo) or a liquid-staking pool"),
         new("SOL", "Solana", "~6–7%", "Delegate to a validator — native, unbonds in a few days"),
         new("ADA", "Cardano", "~3%", "Delegate to a stake pool — native, no lock-up, keys stay yours"),
-        new("TON", "Toncoin", "~3–4%", "Stake through a nominator pool"),
+        new("TON", "Gram (Toncoin)", "~3–4%", "Stake through a nominator pool"),
         new("TRX", "TRON", "~4–5%", "Freeze TRX for resources and vote for a Super Representative"),
         new("MATIC", "Polygon", "~4%", "Delegate to a validator on the Polygon staking contract"),
     ];
@@ -1912,7 +1912,7 @@ public partial class MainViewModel : ViewModelBase
         new("ZEC", "Zcash", "Zcash network · transparent t1… only, not shielded"),
         new("DCR", "Decred", "Decred network · Ds… address"),
         new("SOL", "Solana", "Solana network"),
-        new("TON", "Toncoin", "TON network · wallet v4R2"),
+        new("TON", "Gram (Toncoin)", "TON network · wallet v4R2"),
         new("XMR", "Monero", "Monero network · needs the Monero service on"),
         new("TRX", "TRON", "TRON network"),
         new("USDT", "Tether (TRC-20)", "TRON network · fee paid in TRX"),
@@ -2982,7 +2982,7 @@ public partial class MainViewModel : ViewModelBase
             ClearPasswordFields();
             ActiveSection = "Portfolio";
             StatusMessage = _isTonWallet
-                ? "TON wallet imported · fetching your Toncoin balance"
+                ? "TON wallet imported · fetching your TON balance"
                 : _isMoneroWallet
                     ? Loc.Instance["import.xmrDone"]
                     : "Wallet imported · fetching live balances";
@@ -6175,7 +6175,7 @@ public partial class MainViewModel : ViewModelBase
         {
             var (address, _) = TonMnemonic.DeriveWallet(mnemonic);
             Accounts.Add(new WalletAccountViewModel(
-                "TON", "Toncoin", "Ready", address, "TON mnemonic · wallet v4R2",
+                "TON", "Gram (Toncoin)", "Ready", address, "TON mnemonic · wallet v4R2",
                 0, 0, "The Open Network", 0));
             ShortAddress = Shorten(address);
             WalletLabel = ActiveWalletLabel;

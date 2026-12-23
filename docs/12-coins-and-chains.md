@@ -19,7 +19,7 @@
 | **BNB** | BNB Smart Chain | ✅ | ✅ | All BEP-20 | Binance native |
 | **SOL** | Solana | ✅ | ✅ | All SPL | Ultra-fast |
 | **TRX** | Tron | ✅ | ✅ | All TRC-20 | Powers USDT TRC-20 |
-| **TON** | TON | ✅ | ✅ | Jettons (balance) | Telegram's coin |
+| **TON** | TON | ✅ | ✅ | Jettons (balance) | Telegram's coin; renamed from Toncoin to Gram (GRAM) in 2026, addresses unchanged |
 | **ADA** | Cardano | ✅ | ✅ | Native assets | — |
 | **XMR** | Monero | ✅ | ✅ | — | 🟢 Maximum privacy |
 | **LTC** | Litecoin | ✅ | ✅ | — | Fast + cheap BTC |

@@ -40,6 +40,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Fixed
 
+- **TON's price follows the coin's new name.** Toncoin was renamed Gram (GRAM) in mid-2026, and exchanges closed the old
+  pair the wallet asked first. It now asks for GRAM, and POL for Polygon. A closed pair is no longer taken as a price.
+  The coin is shown as Gram (Toncoin); its ticker here stays TON, the network's name.
 - **TON: sending and history now use the server you chose for TON**, not only the balance. They went to toncenter
   whatever the setting said.
 - **Cardano: a send whose connection breaks is no longer reported as failed.** The transaction may already be on its
