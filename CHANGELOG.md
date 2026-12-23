@@ -26,10 +26,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
   A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
   Tested against a server written for the tests; not yet run against a real one.
 
+- **Coin logos everywhere**, drawn in each coin's own colours. A holding says under its name why its amount is a
+  dash or an older figure.
+- **A picture for every wallet.** Its first letter on its colour, one of twelve built-in designs, or your own photo,
+  chosen in Settings. A photo is cut to a small square and drawn again, so the place, camera and date in the file are
+  left behind. The picture is sealed with the wallet's name.
 - **Practise a recovery** (Settings → Backup): the wallet makes an empty practice wallet, you write its 12 words down,
   it is thrown away, and the words on your paper have to bring it back. Works without a network; your wallet is not touched.
 
 ### Changed
+
+- **Switching wallets reads as one move.** It says which wallet is opening, fades the new page in, keeps the other
+  wallets' figures and no longer counts up from another wallet's total. A wallet already opened since you unlocked
+  does not repeat the slow key derivation; those keys are wiped when the wallet locks.
+- **With animations off**, pages and cards no longer ease in.
 
 - **The window answers sooner after the password.** Bitcoin-family scans and the history read worked out their addresses
   on the window's own thread. In the headless test the longest freeze at the first unlock went from 1.15 s to 0.3–0.65 s.
@@ -47,6 +57,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Security
 
+- **A token can no longer pass for a coin by its name.** Price, logo and a place in the coin's row now need a
+  contract the wallet knows; a token calling itself LTC or USDT stays on its own row, in letters, without a price.
 - **A Polkadot server can no longer crash the wallet** with a made-up description of its data. A false length asked
   for gigabytes of memory, and a type that contains itself was followed without end. Both are now refused.
 - **The Linux download can be rebuilt bit for bit** from its tag, Tor and Monero included, so its checksum can be checked
@@ -59,6 +71,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Fixed
 
+- **A removed main wallet stays removed**: it came back at the next start. A restored backup lists it without the
+  name, colour, picture and Monero scan height of a different wallet.
+- **The Cardano stake pool list loads again.** One large question to the server took longer than the wallet waits.
+- **Percentages are written like the money beside them**, in the wallet's language and not the computer's.
+- **The wallet colour swatches show the colour they set.**
+- **A screen reader has a name for every button, box and picker** on the main screens. 81 of them had none.
 - **A PSBT that asks for a signature over only part of the transaction is refused at the review**, with the reason. Signing
   it already failed, but the review offered the button.
 - **Settings no longer says that Noro cannot show a Monero balance or send XMR.** It does both; the note
