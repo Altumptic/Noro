@@ -1,4 +1,5 @@
 using System.Reflection;
+using Umbrella.Wallet.App;
 using Umbrella.Wallet.App.ViewModels;
 using Umbrella.Wallet.Infrastructure;
 
@@ -107,6 +108,44 @@ public sealed class WalletSwitchingTests : IDisposable
         Assert.Equal("Savings", vm.ActiveWalletLabel);
         Assert.Null(KeysOf(vm));
         Assert.Equal(0, vm.WalletSwitches);
+    }
+
+    // ---- the other wallets' figures --------------------------------------------------------------------
+
+    private static string TotalOf(MainViewModel vm, string wallet) => vm.Wallets.Single(w => w.Id == wallet).TotalLabel!;
+
+    [Fact]
+    public async Task A_token_that_only_borrows_a_coins_ticker_is_not_priced_after_a_switch()
+    {
+        var (vm, main, savings) = await TwoWalletsAsync();
+        vm.ShowAllWalletTotals = true;
+        vm.Market.Add(new MarketRowViewModel("USDT", "Tether", 1.0, 0, true, true));
+        var trx = vm.Accounts.First(a => a.Symbol == "TRX" && a.Contract.Length == 0);
+        // Sent to the wallet by a stranger: a token calling itself USDT, on a contract nobody knows.
+        vm.Accounts.Add(new WalletAccountViewModel(
+            "USDT", "Tether USD", "Receive only", trx.Address, "TRC20 on TRON", 0, 1_000_000, trx.Chain, 0, false,
+            BalanceRead.Live, "TFakeToken1111111111111111111111111", 6));
+
+        await vm.SwitchWalletCommand.ExecuteAsync(savings);
+        if (vm.Market.All(m => m.Symbol != "USDT")) vm.Market.Add(new MarketRowViewModel("USDT", "Tether", 1.0, 0, true, true));
+        typeof(MainViewModel).GetMethod("RefreshWalletList", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null);
+
+        Assert.DoesNotContain("000,000", TotalOf(vm, main), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_wallet_nothing_could_be_read_for_shows_a_dash_not_zero()
+    {
+        // Tests run with no route out, so every read fails: as on a machine that is offline.
+        var (vm, _, savings) = await TwoWalletsAsync(savingsPassword: Password);
+        vm.ShowAllWalletTotals = true;
+
+        await (Task)typeof(MainViewModel)
+            .GetMethod("RefreshOtherWalletTotalsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(vm, [true])!;
+
+        Assert.Equal("—", TotalOf(vm, savings));
+        Assert.Contains("≥", vm.AllWalletsTotalLabel, StringComparison.Ordinal);
     }
 
     // ---- the picture picker ----------------------------------------------------------------------------

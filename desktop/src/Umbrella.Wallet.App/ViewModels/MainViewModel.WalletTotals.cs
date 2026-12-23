@@ -1,5 +1,6 @@
 using Umbrella.Wallet.Core.Chains;
 using Umbrella.Wallet.Core.Derivation;
+using Umbrella.Wallet.Core.Safety;
 using Umbrella.Wallet.Core.Seed;
 using Umbrella.Wallet.Infrastructure;
 
@@ -45,13 +46,20 @@ public partial class MainViewModel
             try
             {
                 var cached = _otherWalletBalances.TryGetValue(wallet.Id, out var known) ? known : [];
-                var fromCache = cached.Count > 0;
-                var entries = fromCache ? cached : await AddressesOfAsync(wallet, password, keys, ct);
+                var scanned = cached.Count > 0 && !_firstAddressOnly.Contains(wallet.Id);
+                var entries = cached.Count > 0 ? cached : await AddressesOfAsync(wallet, password, keys, ct);
                 if (entries.Count == 0) continue;
 
-                var fresh = await ReadEntriesAsync(entries, fromCache, prices, ct);
+                var (fresh, answered) = await ReadEntriesAsync(entries, scanned, prices, ct);
                 if (ct.IsCancellationRequested || epoch != _lockEpoch) return;
-                _otherWalletBalances[wallet.Id] = fresh.ToList();
+                if (cached.Count == 0)
+                {
+                    if (answered == 0) continue;   // nothing was read: a dash, never a zero
+                    _firstAddressOnly.Add(wallet.Id);
+                    _partialTotals.Add(wallet.Id);   // one address of each coin and no tokens: "at least"
+                }
+
+                _otherWalletBalances[wallet.Id] = fresh;
                 RefreshWalletList();
             }
             catch (OperationCanceledException)
@@ -71,28 +79,43 @@ public partial class MainViewModel
             .GroupBy(m => m.Symbol, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Price, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Whether a remembered row is what its ticker says: a chain's own coin, or a token on the contract
+    /// that ticker stands for.</summary>
+    private static bool IsVerifiedEntry(BalanceStore.Entry e) =>
+        e.Contract.Length == 0 || TokenIdentity.IsGenuine(e.Network, e.Symbol, e.Contract);
+
+    /// <summary>A remembered row's price today. A token that only calls itself by a coin's ticker has none.</summary>
+    private static double PriceOf(BalanceStore.Entry e, Dictionary<string, double> prices) =>
+        !IsVerifiedEntry(e) ? 0 : prices.TryGetValue(e.Symbol, out var p) ? p : e.Price;
+
     /// <summary>
     /// Each remembered holding at today's price, its amount read again where one address holds the
-    /// whole balance. A Bitcoin-family figure from the cache is the wallet's full HD scan, which one
+    /// whole balance. A Bitcoin-family figure from the wallet's own scan is the whole HD wallet, which one
     /// address cannot reproduce — it is kept as it was, like tokens and anything else without a reader.
+    /// Also says how many amounts a server answered for.
     /// </summary>
-    private async Task<List<BalanceStore.Entry>> ReadEntriesAsync(
-        List<BalanceStore.Entry> entries, bool fromCache, Dictionary<string, double> prices, CancellationToken ct)
+    private async Task<(List<BalanceStore.Entry> Entries, int Answered)> ReadEntriesAsync(
+        List<BalanceStore.Entry> entries, bool scanned, Dictionary<string, double> prices, CancellationToken ct)
     {
+        var answered = 0;
         var reads = entries.Select(async e =>
         {
-            var price = prices.TryGetValue(e.Symbol, out var p) ? p : e.Price;
+            var price = PriceOf(e, prices);
             var chain = ParseChain(e.Symbol);
             var info = chain is null ? null : ChainCatalog.All.FirstOrDefault(c => c.Id == chain);
             var isBase = info is not null && e.Contract.Length == 0 &&
                          (e.Network.Length == 0 || e.Network == info.Name);
-            var keep = !isBase || (fromCache && UtxoScanChains.Contains(e.Symbol, StringComparer.OrdinalIgnoreCase));
+            var keep = !isBase || !IsRealAddress(e.Address) ||
+                       (scanned && UtxoScanChains.Contains(e.Symbol, StringComparer.OrdinalIgnoreCase));
             if (keep) return e with { Price = price };
 
             var read = await _balances.GetBalanceAsync(chain!.Value, e.Address, ct);
-            return read is null ? e with { Price = price } : e with { Amount = (double)read.NativeAmount, Price = price };
+            if (read is null) return e with { Price = price };
+            Interlocked.Increment(ref answered);
+            return e with { Amount = (double)read.NativeAmount, Price = price };
         });
-        return (await Task.WhenAll(reads)).ToList();
+        var fresh = (await Task.WhenAll(reads)).ToList();
+        return (fresh, answered);
     }
 
     /// <summary>The receive address of every coin a never-opened wallet holds, as empty holdings to read.
@@ -124,8 +147,9 @@ public partial class MainViewModel
             {
                 try
                 {
+                    // No network name: the coin's own chain, so it is read.
                     foreach (var a in WatchWalletFile.Load(vault.VaultPath, mnemonic).Addresses)
-                        list.Add(new BalanceStore.Entry(a.Symbol, a.Address, 0, 0, 0, a.Symbol));
+                        list.Add(new BalanceStore.Entry(a.Symbol, a.Address, 0, 0, 0));
                 }
                 catch
                 {
@@ -139,7 +163,7 @@ public partial class MainViewModel
                 if (TonMnemonic.IsTonMnemonic(mnemonic))
                 {
                     var (tonAddress, _) = TonMnemonic.DeriveWallet(mnemonic);
-                    list.Add(new BalanceStore.Entry("TON", tonAddress, 0, 0, 0, "The Open Network"));
+                    list.Add(new BalanceStore.Entry("TON", tonAddress, 0, 0, 0));
                 }
                 return list;   // a Monero seed: its balance needs the Monero service, not an address
             }

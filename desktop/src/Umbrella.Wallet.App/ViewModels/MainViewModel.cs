@@ -4751,7 +4751,7 @@ public partial class MainViewModel : ViewModelBase
         if (active && IsUnlocked && _accountsWalletKey == walletId) return WalletValueRows().Sum(v => v.Value);
         if (!_otherWalletBalances.TryGetValue(walletId, out var entries) || entries.Count == 0) return null;
         var prices = MarketPriceBook();
-        return entries.Sum(e => e.Amount * (prices.TryGetValue(e.Symbol, out var p) ? p : e.Price));
+        return entries.Where(e => ShowSpamTokens || !e.Spam).Sum(e => e.Amount * PriceOf(e, prices));
     }
 
     /// <summary>Whose accounts are on screen: the wallet they were derived for, or null while locked.
@@ -4767,12 +4767,15 @@ public partial class MainViewModel : ViewModelBase
         // next unlock as a last known amount of nothing.
         var entries = Accounts
             .Where(a => a.Balance != BalanceRead.Unknown && (a.Amount > 0 || a.Price > 0))
-            .Select(a => new BalanceStore.Entry(
-                a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation, a.Contract,
-                a.Name, a.SupportStatus, a.TokenDecimals, a.TokenWallet, a.IsSuspectedSpam));
+            .Select(EntryOf);
         _balanceStore.Save(key, entries);
         if (ShowAllWalletTotals) RefreshWalletList();   // the open wallet's figure in the switcher
     }
+
+    /// <summary>A row as it is remembered: what rebuilds it, and what says whether it may be priced.</summary>
+    private static BalanceStore.Entry EntryOf(WalletAccountViewModel a) => new(
+        a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain, a.Derivation, a.Contract,
+        a.Name, a.SupportStatus, a.TokenDecimals, a.TokenWallet, a.IsSuspectedSpam);
 
     /// <summary>
     /// Where an account's row is now. Rows are records, replaced on every update, so a row held across an
@@ -6566,10 +6569,14 @@ public partial class MainViewModel : ViewModelBase
 
     private List<(double Value, double Change)> WalletValueRows() =>
         Accounts.ToArray()
-            .Where(a => a.SupportStatus is "Ready" or "Watch" or "Exchange" or "Receive only"
-                        && a.Balance != BalanceRead.Unknown && (ShowSpamTokens || !a.IsSuspectedSpam))
+            .Where(CountsTowardTotal)
             .Select(a => (a.Price * a.Amount, a.Change24h))
             .ToList();
+
+    /// <summary>A row the total stands behind: read, of a kind the wallet holds, and not folded away as spam.</summary>
+    private bool CountsTowardTotal(WalletAccountViewModel a) =>
+        a.SupportStatus is "Ready" or "Watch" or "Exchange" or "Receive only"
+        && a.Balance != BalanceRead.Unknown && (ShowSpamTokens || !a.IsSuspectedSpam);
 
     private void RecalcBalance() => UiWork.Time("total", RecalcBalanceCore);
 

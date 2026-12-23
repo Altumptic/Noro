@@ -169,43 +169,51 @@ public partial class MainViewModel
     /// <summary>Wallets whose figure in the switcher leaves something out, so it reads "at least".</summary>
     private readonly HashSet<string> _partialTotals = new(StringComparer.Ordinal);
 
+    /// <summary>Wallets not opened this session: their figure is the first address of each coin.</summary>
+    private readonly HashSet<string> _firstAddressOnly = new(StringComparer.Ordinal);
+
     private void ForgetOtherTotals()
     {
         _otherWalletBalances.Clear();
         _partialTotals.Clear();
+        _firstAddressOnly.Clear();
         _otherTotalsAt = DateTimeOffset.MinValue;   // nothing held: the next look reads again
     }
 
     /// <summary>What the switcher already knows, plus the wallet being left — which would otherwise turn
     /// into a dash the moment you moved away from it. Never a hidden (passphrase) wallet's figure: it must
     /// not stay on screen once that wallet is closed.</summary>
-    private (Dictionary<string, List<BalanceStore.Entry>> Entries, HashSet<string> Partial) TotalsToCarry()
+    private CarriedTotals TotalsToCarry()
     {
         var entries = new Dictionary<string, List<BalanceStore.Entry>>(StringComparer.Ordinal);
         var partial = new HashSet<string>(StringComparer.Ordinal);
-        if (!ShowAllWalletTotals) return (entries, partial);
+        var firstOnly = new HashSet<string>(StringComparer.Ordinal);
+        if (!ShowAllWalletTotals) return new(entries, partial, firstOnly);
 
         foreach (var (walletId, known) in _otherWalletBalances) entries[walletId] = known;
         partial.UnionWith(_partialTotals);
+        firstOnly.UnionWith(_firstAddressOnly);
 
         if (IsUnlocked && _unlockedPassphrase.Length == 0 && _registry.Active is { } open && _accountsWalletKey == open.Id)
         {
-            var read = Accounts
-                .Where(a => a.Balance != BalanceRead.Unknown && IsRealAddress(a.Address))
-                .Select(a => new BalanceStore.Entry(a.Symbol, a.Address, a.Amount, a.Price, a.Change24h, a.Chain))
-                .ToList();
+            // The very rows the total on screen is made of, remembered with what says whether each may be priced.
+            var read = Accounts.ToArray().Where(CountsTowardTotal).Select(EntryOf).ToList();
             if (read.Count > 0)
             {
                 entries[open.Id] = read;
+                firstOnly.Remove(open.Id);
                 if (UnreadableAssetCount > 0) partial.Add(open.Id);
                 else partial.Remove(open.Id);
             }
         }
 
-        return (entries, partial);
+        return new(entries, partial, firstOnly);
     }
 
-    private void CarryOver((Dictionary<string, List<BalanceStore.Entry>> Entries, HashSet<string> Partial) carried)
+    private sealed record CarriedTotals(
+        Dictionary<string, List<BalanceStore.Entry>> Entries, HashSet<string> Partial, HashSet<string> FirstOnly);
+
+    private void CarryOver(CarriedTotals carried)
     {
         if (carried.Entries.Count == 0) return;
         foreach (var (walletId, entries) in carried.Entries)
@@ -214,6 +222,7 @@ public partial class MainViewModel
         }
 
         _partialTotals.UnionWith(carried.Partial);
+        _firstAddressOnly.UnionWith(carried.FirstOnly);
         RefreshWalletList();
     }
 }
