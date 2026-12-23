@@ -57,6 +57,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 - **A PSBT that asks for a signature over only part of the transaction is refused at the review**, with the reason. Signing
   it already failed, but the review offered the button.
+- **Settings no longer says that Noro cannot show a Monero balance or send XMR.** It does both; the note
+  beside the Monero keys was never updated.
 - **Switching the theme recolours everything at once.** Statuses, the Market and Receive lists kept the old theme's
   colours until they were next refreshed, and could be hard to read.
 - **"Tor is off" on the review no longer appears when your own proxy carries the payment.**
