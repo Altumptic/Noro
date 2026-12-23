@@ -98,7 +98,8 @@ verifies every signature, then broadcasts through the same route check as any se
 
 1. ✅ `WatchPsbt` includes previous transactions, checked against the scan.
 2. ✅ `ColdReviewer`: C-2, C-3, C-5 and the warnings of C-7, offline, on top of `PsbtReviewer`. Asking twice (C-7) belongs to the screens.
-3. QR sequence, with fuzzing (C-9), then the decoder choice (C-10).
+3. ✅ QR sequence, with fuzzing (C-9): `QrSequence`, tested by `QrSequenceTests`. Still open here: the decoder choice
+   (C-10).
 4. The two screens behind a flag, then C-6, C-8, C-11 and C-12.
 5. A test on two real devices with a small amount. Only then the flag goes and the feature is named anywhere.
 
