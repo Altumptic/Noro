@@ -131,7 +131,7 @@ Each target says where it is measured. Where a target cannot be measured in CI, 
 | Area | Target | Measured by | Today |
 |---|---|---|---|
 | Unlock, from Enter to a responsive window | window responds within 1 s after key derivation; full view within 3 s on a typical desktop | `UnlockPerformanceTests` (view-model part) and the headless harness (window) | headless 2026-12-02: open 1.5–3.1 s; longest UI stretch 0.9 s warm, 2.5 s cold; not yet met |
-| Derivation itself | a deliberate cost; not a target to remove | the Argon2id parameters are in the source and in PSB | 64 MiB, four passes, two lanes |
+| Derivation itself | a deliberate cost; not a target to remove | the Argon2id parameters are in the source and in PSB | 128 MiB, three passes, two lanes (vaults created before 4.10: 64 MiB, four passes) |
 | Cold start to the first screen | under 3 s on a typical desktop | timing in the UI harness (`Umbrella.Wallet.UiTests`) | not measured |
 | Parsers and attack surface | fuzzing for PSBT, BIP21, address decoding and Zcash transactions, run in CI | a fuzz project and the OpenSSF Scorecard "Fuzzing" check | Scorecard Fuzzing: 0 |
 | Accessibility | WCAG 2.2 AA on the home, send, receive and security screens | contrast and focus checks in the UI harness; a manual pass per release | not done (M.2) |

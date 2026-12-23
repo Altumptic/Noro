@@ -52,7 +52,7 @@ except on their own device. Where the phone differs — Android may stop its Tor
 
 **Attacker.** Code already executing with the user's privileges on the same machine.
 
-**What the wallet does.** The vault is Argon2id (m = 64 MiB, t = 4, p = 2) → AES-256-GCM with versioned
+**What the wallet does.** The vault is Argon2id (m = 128 MiB, t = 3, p = 2; vaults created before 4.10: m = 64 MiB, t = 4) → AES-256-GCM with versioned
 associated data. Keys are zeroed after signing. The seed screen sets `WDA_EXCLUDEFROMCAPTURE`, so the
 window renders black to screenshots and screen sharing. The clipboard is cleared 45 seconds after an
 address is copied, and only if it still holds exactly what the wallet put there. Auto-lock defaults to
@@ -134,7 +134,7 @@ given. It cannot make a determined person stop asking.
 
 **Attacker.** Someone who copied the vault file — from a backup, a stolen disk, a synced folder.
 
-**What the wallet does.** Argon2id with 64 MiB of memory per guess, 4 iterations, 2 lanes. Memory-hard
+**What the wallet does.** Argon2id with 128 MiB of memory per guess, 3 iterations, 2 lanes (64 MiB and 4 iterations in a vault created before 4.10). Memory-hard
 by design: GPU and ASIC parallelism buys far less than it does against PBKDF2 or bcrypt. The vault file
 is a fixed-size binary with two slots; its parameters are not read from the file at all, so a tampered
 vault cannot ask for a trivially cheap derivation. (Older JSON vaults are still read, with their

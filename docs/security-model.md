@@ -13,7 +13,7 @@ Noro is built for someone who assumes the network is hostile and the service is 
 |---|---|---|
 | A service that wants your identity | ✅ | There is no service. No account, email, phone, or KYC. |
 | A block explorer profiling you by IP | ✅ | Bundled Tor (in the APK too) + a kill-switch that fails closed; a separate circuit per kind of request. |
-| Someone who steals the vault file | ✅ | Argon2id (m=64 MiB) → AES-256-GCM. Brute force is expensive by design. |
+| Someone who steals the vault file | ✅ | Argon2id (m=128 MiB) → AES-256-GCM. Brute force is expensive by design. |
 | Someone who steals the whole laptop, locked | ✅ | Auto-lock on idle and on minimise; the seed is not at rest in memory. |
 | Screen recording / screenshots of your seed | ✅ | Seed and key screens set `WDA_EXCLUDEFROMCAPTURE` (Windows) and `FLAG_SECURE` (Android). |
 | Chain analysis linking your coins | ⚠️ Partly | Coin control, fresh change addresses, Privacy Radar warns you. It informs; it cannot undo a public ledger. |
@@ -31,7 +31,7 @@ Noro is built for someone who assumes the network is hostile and the service is 
 |---|---|---|
 | Entropy | OS CSPRNG, 256-bit | `RandomNumberGenerator`, never `System.Random` |
 | Seed | BIP39, 24 words | interoperable with every major wallet |
-| KDF | Argon2id, m=64 MiB, t=4, p=2 | memory-hard: GPU/ASIC brute force stops being cheap |
+| KDF | Argon2id, m=128 MiB, t=3, p=2 (vaults created before 4.10: m=64 MiB, t=4) | memory-hard: GPU/ASIC brute force stops being cheap |
 | Vault cipher | AES-256-GCM | authenticated — a tampered vault fails to open rather than decrypting to garbage |
 | Associated data | versioned | a vault from an older format cannot be silently reinterpreted |
 | Derivation | BIP32 / BIP44 / BIP84, SLIP-0010 ed25519, BIP32-Ed25519, Monero's scheme | per-chain standard, each pinned to official vectors |

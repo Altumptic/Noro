@@ -24,7 +24,7 @@ In order. Each item says why it is here and what finishes it.
 | **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
 | **N.5** | Three review findings on #169 (one High) | Fixed with a test each. | None. | ✅ released |
 | **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0-beta.11. | ✅ fixed, `MoneroRouteChangeTests` |
-| **N.7** | Vault key derivation: 64 MiB Argon2id against Sparrow's 256 MiB | One offline guess costs about 5.5 times less than against Sparrow ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure unlock time at 128 and 256 MiB on a low-end Android phone, then decide; new vaults only, old ones re-sealed on the next password change. | 📅 maintainer's decision |
+| **N.7** | Vault key derivation against Sparrow's | One offline guess cost about 5 times less than against Sparrow, and now costs about 3 times less ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure 256 MiB on a low-end Android phone before going further. | ✅ new vaults use 128 MiB from 4.10.0; older ones keep 64 MiB until re-created |
 
 ---
 
@@ -125,7 +125,7 @@ Each line names what is proved and where. Dates are when the work landed in a me
 
 | Area | What | Proved by | Since |
 |---|---|---|---|
-| Vault | Argon2id 64 MiB, AES-256-GCM, two-slot deniable file for every wallet | `EncryptedFileSeedVault`, `DuressWalletScenarioTests` | 4.x |
+| Vault | Argon2id 128 MiB, AES-256-GCM, two-slot deniable file for every wallet | `EncryptedFileSeedVault`, `DuressWalletScenarioTests` | 4.x |
 | Restore | Restore from the phrase alone, funds found on address 15 and spent (P0.0) | `RestoreFromSeedProofTests` | 2026-09 |
 | History | Each transaction judged against the wallet's whole address set (P0.1) | history tests for BTC, LTC, BCH | 2026-10-02 |
 | Fail-closed | Balances read as unknown, never zero (P0.6); send gate at review and confirm (P0.7); isolation CI (P0.8) | `SendTransportGate`, `NetworkIsolationTests`, `KillSwitchTests` | 2026-09 to 2026-10-07 |

@@ -52,7 +52,7 @@ holds.
 
 | File | Content | At rest |
 |---|---|---|
-| `vault.json`, `wallets/*.vault.json` | recovery phrase | **encrypted** — Argon2id (64 MiB, 4 passes) → AES-256-GCM |
+| `vault.json`, `wallets/*.vault.json` | recovery phrase | **encrypted** — Argon2id (128 MiB, 3 passes; before 4.10: 64 MiB, 4 passes) → AES-256-GCM |
 | transaction notes, exchange API keys, address book, explorer key | your notes and names; read-only keys | **encrypted** — HKDF-SHA256 from the phrase, one context per store → AES-256-GCM (`SealedFile`) |
 | watch-only wallet description | the extended public keys it watches | **encrypted** — HKDF-SHA256 from a random key in the vault → AES-256-GCM |
 | panic-password check | an Argon2id hash, or random bytes when none is set | not reversible |

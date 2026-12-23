@@ -35,6 +35,20 @@ fn each_password_opens_its_own_wallet() {
 }
 
 #[test]
+fn opens_the_current_version() {
+    let file = fixture("vault3-duress.bin");
+    assert_eq!(file[4], 3);
+    assert_eq!(
+        open(&file, "public-fixture-password-1").unwrap().as_str(),
+        PHRASE
+    );
+    assert_eq!(
+        open(&file, "public-fixture-password-2").unwrap().as_str(),
+        DECOY
+    );
+}
+
+#[test]
 fn the_password_is_normalised_the_same_way() {
     let file = fixture("vault-unicode.bin");
     // Typed with the ligature and circled digits, and typed plainly: NFKC makes them one password.
@@ -65,8 +79,16 @@ fn damaged_or_foreign_bytes_are_refused() {
     );
 
     let mut wrong_version = good.clone();
-    wrong_version[4] = 3;
+    wrong_version[4] = 4;
     assert_eq!(open(&wrong_version, "x"), Err(VaultError::NotAVault));
+
+    // A known version that is not the one it was sealed as: the version is authenticated.
+    let mut relabelled = good.clone();
+    relabelled[4] = 3;
+    assert_eq!(
+        open(&relabelled, "public-fixture-password-1"),
+        Err(VaultError::NotOpened)
+    );
 
     // One flipped bit in either slot's ciphertext: whichever held the wallet no longer authenticates.
     let mut tampered = good.clone();

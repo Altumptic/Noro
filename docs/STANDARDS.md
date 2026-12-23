@@ -26,7 +26,7 @@ These are forbidden without substance behind them (PSB §3.3). Use the plain alt
 
 | Do not write | Write instead |
 |---|---|
-| military-grade, bank-grade, bank-level | the algorithm and its parameters, by name (AES-256-GCM, Argon2id 64 MiB) |
+| military-grade, bank-grade, bank-level | the algorithm and its parameters, by name (AES-256-GCM, Argon2id 128 MiB) |
 | unhackable, unbreakable | what the control stops, and what it does not |
 | 100% anonymous, fully private, untraceable | what is hidden, from whom, and what the chain still shows |
 | AI-secured, AI-powered security | (do not use “AI” as a security claim) |

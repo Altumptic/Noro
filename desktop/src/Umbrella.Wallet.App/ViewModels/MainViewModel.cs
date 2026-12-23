@@ -2010,7 +2010,7 @@ public partial class MainViewModel : ViewModelBase
 
     // --- Settings (real values, not decoration) -------------------------------
     public string VaultCryptoLabel =>
-        "Argon2id · m=64 MiB · t=4 · p=2 → AES-256-GCM (AEAD, versioned associated data)";
+        "Argon2id · m=128 MiB · t=3 · p=2 (before 4.10: m=64 MiB · t=4) → AES-256-GCM (AEAD, versioned associated data)";
 
     public string SeedSchemeLabel => "BIP39 24-word · 256-bit entropy · RNG from OS CSPRNG";
 

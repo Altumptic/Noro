@@ -1,6 +1,6 @@
 # Noro compared with other self-custody wallets
 
-**Status date:** 2026-12-23 · **Noro version compared:** 4.10.0-beta.11 · **Review:** every minor release
+**Status date:** 2026-12-23 · **Noro version compared:** 4.10.0 · **Review:** every minor release
 
 This page compares Noro with six wallets people choose for the same job. It has two parts: one measured
 on a machine, and one read from each project's own pages. Every cell says where it comes from. A dash
@@ -16,29 +16,31 @@ If someone copies the encrypted wallet file, they try passwords offline. The onl
 is the key derivation the wallet runs on every password. We ran each wallet's own derivation, with the
 parameters from its published source, on one machine.
 
-Machine: Intel Xeon @ 2.10 GHz, 4 logical CPUs, Linux, Python 3.13, argon2-cffi 25.1.0; median of 5 runs;
-23 December 2026. Reproduce with `python3 scripts/bench-vault-kdf.py`.
+Machine: Intel Xeon @ 2.10 GHz, 4 logical CPUs, Linux, Python 3.13, argon2-cffi 25.1.0; median of 7 runs;
+23 December 2026. Reproduce with `python3 scripts/bench-vault-kdf.py 7`.
 
 | Wallet | Derivation (from source) | Memory per guess | Time per guess | Guesses per second |
 |---|---|---:|---:|---:|
-| **Noro 4.10** | Argon2id, 64 MiB, 4 passes, 2 lanes ([`EncryptedFileSeedVault`](../desktop/src/Umbrella.Wallet.Infrastructure/EncryptedFileSeedVault.cs)) | 64 MiB | 95.6 ms | 10.5 |
-| Sparrow | Argon2id, 256 MiB, 10 passes, 4 lanes (drongo `Argon2KeyDeriver.SPRW1_PARAMETERS`) | 256 MiB | 526.8 ms | 1.9 |
-| MetaMask | PBKDF2-HMAC-SHA256, 900,000 rounds (`@metamask/browser-passworder` default; the extension may pass its own count) | < 1 KiB | 244.1 ms | 4.1 |
-| Electrum | PBKDF2-HMAC-SHA512, 1,024 rounds, empty salt (`electrum/storage.py`, `get_eckey_from_password`) | < 1 KiB | 0.7 ms | 1,340.6 |
+| **Noro 4.10** | Argon2id, 128 MiB, 3 passes, 2 lanes ([`EncryptedFileSeedVault`](../desktop/src/Umbrella.Wallet.Infrastructure/EncryptedFileSeedVault.cs)) | 128 MiB | 215.7 ms | 4.6 |
+| Noro before 4.10 | Argon2id, 64 MiB, 4 passes, 2 lanes | 64 MiB | 137.9 ms | 7.3 |
+| Sparrow | Argon2id, 256 MiB, 10 passes, 4 lanes (drongo `Argon2KeyDeriver.SPRW1_PARAMETERS`) | 256 MiB | 688.5 ms | 1.5 |
+| MetaMask | PBKDF2-HMAC-SHA256, 900,000 rounds (`@metamask/browser-passworder` default; the extension may pass its own count) | < 1 KiB | 125.8 ms | 7.9 |
+| Electrum | PBKDF2-HMAC-SHA512, 1,024 rounds, empty salt (`electrum/storage.py`, `get_eckey_from_password`) | < 1 KiB | 0.4 ms | 2,450.2 |
 
 How to read it:
 
-- **On a CPU**, Noro costs an attacker about 140 times more per guess than Electrum, about 2.5 times less
-  than MetaMask's library default and about 5.5 times less than Sparrow.
+- **On a CPU**, one guess against Noro costs an attacker about 500 times more than against Electrum, 1.7
+  times more than against MetaMask's library default, and about 3 times less than against Sparrow.
 - **On a GPU the order changes for PBKDF2.** PBKDF2 needs almost no memory, so a graphics card runs
   thousands of guesses side by side. Argon2id needs its full memory for every guess in flight: a card with
-  24 GiB can hold at most 384 Noro guesses at once (24 × 1024 ÷ 64), and 96 Sparrow guesses. That memory
+  24 GiB can hold at most 192 Noro guesses at once (24 × 1024 ÷ 128), and 96 Sparrow guesses. That memory
   bound is why Strata 1.1 lists Argon2id, and why it is the right choice; it is arithmetic, not a measured
   GPU figure.
-- **Sparrow's setting is stronger than Noro's.** Raising Noro's parameters is possible without breaking
-  existing vaults (the parameters are stored in each vault file and checked between 8 MiB and 1 GiB), but
-  it slows every unlock, which is already a roadmap item (N.3), and it must fit low-memory Android phones.
-  It is listed in §4 as a decision for the maintainer, not made here.
+- **Sparrow's setting is still stronger than Noro's.** Noro doubled its memory in 4.10 and stopped there:
+  every unlock tries two slots (one may hold a decoy wallet), and the same file has to open on a phone.
+- **A vault created before 4.10 keeps 64 MiB until its owner re-creates it**, by setting or removing a key
+  file. It is not upgraded on unlock: the password opens one of the two slots, the file cannot say whether
+  the other holds a wallet, and an automatic rewrite could erase it.
 - A long password matters more than any of these settings. Each extra random word multiplies the work by
   thousands.
 
@@ -60,7 +62,7 @@ Sources were read on 22–23 December 2026. Noro's column points to the file or 
 | Signed release checksums, build provenance, SBOM | ✅ [PSB.md §3](PSB.md) | — | — | — | — | — | — |
 | Duress password and panic password | ✅ `DuressWalletScenarioTests`, `PanicPasswordTests` | — | — | — | — | — | — |
 | Shows what a payment reveals before sending | ✅ Privacy Radar (`PrivacyScoreInspectorTests`) | — | — | — | — | — | — |
-| Vault key derivation | Argon2id 64 MiB | — | — | — | — | PBKDF2 1,024 [§1] | Argon2id 256 MiB [§1] |
+| Vault key derivation | Argon2id 128 MiB | — | — | — | — | PBKDF2 1,024 [§1] | Argon2id 256 MiB [§1] |
 | Platforms | Windows, Linux, Android (beta) | — | desktop | desktop, mobile [E1] | mobile, browser | desktop, Android | desktop |
 | External security audit | ❌ none yet ([AUDIT_STATUS.md](../AUDIT_STATUS.md)) | — | — | — | — | — | — |
 
@@ -108,7 +110,7 @@ Do not say, until it is true:
 | External security audit | — | R.3 | Send the scope ([AUDIT_SCOPE.md](AUDIT_SCOPE.md)) to two firms; a budget decision |
 | Windows publisher shown as unknown | — | R.1 | A certificate from a certificate authority; a cost decision |
 | macOS and iOS | Exodus, Sparrow (macOS) | H.6, H.7 | Apple Developer ID (US$99 a year) and a Mac to test on |
-| Vault derivation weaker than Sparrow's | Sparrow | new | Raise to 128 MiB or more after measuring unlock time on a low-end Android phone; a maintainer decision |
+| Vault derivation weaker than Sparrow's | Sparrow | N.7 | Raise from 128 to 256 MiB after measuring unlock time on a low-end Android phone |
 | Installers not reproducible | Feather | R.4 | Deterministic installer and APK builds |
 
 ---

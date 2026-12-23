@@ -6,6 +6,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Security
+
+- **A new wallet's vault costs more to guess.** Its key is derived with 128 MiB of memory and 3 passes of Argon2id
+  instead of 64 MiB and 4: about 1.6 times the time per guess on one test machine, and half as many guesses at once in
+  the same memory (`scripts/bench-vault-kdf.py`). A wallet created earlier keeps its old setting until you set or remove a key
+  file: the file cannot say whether its second slot holds a wallet, so it is never rewritten on unlock.
+  **Noro before 4.10.0 cannot open a vault or a backup made by this version.**
+
+### Added
+
+- **Bitcoin: pay a Silent Payments address** (`sp1…`, BIP-352). Each payment goes to a new address that only the
+  recipient can link to them. Checked against the BIP's own vectors; no payment has been made on mainnet yet.
+  Receiving Silent Payments is not supported.
+
+### Changed
+
+- **With Tor-only on and Tor down, a refresh ends at once** instead of waiting in each server's queue (31 s → 3 s in
+  the test that measures it).
+- **Swap and Market** show each coin's ticker monogram and serif amounts; the stickers are gone.
+
 ## [4.10.0-beta.11] — 23 December 2026 (a GitHub pre-release) — ZEC sends after NU8, and the phone's screens
 
 ### Security

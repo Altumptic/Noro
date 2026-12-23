@@ -6,7 +6,7 @@ derivation the wallet runs on every password. This script runs each wallet's own
 parameters its published source uses, on this machine, and prints the time and memory one guess costs.
 
 Parameters and where they come from (read from each project's source on the date in docs/COMPARISON.md):
-  Noro      Argon2id, 64 MiB, 4 passes, 2 lanes  desktop/src/Umbrella.Wallet.Infrastructure/EncryptedFileSeedVault.cs
+  Noro      Argon2id, 128 MiB, 3 passes, 2 lanes desktop/src/Umbrella.Wallet.Infrastructure/EncryptedFileSeedVault.cs
   Sparrow   Argon2id, 256 MiB, 10 passes, 4 lanes drongo Argon2KeyDeriver.SPRW1_PARAMETERS
   MetaMask  PBKDF2-HMAC-SHA256, 900,000 rounds   @metamask/browser-passworder DEFAULT_DERIVATION_PARAMS
   Electrum  PBKDF2-HMAC-SHA512, 1,024 rounds     electrum/storage.py get_eckey_from_password
@@ -36,7 +36,8 @@ def pbkdf2(digest: str, rounds: int, salt: bytes):
 
 
 WALLETS = [
-    ("Noro 4.10", "Argon2id m=64 MiB t=4 p=2", 64, argon2id(64 * 1024, 4, 2)),
+    ("Noro 4.10", "Argon2id m=128 MiB t=3 p=2", 128, argon2id(128 * 1024, 3, 2)),
+    ("Noro before 4.10", "Argon2id m=64 MiB t=4 p=2", 64, argon2id(64 * 1024, 4, 2)),
     ("Sparrow", "Argon2id m=256 MiB t=10 p=4", 256, argon2id(256 * 1024, 10, 4)),
     ("MetaMask (browser-passworder default)", "PBKDF2-SHA256 900,000", 0, pbkdf2("sha256", 900_000, SALT * 2)),
     ("Electrum", "PBKDF2-SHA512 1,024, empty salt", 0, pbkdf2("sha512", 1024, b"")),

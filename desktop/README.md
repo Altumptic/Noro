@@ -12,7 +12,7 @@ Product direction and the current work plan live in
 ## What it does
 
 - Generate or import a **BIP39** recovery phrase; deterministic **BIP44/84** derivation.
-- Encrypt the phrase locally with **Argon2id** (64 MiB, 4 iterations) + **AES-256-GCM**, in a
+- Encrypt the phrase locally with **Argon2id** (128 MiB, 3 passes) + **AES-256-GCM**, in a
   versioned vault with authenticated metadata and atomic writes. Lock/unlock lifecycle.
 - **Tor built in** — one toggle routes wallet traffic through a bundled Tor client; a custom SOCKS5
   proxy is also supported. Public explorer/RPC calls inherit it.

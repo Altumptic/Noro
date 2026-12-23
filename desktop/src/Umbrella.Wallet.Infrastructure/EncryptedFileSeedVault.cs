@@ -29,9 +29,15 @@ public sealed class EncryptedFileSeedVault
     private const int NonceSize = 12;
     private const int TagSize = 16;
     private const int KeySize = 32;
-    private const int MemorySizeKb = 64 * 1024;
-    private const int Iterations = 4;
     private const int Parallelism = 2;
+
+    // Version 2 files. The older JSON envelope carries its own numbers.
+    private const int OldMemorySizeKb = 64 * 1024;
+    private const int OldIterations = 4;
+
+    // Version 3, every vault written since 4.10.0. Numbers: scripts/bench-vault-kdf.py.
+    private const int MemorySizeKb = 128 * 1024;
+    private const int Iterations = 3;
 
     private readonly string _vaultPath;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -145,48 +151,6 @@ public sealed class EncryptedFileSeedVault
 
         await VerifyOpensAsync(updated, password, cancellationToken);
         await WriteAtomicAsync(updated, cancellationToken);
-    }
-
-    /// <summary>The legacy JSON envelope, kept for reading and for the one-time migration.</summary>
-    private async Task CreateLegacyAsync(string mnemonic, string password, CancellationToken cancellationToken)
-    {
-        var salt = RandomNumberGenerator.GetBytes(SaltSize);
-        var nonce = RandomNumberGenerator.GetBytes(NonceSize);
-        var plaintext = Encoding.UTF8.GetBytes(mnemonic.Normalize(NormalizationForm.FormKD).Trim());
-        var ciphertext = new byte[plaintext.Length];
-        var tag = new byte[TagSize];
-        byte[]? key = null;
-
-        try
-        {
-            key = await DeriveKeyAsync(password, salt, MemorySizeKb, Iterations, Parallelism);
-            using var aes = new AesGcm(key, TagSize);
-            aes.Encrypt(nonce, plaintext, ciphertext, tag, BuildAssociatedData(CurrentVersion));
-
-            var envelope = new VaultEnvelope(
-                CurrentVersion,
-                Convert.ToBase64String(salt),
-                Convert.ToBase64String(nonce),
-                Convert.ToBase64String(ciphertext),
-                Convert.ToBase64String(tag),
-                MemorySizeKb,
-                Iterations,
-                Parallelism);
-
-            var directory = Path.GetDirectoryName(_vaultPath)
-                ?? throw new InvalidOperationException("Vault directory cannot be resolved.");
-            Directory.CreateDirectory(directory);
-
-            await AtomicFile.WriteAllTextAsync(_vaultPath, JsonSerializer.Serialize(envelope, JsonOptions), cancellationToken);
-        }
-        finally
-        {
-            SensitiveBytes.Clear(plaintext);
-            if (key is not null)
-            {
-                SensitiveBytes.Clear(key);
-            }
-        }
     }
 
     public async Task<string> UnlockAsync(string password, CancellationToken cancellationToken = default)
@@ -350,8 +314,16 @@ public sealed class EncryptedFileSeedVault
 
     /// <summary>The wallet's real KDF, in the synchronous shape the vault format asks for; with a key
     /// file's secret mixed in when there is one.</summary>
-    private static VaultKeyDerivation Kdf(byte[]? keyFileSecret) => (password, salt) =>
-        DeriveKeyAsync(password, salt, MemorySizeKb, Iterations, Parallelism, keyFileSecret).GetAwaiter().GetResult();
+    private static VaultKeyDerivation Kdf(byte[]? keyFileSecret) => (password, salt, version) =>
+    {
+        var (memoryKb, passes) = version switch
+        {
+            DeniableVaultFormat.Version2 => (OldMemorySizeKb, OldIterations),
+            DeniableVaultFormat.Version3 => (MemorySizeKb, Iterations),
+            _ => throw new NotSupportedException($"Unsupported vault version: {version}."),
+        };
+        return DeriveKeyAsync(password, salt, memoryKb, passes, Parallelism, keyFileSecret).GetAwaiter().GetResult();
+    };
 
     public void Delete()
     {

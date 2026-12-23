@@ -65,7 +65,7 @@ Chosen by Phobia:
 
 | Purpose | Primitive | Where |
 |---|---|---|
-| Vault (recovery phrase) | **Argon2id** (64 MiB, 4 passes, 2 lanes) → **AES-256-GCM**; format version in the associated data | `EncryptedFileSeedVault` |
+| Vault (recovery phrase) | **Argon2id** (128 MiB, 3 passes, 2 lanes; vaults created before 4.10: 64 MiB, 4 passes) → **AES-256-GCM**; format version in the associated data | `EncryptedFileSeedVault` |
 | Notes, exchange API keys, address book, explorer key | **HKDF-SHA256** from the recovery phrase, a separate context per store → **AES-256-GCM**, store name as associated data. The older format still opens and is rewritten on first read. | `SealedFile`, `SealedFileTests` |
 | History, activity log, swaps, cached balances, watched addresses, found accounts | the same, keyed by the wallet's secret **and** passphrase, one file per wallet and secret, so the decoy behind the duress password and a hidden wallet each have their own | `WalletDataKey`, `WalletDataSealingTests`, `DuressRecordsTests` |
 | Watch-only wallet description | **HKDF-SHA256** from a random 256-bit key held in the vault → **AES-256-GCM** | `WatchWalletFile` |

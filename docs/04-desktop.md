@@ -47,7 +47,7 @@ IsWelcomeStage → IsCreateStage / IsImportStage → IsBackupStage → IsWorkspa
 `EncryptedFileSeedVault` + `AppPaths.VaultFile`.
 
 1. Seed: 256-bit entropy from the OS CSPRNG → 24 BIP39 words (`Bip39MnemonicService`).
-2. Key derivation: **Argon2id**, m = 64 MiB, t = 4, p = 2, from the user's vault password + a random
+2. Key derivation: **Argon2id**, m = 128 MiB, t = 3, p = 2, from the user's vault password + a random
    salt.
 3. Encryption: **AES-256-GCM** (authenticated), random nonce, with versioned associated data so a
    future format change can't be silently downgraded.
