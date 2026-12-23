@@ -58,7 +58,7 @@ public static class ExplorerWarmUp
     /// </summary>
     public static async Task EnsureAsync(CancellationToken ct)
     {
-        if (PublicHttp.RequireProxy && string.IsNullOrEmpty(PublicHttp.ActiveProxy)) return;   // nothing may leave yet
+        if (PublicHttp.RefusesEverything) return;   // nothing may leave yet
         var route = PublicHttp.ActiveProxy ?? "direct";
         if (route == _route && DateTimeOffset.UtcNow - _last < GoodFor) return;
 

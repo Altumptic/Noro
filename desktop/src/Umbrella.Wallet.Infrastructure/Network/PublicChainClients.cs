@@ -138,6 +138,10 @@ public static class PublicHttp
     /// </summary>
     public static bool RequireProxy => _requireProxy;
 
+    /// <summary>True while the kill-switch refuses every request: Tor-only is on and nothing is connected.
+    /// Queues that pace requests to a server have nothing to protect then, and only delay the refusal.</summary>
+    public static bool RefusesEverything => _requireProxy && string.IsNullOrWhiteSpace(ActiveProxy);
+
     /// <summary>
     /// Raised after the route changes: a new proxy (or none), or the kill-switch turned on or off. The
     /// shared client follows at once, but a program the wallet started with the old route does not:

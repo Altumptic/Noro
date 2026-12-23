@@ -190,7 +190,7 @@ public static class ExplorerHttp
         public async Task EnterAsync(CancellationToken ct)
         {
             await _slots.WaitAsync(ct).ConfigureAwait(false);
-            if (spacing <= TimeSpan.Zero) return;
+            if (spacing <= TimeSpan.Zero || PublicHttp.RefusesEverything) return;   // no server is asked: nothing to pace
 
             try
             {

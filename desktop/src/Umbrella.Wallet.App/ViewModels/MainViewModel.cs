@@ -5039,7 +5039,7 @@ public partial class MainViewModel : ViewModelBase
             // the device at all (the kill-switch with no Tor yet): every ask would be refused on the spot,
             // and Tor coming up starts a refresh of its own.
             if (ReferenceEquals(_refreshCts, mine)) IsRefreshing = false;
-            var canAsk = !(PublicHttp.RequireProxy && string.IsNullOrEmpty(PublicHttp.ActiveProxy));
+            var canAsk = !PublicHttp.RefusesEverything;
             foreach (var wait in canAsk ? UnreadRetryDelays : [])
             {
                 var unread = balanceTargets

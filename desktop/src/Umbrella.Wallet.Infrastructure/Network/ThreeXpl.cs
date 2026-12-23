@@ -28,7 +28,7 @@ public static class ThreeXpl
         {
             using var res = await http.GetAsync(u, c);
             return ((int)res.StatusCode, res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(c) : null);
-        }, url, Spacing, RefusedWait, ct);
+        }, url, PublicHttp.RefusesEverything ? TimeSpan.Zero : Spacing, RefusedWait, ct);
 
     /// <summary>The same, over any way of asking — which is what the tests drive.</summary>
     public static async Task<string?> GetAsync(

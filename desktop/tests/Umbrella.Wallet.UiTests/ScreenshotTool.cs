@@ -26,7 +26,7 @@ namespace Umbrella.Wallet.UiTests;
 /// </summary>
 public sealed class ScreenshotTool
 {
-    private const string Password = "phobia-ui-tests-vault-2026";
+    internal const string Password = "phobia-ui-tests-vault-2026";
     private const int Scale = 2;
 
     /// <summary>Symbol, price, change over a day, amount held.</summary>
@@ -171,7 +171,7 @@ public sealed class ScreenshotTool
         return window;
     }
 
-    private static void FillWithDemonstrationData(MainViewModel vm)
+    internal static void FillWithDemonstrationData(MainViewModel vm)
     {
         foreach (var (symbol, price, change, amount) in Demo)
         {
@@ -272,7 +272,7 @@ public sealed class ScreenshotTool
         }
     }
 
-    private static void Wait(Task task)
+    internal static void Wait(Task task)
     {
         var until = DateTime.UtcNow.AddSeconds(90);
         while (!task.IsCompleted && DateTime.UtcNow < until)
