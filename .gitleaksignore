@@ -35,3 +35,9 @@ c4cf437a4089073c80c5bb22be6f05d535120964:src/lib/api/demo.ts:umbrella-password-i
 # The file name of a system library, "libsecret-1.so.0", in a constant then called "Secret"
 # (since renamed to Library; read 2026-12-23).
 1cf29a029d2bdb5046a06ae04c03aa1ab0718cdd:desktop/src/Umbrella.Wallet.Infrastructure/SecretServiceSeal.cs:generic-api-key:153
+
+# Public storage positions on Polkadot (hashes of pallet and item names), in constants then named "…Key"
+# (since renamed; read 2026-12-23).
+a0120afa8164f59ea0ab27ee1587b211da741a09:desktop/src/Umbrella.Wallet.Core/Polkadot/PolkadotPools.cs:generic-api-key:79
+a0120afa8164f59ea0ab27ee1587b211da741a09:desktop/src/Umbrella.Wallet.Core/Polkadot/PolkadotPools.cs:generic-api-key:80
+a0120afa8164f59ea0ab27ee1587b211da741a09:desktop/src/Umbrella.Wallet.Core/Polkadot/PolkadotPools.cs:generic-api-key:81

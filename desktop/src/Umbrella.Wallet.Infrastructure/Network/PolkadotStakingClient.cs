@@ -55,7 +55,7 @@ public sealed class PolkadotStakingClient
 
         var staked = await CallU128Async(server, "NominationPoolsApi_points_to_balance", [.. Scale.U32(member.PoolId), .. U128(member.Points)], at, ct);
         var rewards = await CallU128Async(server, "NominationPoolsApi_pending_rewards", account, at, ct);
-        var era = await StorageAsync(server, PolkadotPools.ActiveEraKey, at, ct);
+        var era = await StorageAsync(server, PolkadotPools.ActiveEraAt, at, ct);
         var name = await StorageAsync(server, PolkadotPools.NameKey(member.PoolId), at, ct);
         if (staked is null || rewards is null || era.Hex is null || PolkadotPools.ParseActiveEra(era.Hex) is not { } active || !name.Answered)
             return null;
@@ -115,7 +115,7 @@ public sealed class PolkadotStakingClient
         foreach (var server in ChainEndpoints.Candidates("DOT", PolkadotTransactionSender.DefaultServer))
         {
             if (await PolkadotTransactionSender.ChainStateAsync(server, ct) is not { } chain) continue;
-            var era = await StorageAsync(server, PolkadotPools.ActiveEraKey, chain.Head, ct);
+            var era = await StorageAsync(server, PolkadotPools.ActiveEraAt, chain.Head, ct);
             if (era.Hex is null || PolkadotPools.ParseActiveEra(era.Hex) is not { } active || active == 0) return null;
             var reward = await StorageAsync(server, PolkadotPools.EraRewardKey(active - 1), chain.Head, ct);
             var stake = await StorageAsync(server, PolkadotPools.EraStakeKey(active - 1), chain.Head, ct);
@@ -242,7 +242,7 @@ public sealed class PolkadotStakingClient
             if (needed > spendable)
                 return (null, $"Not enough DOT. Spendable: {PolkadotTransactionSender.Dot(spendable)} DOT, needed: {PolkadotTransactionSender.Dot(needed)} DOT including the fee.");
 
-            var slashable = await StorageAsync(server, PolkadotPools.AreNominatorsSlashableKey, head, ct);
+            var slashable = await StorageAsync(server, PolkadotPools.AreNominatorsSlashableAt, head, ct);
             if (!slashable.Answered || PolkadotPools.UnbondingEras(md, slashable.Hex) is not { } eras)
                 return (null, $"Could not read how long unstaking takes from {host}. Nothing was sent.");
 
@@ -269,7 +269,7 @@ public sealed class PolkadotStakingClient
 
     private static async Task<BigInteger?> MinJoinAsync(string server, byte[] at, CancellationToken ct)
     {
-        var stored = await StorageAsync(server, PolkadotPools.MinJoinBondKey, at, ct);
+        var stored = await StorageAsync(server, PolkadotPools.MinJoinBondAt, at, ct);
         return !stored.Answered ? null : stored.Hex is null ? BigInteger.Zero : PolkadotPools.ParseU128(stored.Hex);
     }
 

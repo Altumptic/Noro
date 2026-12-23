@@ -76,9 +76,9 @@ public static class PolkadotPools
 
     /// <summary>twox128 of the pallet and item names: public constants, the same on every chain with these pallets.</summary>
     public const string BondedPoolsPrefix = "0x7a6d38deaa01cb6e76ee69889f1696271f7c4e57dc49e4d6d003b730a7894f32";
-    public const string MinJoinBondKey = "0x7a6d38deaa01cb6e76ee69889f1696272be9a4e88368a2188d2b9100a9f3cd43";
-    public const string ActiveEraKey = "0x5f3e4907f716ac89b6347d15ececedca487df464e44a534ba6b0cbb32407b587";
-    public const string AreNominatorsSlashableKey = "0x5f3e4907f716ac89b6347d15ececedca55bc096b69527e2f7b27502046320a37";
+    public const string MinJoinBondAt = "0x7a6d38deaa01cb6e76ee69889f1696272be9a4e88368a2188d2b9100a9f3cd43";
+    public const string ActiveEraAt = "0x5f3e4907f716ac89b6347d15ececedca487df464e44a534ba6b0cbb32407b587";
+    public const string AreNominatorsSlashableAt = "0x5f3e4907f716ac89b6347d15ececedca55bc096b69527e2f7b27502046320a37";
     private const string PoolMembersPrefix = "0x7a6d38deaa01cb6e76ee69889f1696273c5f69e270d5b7a07f9996fe9e4e0488";
     private const string MetadataPrefix = "0x7a6d38deaa01cb6e76ee69889f169627b5f3822e35ca2f31ce3526eab1363fd2";
     private const string ErasValidatorRewardPrefix = "0x5f3e4907f716ac89b6347d15ececedca7e6ed2ee507c7b4441d59e4ded44b8a2";
