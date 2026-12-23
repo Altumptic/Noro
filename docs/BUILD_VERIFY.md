@@ -21,7 +21,7 @@ that already has files). If a file on a release page ever changes, that is the s
 Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.0.txt`)
 listing every file on the page, the SBOM included. A beta also carries the same files under the names older
 copies' updaters look for (`PhobiaWallet-Setup-Beta.exe` with a signed `SHA256SUMS-Beta.txt`, and
-`PhobiaWallet-Setup-Beta-11.exe` with `SHA256SUMS-Beta-11.txt`). The release workflow writes it only after checking
+`PhobiaWallet-Setup-Beta-10.exe` with `SHA256SUMS-Beta-10.txt`). The release workflow writes it only after checking
 the set of files is complete, and checks every line against the file before publishing.
 
 ```bash

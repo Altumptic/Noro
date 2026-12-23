@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [4.10.0] — 23 December 2026
 
-The first full release since 4.9.0. It contains everything in the 4.10.0 betas below, and this since beta 11.
+The first full release since 4.9.0: everything in the 4.10.0 betas below, and this since beta 10.
 
 ### Security
 
@@ -17,6 +17,14 @@ The first full release since 4.9.0. It contains everything in the 4.10.0 betas b
   the same memory (`scripts/bench-vault-kdf.py`). A wallet created earlier keeps its old setting until you set or remove a key
   file: the file cannot say whether its second slot holds a wallet, so it is never rewritten on unlock.
   **Noro before 4.10.0 cannot open a vault or a backup made by this version.**
+- **PHB-2026-14 (Medium): the Monero service now follows a route change.** `monero-wallet-rpc` takes its route
+  once, when it starts. Switching Tor on, arming Tor-only or setting a custom proxy while it ran left it talking to
+  its Monero node from your real IP address, while the rest of the wallet had moved to Tor. It is now stopped when the
+  route changes and started again on the new one; with Tor-only on and Tor down it stays off and says why.
+  Details: [SECURITY/VULNERABILITY_HISTORY.md](SECURITY/VULNERABILITY_HISTORY.md).
+- **Building the wallet reports nothing.** Avalonia's packages ran a build step that sent a machine identifier and
+  build details to Avalonia's servers on every compile, including in this project's release pipeline. It is
+  replaced with an empty step in `desktop/Directory.Build.targets`; no shipped program was affected.
 
 ### Added
 
@@ -36,24 +44,13 @@ The first full release since 4.9.0. It contains everything in the 4.10.0 betas b
   the test that measures it).
 - **Swap and Market** show each coin's ticker monogram and serif amounts; the stickers are gone.
 - Libraries updated: Avalonia 11.3.24, NBitcoin 10.0.26, Nethereum 7.1.0, QRCoder 1.10.0.
-
-### Removed
-
-- Images, animations and fonts no screen uses (about 5 MB unpacked), the old brand kit, the archive of the
-  discontinued web product and two superseded plans.
-
-## [4.10.0-beta.11] — 23 December 2026 (a GitHub pre-release) — ZEC sends after NU8, and the phone's screens
-
-### Security
-
-- **PHB-2026-14 (Medium): the Monero service now follows a route change.** `monero-wallet-rpc` takes its route
-  once, when it starts. Switching Tor on, arming Tor-only or setting a custom proxy while it ran left it talking to
-  its Monero node from your real IP address, while the rest of the wallet had moved to Tor. It is now stopped when the
-  route changes and started again on the new one; with Tor-only on and Tor down it stays off and says why.
-  Details: [SECURITY/VULNERABILITY_HISTORY.md](SECURITY/VULNERABILITY_HISTORY.md).
-- **Building the wallet reports nothing.** Avalonia's packages ran a build step that sent a machine identifier and
-  build details to Avalonia's servers on every compile, including in this project's release pipeline. It is
-  replaced with an empty step in `desktop/Directory.Build.targets`; no shipped program was affected.
+- **Links name the repository's new address**, `Altumptic/Noro`. The updater keeps reading the old one, which GitHub
+  redirects, as installed copies do. Build attestations carry the name the repository had when each release was
+  built; [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) says which name fits which release.
+- **The guides show the wallet as it is now**: every screenshot is drawn by the app, with a demonstration wallet.
+- [docs/COMPARISON.md](docs/COMPARISON.md): Noro next to Cake Wallet, Feather, Exodus, Trust Wallet, Electrum
+  and Sparrow, with a measured cost of one offline password guess for each (`scripts/bench-vault-kdf.py`).
+- [docs/COMPLIANCE.md](docs/COMPLIANCE.md): Ukrainian law, the EU travel rule and the European Accessibility Act.
 
 ### Fixed
 
@@ -64,20 +61,13 @@ The first full release since 4.9.0. It contains everything in the 4.10.0 betas b
 - **The phone's Market cards** are one under another, so prices are no longer cut in half.
 - **The phone's quick actions have their icons back.**
 - **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
-- **A release cannot go out unsigned after the repository's rename.** The check that makes a missing signing key
-  stop the release still compared the old name, for the checksum list as well as for the programs.
 - The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
   `Split` calls were ambiguous to the older compiler.
 
-### Changed
+### Removed
 
-- **Links name the repository's new address**, `Altumptic/Noro`. The updater keeps reading the old one, which GitHub
-  redirects, as installed copies do. Build attestations carry the name the repository had when each release was
-  built; [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) says which name fits which release.
-- **The guides show the wallet as it is now**: every screenshot is drawn by the app, with a demonstration wallet.
-- [docs/COMPARISON.md](docs/COMPARISON.md): Noro next to Cake Wallet, Feather, Exodus, Trust Wallet, Electrum
-  and Sparrow, with a measured cost of one offline password guess for each (`scripts/bench-vault-kdf.py`).
-- [docs/COMPLIANCE.md](docs/COMPLIANCE.md): Ukrainian law, the EU travel rule and the European Accessibility Act.
+- Images, animations and fonts no screen uses (about 5 MB unpacked), the old brand kit, the archive of the
+  discontinued web product and two superseded plans.
 
 ## [4.10.0-beta.10] — 23 December 2026 (a GitHub pre-release) — Noro: a new name and a new look
 

@@ -18,12 +18,12 @@ In order. Each item says why it is here and what finishes it.
 
 | ID | Item | Why now | Next step | Status |
 |---|---|---|---|---|
-| **N.0** | Zcash after NU7 and NU8 | Betas 7 to 10 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0-beta.11 |
+| **N.0** | Zcash after NU7 and NU8 | Betas 7 to 10 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0 |
 | **N.1** | Merge the open work into `main` | #167 and #169, then #187, #189 and #190. | None. | ✅ merged |
 | **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
 | **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
 | **N.5** | Three review findings on #169 (one High) | Fixed with a test each. | None. | ✅ released |
-| **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0-beta.11. | ✅ fixed, `MoneroRouteChangeTests` |
+| **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0. | ✅ fixed, `MoneroRouteChangeTests` |
 | **N.7** | Vault key derivation against Sparrow's | One offline guess cost about 5 times less than against Sparrow, and now costs about 3 times less ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure 256 MiB on a low-end Android phone before going further. | ✅ new vaults use 128 MiB from 4.10.0; older ones keep 64 MiB until re-created |
 
 ---
@@ -172,7 +172,7 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | AVAX | ✅ | ✅ | ✅ | ✅ | |
 | BNB / MATIC | ✅ | ✅ | ✅ | ✅ | history while the wallet holds the coin |
 | FTM / CRO | ✅ | ✅ | ✅ | ❌ | no keyless history source; the explorer key covers it |
-| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0-beta.11 since the NU8 upgrade |
+| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0 since the NU8 upgrade |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
 | ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |
@@ -225,6 +225,7 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-11-08 | Zcash NU7 active on mainnet; this roadmap and the standard rewritten; N.0–N.4 opened |
 | 2026-12-10 | 4.10.0-beta.7 released: new look, key file second factor, sync between devices, Android locking, Zcash v5 |
 | 2026-12-21 | The repository renamed to Altumptic/Noro; the old address redirects |
+| 2026-12-23 | 4.10.0-beta.10 released: the Noro name and look. 4.10.0 prepared: 128 MiB vaults, Silent Payments sending, price alerts, older history, THORChain swaps followed |
 
 ---
 
