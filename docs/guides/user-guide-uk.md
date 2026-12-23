@@ -58,7 +58,7 @@ Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.10.exe -Algorithm SHA256
 sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
 ```
 
-Кожен файл має ще й атестацію збірки GitHub: `gh attestation verify <файл> --repo Altumptic/Phobia-Wallet`.
+Кожен файл має ще й атестацію збірки GitHub: `gh attestation verify <файл> --repo Altumptic/Noro`.
 
 ## 3. Встановлення
 

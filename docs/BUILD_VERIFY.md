@@ -102,14 +102,14 @@ name at the time of the build, so for **Beta 6 and older** use `--repo thefear07
 commands below; releases built after the move use the new name.
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro
 ```
 
 Since 4.10.0-beta.6 the signed attestation itself is on the release page too, as
 `provenance-<label>.sigstore.json`, so it can be checked without asking GitHub for it:
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Phobia-Wallet --bundle provenance-4.10.0-beta.10.sigstore.json
+gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro --bundle provenance-4.10.0-beta.10.sigstore.json
 ```
 
 Each release also carries `PhobiaWallet-<label>-sbom.spdx.json`: every package that release builds from,

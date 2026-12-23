@@ -116,7 +116,7 @@ page there** — somebody who can replace the artifacts can replace the manifest
 release since 4.8.0 carries a build attestation for each file and for the checksum list:
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-<version>.exe --repo Altumptic/Phobia-Wallet
+gh attestation verify PhobiaWallet-Setup-<version>.exe --repo Altumptic/Noro
 ```
 
 That checks against a public transparency log — not against us — that these exact bytes came out of
