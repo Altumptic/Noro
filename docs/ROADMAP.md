@@ -1,9 +1,11 @@
-# Phobia Wallet — roadmap
+# Noro — roadmap
+
+*Formerly Phobia Wallet. Where this file says Phobia, read Noro.*
 
 **Product version:** 4.10.0-beta.10, the same number in the app, the file names and the tag.  
 **Public build:** [4.10.0-beta.10](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.10), 2026-12-23.  
-**Status date:** 2026-12-10. Change this line whenever a status in this file changes.  
-**Standard:** Altumptic Product Security Baseline v1.0, class A (custody) — [PSB.md](PSB.md).  
+**Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
+**Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
 
 Legend: ✅ done · 🟡 partly done · ⏳ in progress or next · 📅 planned · ❌ not planned.
@@ -23,6 +25,8 @@ In order. Each item says why it is here and what finishes it.
 | **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
 | **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
 | **N.5** | Three review findings on #169 (one High) | Fixed with a test each. | None. | ✅ released |
+| **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0-beta.10. | ✅ fixed, `MoneroRouteChangeTests` |
+| **N.7** | Vault key derivation: 64 MiB Argon2id against Sparrow's 256 MiB | One offline guess costs about 5.5 times less than against Sparrow ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure unlock time at 128 and 256 MiB on a low-end Android phone, then decide; new vaults only, old ones re-sealed on the next password change. | 📅 maintainer's decision |
 
 ---
 
