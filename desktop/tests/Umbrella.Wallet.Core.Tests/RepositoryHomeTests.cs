@@ -32,7 +32,9 @@ public sealed class RepositoryHomeTests
         Assert.Equal(2, compared.Count);   // the Android key must exist, and must be the published one
         Assert.All(compared, name => Assert.Equal(Home, name));
 
-        Assert.Contains($"$env:GITHUB_REPOSITORY -eq '{Home}'", Read("desktop/scripts/sign-windows.ps1"), StringComparison.Ordinal);
+        // Both signing scripts: the programs, and the checksum list the updater refuses a release without.
+        foreach (var script in new[] { "desktop/scripts/sign-windows.ps1", "desktop/scripts/sign-checksums.ps1" })
+            Assert.Contains($"$env:GITHUB_REPOSITORY -eq '{Home}'", Read(script), StringComparison.Ordinal);
     }
 
     [Theory]

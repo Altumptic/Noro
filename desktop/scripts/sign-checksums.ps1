@@ -27,7 +27,7 @@ $ErrorActionPreference = 'Stop'
 
 if (-not $env:WINDOWS_CERT_PFX_B64) {
     # An official release always signs its checksums; a fork has no key and says so.
-    if ($env:GITHUB_REPOSITORY -eq 'Altumptic/Phobia-Wallet') {
+    if ($env:GITHUB_REPOSITORY -eq 'Altumptic/Noro') {
         throw "WINDOWS_CERT_PFX_B64 is not set - an official release must sign its checksum list."
     }
     Write-Host "::warning::WINDOWS_CERT_PFX_B64 is not set - $File is left unsigned."
