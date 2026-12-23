@@ -26,7 +26,7 @@ public sealed record AdaSendQuote(
 public sealed class CardanoTransactionSender
 {
     /// <summary>The API root: the user's chosen server, or Koios — the one the balance is read from.</summary>
-    internal static string Koios => ChainEndpoints.Resolve("ADA", "https://api.koios.rest") + "/api/v1";
+    public static string Koios => ChainEndpoints.Resolve("ADA", "https://api.koios.rest") + "/api/v1";
 
     internal const ulong MinUtxo = 1_000_000;   // safe ADA-only floor for a valid change output (1 ADA)
     private const ulong MinFeeA = 44;          // linear fee coefficient (lovelace per byte)

@@ -221,6 +221,7 @@ public partial class MainViewModel : ViewModelBase
         var state = Umbrella.Wallet.Core.Safety.ConnectionStatus.Evaluate(CurrentTransportState());
         var L = Loc.Instance;
         ConnectionSendNote = TransportGateError() ?? string.Empty;
+        RefreshSendServerNote();
         OnPropertyChanged(nameof(ShowSendClearnetNote));
         OnPropertyChanged(nameof(IpModeWarning));
         OnPropertyChanged(nameof(HasIpModeWarning));

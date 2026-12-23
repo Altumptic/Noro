@@ -16,10 +16,12 @@
       <StackPanel Grid.Column="1" Spacing="2">
         <TextBlock Text="{Binding ConnectionChipLabel}" Foreground="{Binding ConnectionChipColor}" FontSize="11.5" FontWeight="SemiBold" LetterSpacing="0.6"/>
         <TextBlock Text="{Binding ConnectionChipTooltip}" Foreground="{DynamicResource UmTextDim}" FontSize="12" FontWeight="Normal" TextWrapping="Wrap"/>
-        <Panel IsVisible="{Binding $parent[controls:RouteLine].ForSend}">
+        <StackPanel Spacing="2" IsVisible="{Binding $parent[controls:RouteLine].ForSend}">
+          <TextBlock Text="{Binding SendServerNote}" Foreground="{DynamicResource UmTextDim}" FontSize="12" FontWeight="Normal" TextWrapping="Wrap"
+                     IsVisible="{Binding SendServerNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           <TextBlock Text="{Binding ConnectionSendNote}" Foreground="{DynamicResource UmDanger}" FontSize="12" FontWeight="Normal" TextWrapping="Wrap"
                      IsVisible="{Binding ConnectionSendNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-        </Panel>
+        </StackPanel>
       </StackPanel>
       <TextBlock Grid.Column="2" Text="›" FontSize="18" Foreground="{DynamicResource UmTextMuted}" VerticalAlignment="Center"/>
     </Grid>

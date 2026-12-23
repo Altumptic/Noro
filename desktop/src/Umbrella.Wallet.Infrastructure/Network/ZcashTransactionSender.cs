@@ -45,7 +45,7 @@ public sealed record ZecSendResult(bool Ok, string? TxId, string? Error, bool Un
 /// </summary>
 public sealed class ZcashTransactionSender
 {
-    private const string Api = "https://api.blockchair.com/zcash";
+    public const string Api = "https://api.blockchair.com/zcash";
 
     private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
 

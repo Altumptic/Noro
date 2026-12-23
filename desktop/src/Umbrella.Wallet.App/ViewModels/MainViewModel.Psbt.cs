@@ -45,6 +45,7 @@ public partial class MainViewModel
     {
         OnPropertyChanged(nameof(CanExportSendPsbt));
         NotifySendSheet();
+        RefreshSendServerNote();
         if (!value)
         {
             _exportedPsbt = null;
