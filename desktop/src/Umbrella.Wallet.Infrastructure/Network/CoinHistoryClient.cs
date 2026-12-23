@@ -246,8 +246,8 @@ public sealed class CoinHistoryClient
 
     // --- Zcash (transparent) -------------------------------------------------------------------------
 
-    /// <summary>Recent transparent ZEC transactions for a t-address: Blockchair, then 3xpl — the same two
-    /// sources, in the same order, as its balance.</summary>
+    /// <summary>Recent transparent ZEC transactions for a t-address: Blockchair, then 3xpl, then ZecBlock —
+    /// the same sources, in the same order, as its balance.</summary>
     public async Task<IReadOnlyList<ChainTx>> GetZcashAsync(string address, CancellationToken ct = default)
     {
         try
@@ -273,7 +273,22 @@ public sealed class CoinHistoryClient
         {
             var json = await ThreeXpl.GetAsync(
                 Http, $"{ThreeXpl.Root}/zcash/address/{Uri.EscapeDataString(address)}?data=events&limit=100", ct);
-            return json is null ? [] : Parse3xplZcash(json);
+            if (json is not null) return Parse3xplZcash(json);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return [];
+        }
+        catch
+        {
+            // not an answer: ZecBlock below
+        }
+
+        try
+        {
+            var json = await ZecBlock.GetAsync(
+                Http, $"{ZecBlock.Root}/addresses/{Uri.EscapeDataString(address)}?limit=25", ct);
+            return json is null ? [] : ParseZecBlockZcash(json, address);
         }
         catch
         {
@@ -339,6 +354,15 @@ public sealed class CoinHistoryClient
                 byTx[h].UnixMs, ZcashExplorer(h), h))
             .ToList();
     }
+
+    /// <summary>ZecBlock's address answer: each transaction's <c>netChange</c> in zatoshi and its block time.</summary>
+    public static List<ChainTx> ParseZecBlockZcash(string json, string address) =>
+        (ZecBlock.ParseHistory(json, address) ?? [])
+            .Where(tx => tx.NetZat != 0)
+            .Select(tx => new ChainTx(
+                tx.NetZat > 0 ? "Received" : "Sent", "ZEC", Amount(Math.Abs(tx.NetZat) / 100_000_000m), "",
+                tx.UnixSeconds * 1000, ZcashExplorer(tx.TxId), tx.TxId))
+            .ToList();
 
     /// <summary>The link a ZEC send made here stores, scheme added — so the two collapse into one row.</summary>
     private static string ZcashExplorer(string hash) => $"https://blockchair.com/zcash/transaction/{hash}";

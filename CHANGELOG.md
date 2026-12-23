@@ -24,6 +24,11 @@ For the next beta (4.10.0-beta.11).
 - **Zcash sends work again.** Since the NU8 upgrade at block 3,685,000 the network refused every ZEC
   transfer this wallet made (nothing was spent): it still signed with NU7's branch id. Transfers now carry NU8's
   (0x42E13092), checked against a Zebra node. Reported by Yonkoo11 (#203).
+- **ZEC can be sent when Blockchair refuses.** Sending needed Blockchair's list of coins, and Blockchair blacklists
+  busy IP addresses (Tor exits too), so a balance could be on screen and not be spendable. The coins now come from
+  ZecBlock then, and a payment Blockchair gives no clear answer to is relayed there as well: the same signed
+  transaction, so it cannot be paid twice. ZecBlock is also asked for the ZEC balance and history when neither
+  Blockchair nor 3xpl answers. It learns the address it is asked about, and is listed in Settings → Privacy.
 - **With Tor-only on and Tor down, opening or switching a wallet no longer stalls for about ten seconds.** Every
   request is refused on the device, but Litecoin and Dogecoin lookups still waited their turn for BlockCypher's
   rate limit (and 3xpl's for some balances) before being refused. Switching now takes under a second there.

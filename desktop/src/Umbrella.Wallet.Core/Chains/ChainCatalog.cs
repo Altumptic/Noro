@@ -80,7 +80,7 @@ public static class ChainCatalog
             // derive, so the privacy note says so plainly rather than implying Zcash's shielded privacy.
             // Sends a v4 (Sapling) transparent transaction signed with the ZIP-243 digest, pinned to
             // Zcash's own sighash vectors (ZcashSigHashTests), with the ZIP-317 fee. History from the
-            // balance's own sources (Blockchair, then 3xpl), pinned by CoinHistoryTests.
+            // balance's own sources (Blockchair, then 3xpl, then ZecBlock), pinned by CoinHistoryTests and ZecBlockTests.
             new ChainInfo(
                 ChainId.Zec, "ZEC", "Zcash", ChainSupportLevel.Supported, "BIP44 · transparent", "m/44'/133'/0'/0/{index}",
                 CanSend: true, CanReceive: true, CanSyncBalance: true, HasHistory: true, CanSwap: true,
