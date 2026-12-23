@@ -196,6 +196,22 @@ public sealed class CardanoTransactionSender
         return refused ? UtxoBroadcastAnswer.Rejected : UtxoBroadcastAnswer.Unclear;
     }
 
+    /// <summary>Whether Koios's <c>tx_info</c> answer lists this transaction, not merely something.</summary>
+    public static bool IsListed(string body, string txId)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.ValueKind == JsonValueKind.Array && doc.RootElement.EnumerateArray().Any(row =>
+                row.ValueKind == JsonValueKind.Object && row.TryGetProperty("tx_hash", out var id) &&
+                id.ValueKind == JsonValueKind.String && string.Equals(id.GetString(), txId, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Asks Koios whether this exact transaction is on chain. Koios indexes confirmed transactions, so
     /// one still in the mempool will not be found — which is why "not found" is left unclear rather than
@@ -212,8 +228,7 @@ public sealed class CardanoTransactionSender
                 using var body = new StringContent($"{{\"_tx_hashes\":[\"{txId}\"]}}", Encoding.UTF8, "application/json");
                 using var res = await Http.PostAsync($"{Koios}/tx_info", body, ct);
                 if (!res.IsSuccessStatusCode) continue;
-                using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
-                if (doc.RootElement.ValueKind == JsonValueKind.Array && doc.RootElement.GetArrayLength() > 0)
+                if (IsListed(await res.Content.ReadAsStringAsync(ct), txId))
                     return (true, txId, null, false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

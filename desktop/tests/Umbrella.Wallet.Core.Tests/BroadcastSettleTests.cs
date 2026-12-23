@@ -226,12 +226,14 @@ public sealed class BroadcastSettleTests : IDisposable
     // --- Ethereum and its side networks ------------------------------------------------------------------
 
     private static async Task<(EthSendResult Result, ScriptedNetwork Network)> Evm(
-        Func<HttpResponseMessage> first, Func<HttpResponseMessage> second)
+        Func<HttpResponseMessage> first, Func<HttpResponseMessage> second, Func<string, string>? lookup = null)
     {
         var network = new ScriptedNetwork((request, body) =>
         {
-            var method = JsonDocument.Parse(body).RootElement.GetProperty("method").GetString();
-            if (method == "eth_getTransactionByHash") return ScriptedNetwork.Json("""{"result":null}""");
+            using var sent = JsonDocument.Parse(body);
+            var method = sent.RootElement.GetProperty("method").GetString();
+            if (method == "eth_getTransactionByHash")
+                return ScriptedNetwork.Json(lookup?.Invoke(sent.RootElement.GetProperty("params")[0].GetString()!) ?? """{"result":null}""");
             return request.RequestUri!.Host == "a.invalid" ? first() : second();
         });
         var quote = new EthSendQuote(
@@ -273,6 +275,19 @@ public sealed class BroadcastSettleTests : IDisposable
         Assert.DoesNotContain(network.Asked, a => a.Body.Contains("eth_getTransactionByHash"));
     }
 
+    [Theory]
+    [InlineData("{\"result\":{\"hash\":\"HASH\"}}", true)]
+    [InlineData("{\"result\":{}}", false)]                                    // an object, but not a transaction
+    [InlineData("{\"result\":{\"hash\":\"0x0000000000000000000000000000000000000000000000000000000000000000\"}}", false)]
+    public async Task An_evm_lookup_counts_only_when_it_returns_this_transaction(string answer, bool found)
+    {
+        var (result, _) = await Evm(
+            () => Error("bad gateway", 502), () => Error("bad gateway", 502), hash => answer.Replace("HASH", hash));
+
+        Assert.Equal(found, result.Ok);
+        Assert.Equal(!found, result.Unclear);
+    }
+
     // --- Cardano -----------------------------------------------------------------------------------------
 
     private const string AdaId = "3462440762722d8ea8e4e6597ded7178f95a09e9c445f30f25a0ed23b8f5afbd";
@@ -286,4 +301,13 @@ public sealed class BroadcastSettleTests : IDisposable
     [InlineData(429, "Too many requests", UtxoBroadcastAnswer.Unclear)]
     public void Cardano_takes_a_transaction_only_by_naming_it(int status, string body, UtxoBroadcastAnswer expected) =>
         Assert.Equal(expected, CardanoTransactionSender.ReadSubmit(status, body, AdaId));
+
+    [Theory]
+    [InlineData("[{\"tx_hash\":\"" + AdaId + "\",\"block_height\":1}]", true)]
+    [InlineData("[]", false)]
+    [InlineData("[{\"tx_hash\":\"ab\"}]", false)]
+    [InlineData("[{\"message\":\"try later\"}]", false)]
+    [InlineData("<html>Just a moment...</html>", false)]
+    public void A_cardano_lookup_counts_only_when_it_lists_this_transaction(string body, bool found) =>
+        Assert.Equal(found, CardanoTransactionSender.IsListed(body, AdaId));
 }

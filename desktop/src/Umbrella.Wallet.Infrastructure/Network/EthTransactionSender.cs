@@ -561,7 +561,10 @@ public sealed class EthTransactionSender(HttpClient? http = null, TimeProvider? 
                     }, ct);
                     if (!res.IsSuccessStatusCode) continue;
                     using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
-                    if (doc.RootElement.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.Object)
+                    // Only the transaction asked about counts: some other object in the answer shows nothing.
+                    if (doc.RootElement.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.Object &&
+                        result.TryGetProperty("hash", out var found) && found.ValueKind == JsonValueKind.String &&
+                        string.Equals(found.GetString(), hash, StringComparison.OrdinalIgnoreCase))
                         return true;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
