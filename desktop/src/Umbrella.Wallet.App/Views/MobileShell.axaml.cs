@@ -85,6 +85,10 @@ public partial class MobileShell : UserControl
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainViewModel.ActiveSection)) MobileScroll.Offset = default;
+        if (e.PropertyName is nameof(MainViewModel.WalletSwitches) && _observed?.AnimationsEnabled == true)
+        {
+            SwitchFade.Run(MobileScroll.Content);
+        }
         if (e.PropertyName is nameof(MainViewModel.IsUnlocked) or nameof(MainViewModel.AutoLockMinutes)) RestartAutoLock();
         if (e.PropertyName is nameof(MainViewModel.IsBackupStage)
             or nameof(MainViewModel.IsSettingsPhraseVisible)

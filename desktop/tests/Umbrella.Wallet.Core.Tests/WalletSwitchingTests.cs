@@ -1,0 +1,187 @@
+using System.Reflection;
+using Umbrella.Wallet.App.ViewModels;
+using Umbrella.Wallet.Infrastructure;
+
+namespace Umbrella.Wallet.Core.Tests;
+
+/// <summary>Moving between wallets, and choosing what each one looks like, through the commands the buttons use.</summary>
+[Collection(SharedAppStateCollection.Name)]
+public sealed class WalletSwitchingTests : IDisposable
+{
+    private const string Password = "umbrella-test-vault-2026";
+    private const string SavingsPhrase = "legal winner thank year wave sausage worth useful legal winner thank yellow";
+
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"noro-switch-{Guid.NewGuid():N}");
+
+    public WalletSwitchingTests() => Directory.CreateDirectory(Path.Combine(_dir, "wallets"));
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
+    }
+
+    private WalletRegistry Registry() => new(
+        Path.Combine(_dir, "wallets.json"), Path.Combine(_dir, "vault.json"),
+        id => Path.Combine(_dir, "wallets", id + ".vault.json"));
+
+    /// <summary>A view model with "Main wallet" open and a second wallet, "Savings", beside it.</summary>
+    private async Task<(MainViewModel Vm, string Main, string Savings)> TwoWalletsAsync(string? savingsPassword = null)
+    {
+        TestDataIsolation.RestoreBaselineSettings();
+        var vm = new MainViewModel(Registry());
+        vm.Password = Password;
+        vm.ConfirmPassword = Password;
+        await vm.CreateWalletCommand.ExecuteAsync(null);
+        vm.ConfirmPhraseBackupCommand.Execute(null);
+        var main = vm.Wallets.Single(w => w.IsActive).Id;
+
+        if (savingsPassword is null)
+        {
+            vm.NewWalletLabel = "Savings";
+            vm.BeginAddWalletCommand.Execute(null);
+            await vm.CreateWalletCommand.ExecuteAsync(null);
+            vm.ConfirmPhraseBackupCommand.Execute(null);
+            var added = vm.Wallets.Single(w => w.IsActive).Id;
+            await vm.SwitchWalletCommand.ExecuteAsync(main);
+            return (vm, main, added);
+        }
+
+        // A wallet brought over with its own password: written beside the list the view model reads.
+        var other = Registry().Add("Savings");
+        await new EncryptedFileSeedVault(Registry().VaultPathFor(other)).CreateAsync(SavingsPhrase, savingsPassword);
+        var fresh = new MainViewModel(Registry());
+        fresh.Password = Password;
+        await fresh.UnlockCommand.ExecuteAsync(null);
+        return (fresh, main, other.Id);
+    }
+
+    private static SessionVaultKeys? KeysOf(MainViewModel vm) =>
+        (SessionVaultKeys?)typeof(MainViewModel)
+            .GetField("_vaultKeys", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm);
+
+    [Fact]
+    public async Task A_switch_says_what_it_is_opening_and_counts_once_it_has()
+    {
+        var (vm, _, savings) = await TwoWalletsAsync();
+        var before = vm.WalletSwitches;
+        vm.IsWalletSheetOpen = true;
+
+        var switching = vm.SwitchWalletCommand.ExecuteAsync(savings);
+
+        Assert.True(vm.IsSwitchingWallet);
+        Assert.Contains("Savings", vm.SwitchingNotice, StringComparison.Ordinal);
+        Assert.False(vm.IsWalletSheetOpen);
+        await switching;
+        Assert.False(vm.IsSwitchingWallet);
+        Assert.Equal(before + 1, vm.WalletSwitches);
+        Assert.Equal("Savings", vm.ActiveWalletLabel);
+    }
+
+    [Fact]
+    public async Task The_keys_worked_out_while_switching_are_gone_after_a_lock()
+    {
+        var (vm, main, savings) = await TwoWalletsAsync();
+        await vm.SwitchWalletCommand.ExecuteAsync(savings);
+        await vm.SwitchWalletCommand.ExecuteAsync(main);
+        var keys = KeysOf(vm);
+        Assert.NotNull(keys);
+        Assert.True(keys!.Count > 0);
+
+        vm.LockVault();
+
+        Assert.Null(KeysOf(vm));
+        Assert.Equal(0, keys.Count);
+        Assert.False(keys.Serves(Password, null));
+    }
+
+    [Fact]
+    public async Task A_wallet_with_its_own_password_is_asked_for_it_by_name()
+    {
+        var (vm, _, savings) = await TwoWalletsAsync(savingsPassword: "a different password 456");
+        Assert.True(vm.IsUnlocked);
+
+        await vm.SwitchWalletCommand.ExecuteAsync(savings);
+
+        Assert.False(vm.IsUnlocked);
+        Assert.Contains("Savings", vm.StatusMessage, StringComparison.Ordinal);
+        Assert.Equal("Savings", vm.ActiveWalletLabel);
+        Assert.Null(KeysOf(vm));
+        Assert.Equal(0, vm.WalletSwitches);
+    }
+
+    // ---- the picture picker ----------------------------------------------------------------------------
+
+    [Fact]
+    public async Task A_picture_chosen_for_another_wallet_shows_in_its_row_and_follows_it_when_opened()
+    {
+        var (vm, _, savings) = await TwoWalletsAsync();
+
+        vm.EditAvatarCommand.Execute(savings);
+        Assert.True(vm.IsAvatarEditorOpen);
+        Assert.Contains("Savings", vm.AvatarEditorTitle, StringComparison.Ordinal);
+        Assert.True(vm.AvatarChoices.First().IsChosen);   // the letter, until something else is picked
+
+        vm.ChooseAvatarCommand.Execute("art:moon");
+
+        Assert.Equal("art:moon", vm.Wallets.Single(w => w.Id == savings).Avatar);
+        Assert.Null(vm.ActiveWalletAvatar);                // the open wallet is untouched
+        Assert.True(vm.AvatarChoices.Single(c => c.Key == "art:moon").IsChosen);
+
+        await vm.SwitchWalletCommand.ExecuteAsync(savings);
+        Assert.Equal("art:moon", vm.ActiveWalletAvatar);
+
+        vm.EditAvatarCommand.Execute(savings);
+        vm.ChooseAvatarCommand.Execute("letter");
+        Assert.Null(vm.ActiveWalletAvatar);
+    }
+
+    [Fact]
+    public async Task The_picker_closes_when_pressed_again_and_on_lock()
+    {
+        var (vm, main, _) = await TwoWalletsAsync();
+
+        vm.EditAvatarCommand.Execute(main);
+        vm.EditAvatarCommand.Execute(main);
+        Assert.False(vm.IsAvatarEditorOpen);
+
+        vm.EditAvatarCommand.Execute(main);
+        vm.LockVault();
+        Assert.False(vm.IsAvatarEditorOpen);
+    }
+
+    [Fact]
+    public async Task A_file_that_is_no_picture_changes_nothing_and_says_so()
+    {
+        var (vm, main, _) = await TwoWalletsAsync();
+        var path = Path.Combine(_dir, "notes.png");
+        await File.WriteAllTextAsync(path, "not a picture");
+        vm.PickImageAsync = () => Task.FromResult<string?>(path);
+        vm.EditAvatarCommand.Execute(main);
+
+        await vm.ChooseAvatarPictureCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.ActiveWalletAvatar);
+        Assert.True(vm.ToastIsError);
+    }
+
+    [Fact]
+    public async Task A_picture_chosen_while_the_wallet_locked_is_not_kept()
+    {
+        var (vm, main, _) = await TwoWalletsAsync();
+        using var surface = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(8, 8));
+        using var image = surface.Snapshot();
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        var path = Path.Combine(_dir, "photo.png");
+        await File.WriteAllBytesAsync(path, data.ToArray());
+        vm.PickImageAsync = () =>
+        {
+            vm.LockVault();   // auto-lock while the file dialog was open
+            return Task.FromResult<string?>(path);
+        };
+        vm.EditAvatarCommand.Execute(main);
+
+        await vm.ChooseAvatarPictureCommand.ExecuteAsync(null);
+
+        Assert.Null(Registry().Wallets.Single(w => w.Id == main).Avatar);
+    }
+}

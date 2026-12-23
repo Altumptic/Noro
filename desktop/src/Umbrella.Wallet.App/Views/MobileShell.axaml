@@ -9,6 +9,7 @@
              x:DataType="vm:MainViewModel"
              x:CompileBindings="True"
              x:Name="MobileRoot"
+             Classes.motion="{Binding AnimationsEnabled}"
              Background="{DynamicResource UmBg}">
 
   <!-- The Android app: the same wallet and the same pages as the desktop, in a phone's shape — a home
@@ -276,13 +277,17 @@
               <Button Classes="mchipacc" HorizontalAlignment="Left" Command="{Binding ToggleWalletSheetCommand}"
                       AutomationProperties.Name="{Binding [mobile.walletsTitle], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Border Width="32" Height="32" CornerRadius="16" ClipToBounds="True" VerticalAlignment="Center">
-                    <controls:CrystalLogo Width="32" Height="32"/>
-                  </Border>
+                  <controls:WalletAvatar Width="34" Height="34" Avatar="{Binding ActiveWalletAvatar}" Label="{Binding ActiveWalletLabel}"
+                                         Color="{Binding ActiveWalletColor}" VerticalAlignment="Center"/>
                   <StackPanel VerticalAlignment="Center" Spacing="0">
                     <TextBlock Text="{Binding ActiveWalletLabel}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="150"/>
                     <TextBlock Classes="mono" Text="{Binding ActiveAddressShort}" FontSize="11" Foreground="{DynamicResource UmTextDim}"
                                IsVisible="{Binding HasActiveAddress}"/>
+                    <TextBlock Text="{Binding SwitchingNotice}" FontSize="11" Foreground="{DynamicResource UmAccentBright}"
+                               IsVisible="{Binding IsSwitchingWallet}" MaxWidth="170" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <ProgressBar IsIndeterminate="{Binding IsSwitchingWallet}" IsVisible="{Binding IsSwitchingWallet}"
+                                 Height="2" MinHeight="2" MinWidth="0" Margin="0,3,0,0"/>
                   </StackPanel>
                   <Path Data="M6 9 L12 15 L18 9" Stroke="{DynamicResource UmTextDim}" StrokeThickness="1.8"
                         StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
@@ -548,14 +553,16 @@
         <StackPanel Spacing="12">
           <Border Width="44" Height="4" CornerRadius="2" Background="{DynamicResource UmBorder3}" HorizontalAlignment="Center"/>
           <TextBlock Text="{Binding [mobile.walletsTitle], Source={x:Static app:Loc.Instance}}" FontSize="17" FontWeight="SemiBold"/>
+          <ScrollViewer MaxHeight="420">
           <ItemsControl ItemsSource="{Binding Wallets}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:WalletListItemViewModel">
-                <Button Classes="msheet" Margin="0,0,0,8"
+                <Button Classes="msheet" Margin="0,0,0,8" Classes.current="{Binding IsActive}"
                         Command="{Binding #MobileRoot.((vm:MainViewModel)DataContext).SwitchWalletCommand}" CommandParameter="{Binding Id}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <Ellipse Width="12" Height="12" Fill="{DynamicResource UmAccentBright}" VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1" Spacing="2">
+                    <controls:WalletAvatar Width="34" Height="34" Avatar="{Binding Avatar}" Label="{Binding Label}" Color="{Binding Color}"
+                                           VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                       <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                       <TextBlock Text="{Binding TotalLabel}" FontSize="12" Foreground="{DynamicResource UmTextDim}" IsVisible="{Binding HasTotal}"/>
                     </StackPanel>
@@ -566,6 +573,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          </ScrollViewer>
           <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding OpenWalletsCommand}"
                   Content="{Binding [settings.walletAddTitle], Source={x:Static app:Loc.Instance}}"/>
         </StackPanel>

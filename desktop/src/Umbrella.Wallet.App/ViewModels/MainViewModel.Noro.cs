@@ -17,16 +17,6 @@ public partial class MainViewModel
 {
     private bool _securityTipDismissed;
 
-    /// <summary>The first letter of the open wallet's name, for its round avatar.</summary>
-    public string ActiveWalletInitial
-    {
-        get
-        {
-            var label = ActiveWalletLabel;
-            return string.IsNullOrWhiteSpace(label) ? "N" : label.Trim()[..1].ToUpperInvariant();
-        }
-    }
-
     /// <summary>The address people are paid at, shortened (0x7a3e…9F2c), or empty before it is known.</summary>
     public string ActiveAddressShort => Shorten(SelectedReceiveAddress);
 
@@ -132,9 +122,6 @@ public partial class MainViewModel
                 break;
             case nameof(ActiveSection):
                 OnPropertyChanged(nameof(WorkspaceMaxWidth));
-                break;
-            case nameof(ActiveWalletLabel):
-                OnPropertyChanged(nameof(ActiveWalletInitial));
                 break;
             case nameof(HasSendReviewWarnings):
             case nameof(HasSendQuote):

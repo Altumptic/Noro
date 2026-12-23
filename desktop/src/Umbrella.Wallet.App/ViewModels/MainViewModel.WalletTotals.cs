@@ -35,6 +35,7 @@ public partial class MainViewModel
         var ct = cts.Token;
         var epoch = _lockEpoch;
         var password = _sessionPassword;
+        var keys = SessionKeys();
         var activeId = _registry.Active?.Id;
         var prices = MarketPriceBook();
 
@@ -45,7 +46,7 @@ public partial class MainViewModel
             {
                 var cached = _otherWalletBalances.TryGetValue(wallet.Id, out var known) ? known : [];
                 var fromCache = cached.Count > 0;
-                var entries = fromCache ? cached : await AddressesOfAsync(wallet, password, ct);
+                var entries = fromCache ? cached : await AddressesOfAsync(wallet, password, keys, ct);
                 if (entries.Count == 0) continue;
 
                 var fresh = await ReadEntriesAsync(entries, fromCache, prices, ct);
@@ -95,7 +96,8 @@ public partial class MainViewModel
 
     /// <summary>The receive address of every coin a never-opened wallet holds, as empty holdings to read.
     /// The phrase lives only inside this method.</summary>
-    private async Task<List<BalanceStore.Entry>> AddressesOfAsync(WalletEntry wallet, string? password, CancellationToken ct)
+    private async Task<List<BalanceStore.Entry>> AddressesOfAsync(
+        WalletEntry wallet, string? password, SessionVaultKeys? keys, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(password)) return [];
         var vault = new EncryptedFileSeedVault(_registry.VaultPathFor(wallet));
@@ -104,7 +106,9 @@ public partial class MainViewModel
         string mnemonic;
         try
         {
-            mnemonic = await vault.UnlockAsync(password);
+            mnemonic = keys is null
+                ? await vault.UnlockAsync(password)
+                : await vault.UnlockWithSessionKeysAsync(password, keys);
         }
         catch
         {

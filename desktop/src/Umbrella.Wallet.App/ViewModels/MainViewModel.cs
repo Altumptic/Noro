@@ -1457,6 +1457,8 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Single place that changes the in-memory app password, so every dependent flag updates.</summary>
     private void SetSessionPassword(string? pw)
     {
+        // Keys stretched from another password (or from one no longer held) go with it.
+        if (!string.Equals(pw, _sessionPassword, StringComparison.Ordinal)) ForgetVaultKeys();
         _sessionPassword = pw;
         OnPropertyChanged(nameof(HasSessionPassword));
         OnPropertyChanged(nameof(ReuseAppPassword));
@@ -3585,7 +3587,7 @@ public partial class MainViewModel : ViewModelBase
         ActiveSection = "Portfolio";
         DeleteConfirmation = string.Empty;
         // The profile images were just deleted — drop them from memory so nothing points at them.
-        AvatarImage = BannerImage = SidebarBgImage = LockBgImage = null;
+        SidebarBgImage = LockBgImage = null;
         OnPropertyChanged(nameof(WalletName));
         OnPropertyChanged(nameof(WalletTitle));
         OnPropertyChanged(nameof(HasWalletName));
@@ -3613,7 +3615,7 @@ public partial class MainViewModel : ViewModelBase
         _deriver.ActivePassphrase = "";  // and reset derivation back to the base wallet
         _dataKey = null;                 // this wallet's records close with it
         WatchAddresses.Clear();
-        _otherWalletBalances.Clear();
+        ForgetOtherTotals();
         SetSessionPassword(null);
         Umbrella.Wallet.Infrastructure.KeyFileFactor.Use(null);   // the second factor leaves with the password
         OnKeyFileChanged();
@@ -3622,6 +3624,7 @@ public partial class MainViewModel : ViewModelBase
         IsUnlocked = false;
         PendingPhraseBackup = false;
         IsQrPopupOpen = false;
+        AvatarEditorId = null;
         // Exchange API secrets must not survive a lock in memory.
         Exchanges.Clear();
         ExchangeApiKey = string.Empty;
@@ -3706,24 +3709,35 @@ public partial class MainViewModel : ViewModelBase
 
     private void RefreshWalletList()
     {
-        Wallets.Clear();
+        var rows = new List<WalletListItemViewModel>();
         var activeId = _registry.Active?.Id;
         double sum = 0;
+        var incomplete = false;   // a wallet not read, or read only in part: the sum is then "at least"
         foreach (var w in _registry.Wallets)
         {
+            var active = w.Id == activeId;
             string? total = null;
             if (ShowAllWalletTotals)
             {
                 // A wallet not read yet says so ("—") instead of claiming $0.
-                var usd = WalletTotalUsd(w.Id, w.Id == activeId);
+                var usd = WalletTotalUsd(w.Id, active);
+                var partial = usd is not null && (active ? UnreadableAssetCount > 0 : _partialTotals.Contains(w.Id));
                 sum += usd ?? 0;
-                total = usd is { } known ? Fx.Money(known) : "—";
+                incomplete |= usd is null || partial;
+                total = usd is { } known ? (partial ? "≥ " : "") + Fx.Money(known) : "—";
             }
             var armed = _removeArmedId == w.Id && DateTimeOffset.UtcNow - _removeArmedAt < RemoveConfirmWindow;
-            Wallets.Add(new WalletListItemViewModel(w.Id, WalletDisplayName(w.Label), w.Id == activeId, w.IsLegacy, w.Color, total, armed));
+            rows.Add(new WalletListItemViewModel(
+                w.Id, WalletDisplayName(w.Label), active, w.IsLegacy, w.Color, total, armed, w.Avatar));
         }
+        ListSync.To(Wallets, rows, r => r.Id);
         RefreshRemovedWallets();
-        AllWalletsTotalLabel = ShowAllWalletTotals ? string.Format(Loc.Instance["wallets.allTotal"], Fx.Money(sum)) : string.Empty;
+        AllWalletsTotalLabel = ShowAllWalletTotals
+            ? string.Format(Loc.Instance["wallets.allTotal"], (incomplete ? "≥ " : "") + Fx.Money(sum))
+            : string.Empty;
+        OnPropertyChanged(nameof(ActiveWalletAvatar));
+        OnPropertyChanged(nameof(ActiveWalletColor));
+        RefreshAvatarEditor();
         OnPropertyChanged(nameof(ActiveWalletLabel));
         OnPropertyChanged(nameof(SendBalancesFromLabel));
         OnPropertyChanged(nameof(HasMultipleWallets));
@@ -3789,132 +3803,6 @@ public partial class MainViewModel : ViewModelBase
         DeriveAccounts(_unlockedMnemonic!);   // re-derive so hidden coins disappear immediately
         RebuildWalletCoinToggles();
         if (IsUnlocked) PushActivity("Settings", "Wallet coins", active.Label, symbol, "now");
-    }
-
-    /// <summary>Colour-tag the active wallet (pass "clear" to remove the tag). Persisted.</summary>
-    [RelayCommand]
-    private void SetWalletColor(string? color)
-    {
-        var active = _registry.Active;
-        if (active is null) return;
-        var value = string.Equals(color, "clear", StringComparison.OrdinalIgnoreCase) ? null : color;
-        _registry.SetColor(active.Id, value);
-        RefreshWalletList();
-        if (IsUnlocked) PushActivity("Settings", "Wallet colour", active.Label, value ?? "cleared", "now");
-    }
-
-    /// <summary>Switch to another wallet. With one common password, the target is unlocked seamlessly;
-    /// if it happens to use a different password, we fall back to the unlock screen.</summary>
-    /// <remarks>Concurrent executions allowed: the toolkit otherwise disables the command — every
-    /// Switch button in the app — until the method returns, and the method ends with the new wallet's
-    /// balance refresh, which over Tor can take a minute. The user could switch once and then not again.
-    /// <see cref="_switchingWallet"/> still refuses a second switch while a vault is being opened.</remarks>
-    [RelayCommand(AllowConcurrentExecutions = true)]
-    private async Task SwitchWalletAsync(string? id)
-    {
-        if (string.IsNullOrWhiteSpace(id) || id == _registry.Active?.Id || _switchingWallet) return;
-
-        // Never away from the recovery-phrase backup: switching locks this wallet, which would clear the
-        // phrase and the "I've written it down" gate with it, before it was ever confirmed.
-        if (PendingPhraseBackup) return;
-
-        bool opened;
-        _switchingWallet = true;
-        try
-        {
-            opened = await SwitchWalletCoreAsync(id);
-        }
-        finally
-        {
-            // Released as soon as the vault question is settled — not after the balance refresh below,
-            // which can take many seconds and would silently swallow the user's next choice.
-            _switchingWallet = false;
-        }
-
-        if (opened)
-        {
-            _ = RefreshOtherWalletTotalsAsync();
-            await RefreshLiveDataAsync();
-        }
-    }
-
-    /// <summary>True while a switch is opening the next vault: a second click (or Ctrl+Shift+W held
-    /// down) must not start another key derivation on top of the first.</summary>
-    private bool _switchingWallet;
-
-    /// <summary>Counts locks. A switch notes it before the key derivation and gives up if it moved: a
-    /// lock (Ctrl+L, auto-lock, lock-on-minimise) during "Opening…" must stay a lock, not be undone by
-    /// the unlock finishing a moment later.</summary>
-    private int _lockEpoch;
-
-    /// <summary>
-    /// Ctrl+Shift+W: the next wallet in the list, wrapping round. The quickest way between two wallets
-    /// someone uses side by side.
-    /// </summary>
-    [RelayCommand]
-    private async Task SwitchToNextWalletAsync()
-    {
-        if (!IsWorkspace) return;
-        var wallets = _registry.Wallets.ToList();
-        if (wallets.Count < 2) return;
-        var at = wallets.FindIndex(w => w.Id == _registry.Active?.Id);
-        await SwitchWalletAsync(wallets[(at + 1) % wallets.Count].Id);
-    }
-
-    /// <returns>True when the target wallet ended up open, so its balances should be read.</returns>
-    private async Task<bool> SwitchWalletCoreAsync(string id)
-    {
-        var pw = _sessionPassword;               // capture before LockVault wipes it
-        var target = _registry.Wallets.FirstOrDefault(w => w.Id == id);
-        if (target is null) return false;
-        var targetVault = new EncryptedFileSeedVault(_registry.VaultPathFor(target));
-
-        // Open the next wallet BEFORE closing this one. The key derivation takes a moment by design;
-        // meanwhile the current screen stays up with a notice, instead of dropping to the lock screen
-        // and leaving the user to wonder whether the click did anything.
-        string? mnemonic = null;
-        var epoch = _lockEpoch;
-        if (targetVault.Exists && !string.IsNullOrEmpty(pw))
-        {
-            ShowToast(string.Format(Loc.Instance["status.openingWallet"], WalletDisplayName(target.Label)), isError: false);
-            try
-            {
-                mnemonic = await targetVault.UnlockAsync(pw);
-            }
-            catch
-            {
-                // This wallet uses a different password — ask for it below.
-            }
-        }
-
-        // Locked while the vault was being opened: the lock wins. Nothing is switched and nothing is
-        // left unlocked; the user unlocks again, from the wallet they were in.
-        if (_lockEpoch != epoch) return false;
-
-        _registry.SetActive(id);
-        var keyFile = Umbrella.Wallet.Infrastructure.KeyFileFactor.Current();
-        LockVault();
-        Umbrella.Wallet.Infrastructure.KeyFileFactor.Use(keyFile);   // switching wallets is not locking the app
-        _vault = targetVault;
-        HasVault = _vault.Exists;
-        RefreshWalletList();
-
-        // Seamless switch when the common password matches (the normal case).
-        if (mnemonic is not null)
-        {
-            SetSessionPassword(pw!);
-            SetUnlocked(mnemonic);
-            ActiveSection = "Portfolio";
-            StatusMessage = string.Format(Loc.Instance["status.switchedTo"], ActiveWalletLabel);
-            ShowToast(StatusMessage, isError: false);
-            return true;
-        }
-
-        SetupStage = HasVault ? SetupStage : "Welcome";
-        StatusMessage = HasVault
-            ? $"Switched to “{ActiveWalletLabel}” · enter its password"
-            : $"“{ActiveWalletLabel}” · create or import to set it up";
-        return false;
     }
 
     /// <summary>Begin adding a new, independent wallet: registers it, makes it active, locks the current
@@ -4041,10 +3929,10 @@ public partial class MainViewModel : ViewModelBase
 
     private void RefreshRemovedWallets()
     {
-        RemovedWallets.Clear();
-        foreach (var r in _registry.Removed)
-            RemovedWallets.Add(new RemovedWalletRow(r.Key, WalletDisplayName(r.Label),
-                r.RemovedAt.ToLocalTime().ToString("d MMM yyyy · HH:mm", Fx.Culture)));
+        ListSync.To(RemovedWallets,
+            _registry.Removed.Select(r => new RemovedWalletRow(r.Key, WalletDisplayName(r.Label),
+                r.RemovedAt.ToLocalTime().ToString("d MMM yyyy · HH:mm", Fx.Culture), r.Color, r.Avatar)).ToList(),
+            r => r.Key);
         OnPropertyChanged(nameof(HasRemovedWallets));
     }
 
@@ -5400,22 +5288,18 @@ public partial class MainViewModel : ViewModelBase
     /// so the dialog offers the right extension/filter. Returns the chosen local path, or null.</summary>
     public Func<string, bool, string, Task<string?>>? PickFileAsync { get; set; }
 
-    /// <summary>Raised by the view to pick an image file (avatar/banner/background) to open.</summary>
+    /// <summary>Raised by the view to pick an image file (a wallet's picture, a background) to open.</summary>
     public Func<Task<string?>>? PickImageAsync { get; set; }
 
     /// <summary>Called after a picked save file has been written. Where the system gave a document
     /// rather than a path (Android), this is what puts the bytes into it.</summary>
     public Func<string, Task>? FinishSaveAsync { get; set; }
 
-    // --- Profile customisation: the user's own avatar, banner and sidebar background. Each is a
+    // --- Profile customisation: the user's own sidebar and lock-screen backgrounds. Each is a
     // file they pick; we copy it into the data folder so it survives and never has to be bundled. ---
-    [ObservableProperty] private Bitmap? _avatarImage;
-    [ObservableProperty] private Bitmap? _bannerImage;
     [ObservableProperty] private Bitmap? _sidebarBgImage;
     [ObservableProperty] private Bitmap? _lockBgImage;
 
-    public bool HasAvatar => AvatarImage is not null;
-    public bool HasBanner => BannerImage is not null;
     public bool HasSidebarBg => SidebarBgImage is not null;
 
     /// <summary>The user picked a custom lock-screen background.</summary>
@@ -5439,8 +5323,6 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Show the user's custom lock backdrop: locked, not plain, custom image present.</summary>
     public bool ShowCustomLockBg => IsUnlockStage && !LockScreenPlain && HasLockBg;
 
-    partial void OnAvatarImageChanged(Bitmap? value) => OnPropertyChanged(nameof(HasAvatar));
-    partial void OnBannerImageChanged(Bitmap? value) => OnPropertyChanged(nameof(HasBanner));
     partial void OnSidebarBgImageChanged(Bitmap? value) => OnPropertyChanged(nameof(HasSidebarBg));
     partial void OnLockBgImageChanged(Bitmap? value)
     {
@@ -5459,8 +5341,6 @@ public partial class MainViewModel : ViewModelBase
 
     public void LoadProfileImages()
     {
-        AvatarImage = LoadBitmap(_uiSettings.AvatarPath);
-        BannerImage = LoadBitmap(_uiSettings.BannerPath);
         SidebarBgImage = LoadBitmap(_uiSettings.SidebarBackgroundPath);
         LockBgImage = LoadBitmap(_uiSettings.LockBackgroundPath);
     }
@@ -5486,8 +5366,6 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand] private Task PickAvatar() => PickProfileImageAsync("avatar", p => _uiSettings.AvatarPath = p);
-    [RelayCommand] private Task PickBanner() => PickProfileImageAsync("banner", p => _uiSettings.BannerPath = p);
     [RelayCommand] private Task PickSidebarBg() => PickProfileImageAsync("sidebar", p => _uiSettings.SidebarBackgroundPath = p);
     [RelayCommand] private Task PickLockBg() => PickProfileImageAsync("lockbg", p => _uiSettings.LockBackgroundPath = p);
 
@@ -5504,7 +5382,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ClearProfileImages()
     {
-        _uiSettings.AvatarPath = _uiSettings.BannerPath = _uiSettings.SidebarBackgroundPath = "";
+        _uiSettings.SidebarBackgroundPath = "";
         _uiSettings.Save();
         LoadProfileImages();
     }
@@ -6154,7 +6032,7 @@ public partial class MainViewModel : ViewModelBase
         _unlockedPassphrase = passphrase ?? "";
         _deriver.ActivePassphrase = _unlockedPassphrase;
         _dataKey = WalletDataKey.For(ActiveWalletCacheKey, mnemonic, _unlockedPassphrase);
-        _otherWalletBalances.Clear();
+        ForgetOtherTotals();
         var isBip39 = _mnemonics.Validate(mnemonic).IsValid;
         _isTonWallet = !isBip39 && TonMnemonic.IsTonMnemonic(mnemonic);
         _isMoneroWallet = !isBip39 && !_isTonWallet && MoneroMnemonic.IsMoneroMnemonic(mnemonic);
@@ -6165,6 +6043,7 @@ public partial class MainViewModel : ViewModelBase
         // Exchange keys are encrypted with a key derived from the seed, so they can only be
         // read once the wallet is unlocked.
         _ = LoadExchangesAsync(mnemonic);
+        ForgetShownTotal();
         DeriveAccounts(mnemonic);
         timings.Mark("derive-accounts");
         _accountsWalletKey = ActiveWalletCacheKey;   // these rows are this wallet's from here on
@@ -6173,6 +6052,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SignMsgAddress)); // the Ethereum address the sign-message tool uses
         SignMsgSignature = string.Empty;
         SignMsgInput = string.Empty;
+        ForgetShownTotal();
         RestoreCachedBalances(); // show last-known totals instantly; the live refresh corrects them
         timings.Mark("cached-balances");
         SelectFirstReceive();
@@ -6508,6 +6388,14 @@ public partial class MainViewModel : ViewModelBase
     private double _shownTotal = double.NaN;
 
     private Avalonia.Threading.DispatcherTimer? _totalCountUp;
+
+    /// <summary>The next total is put up as it is: counting to it from another wallet's figure, or from the
+    /// zero of rows not read yet, would show numbers that were never anybody's.</summary>
+    private void ForgetShownTotal()
+    {
+        _totalCountUp?.Stop();
+        _shownTotal = double.NaN;
+    }
 
     /// <summary>
     /// Puts <paramref name="target"/> in the hero, counting up (or down) from the figure already there

@@ -251,6 +251,11 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName is nameof(MainViewModel.UiScale)) ApplyUiScale();
 
+        if (e.PropertyName is nameof(MainViewModel.WalletSwitches) && _observed?.AnimationsEnabled == true)
+        {
+            SwitchFade.Run(PageScroll.Content);
+        }
+
         // Every section shares one scroll view. Without this a page opened wherever the previous page
         // had been scrolled to — Security opened halfway down, below its own summary.
         if (e.PropertyName is nameof(MainViewModel.ActiveSection))

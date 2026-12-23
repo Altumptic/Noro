@@ -40,9 +40,13 @@ Motion says that something changed. It never decorates, and nothing waits for it
 | Rule | Value |
 |---|---|
 | A page or a card appearing | 0.18 s, ease-out, moves 6 px at most |
+| Another wallet opening | The page comes up over 0.26 s, so the change is seen |
 | The intro window | Under half a second, then the wallet |
 | Bounce, overshoot, looping effects on controls | Not used |
-| Animations switched off in Settings | No intro window at all; the wallet opens directly |
+| Animations switched off in Settings | No intro window at all, and pages, cards and wallets change at once |
+
+A style that animates a page or a card is written under `:is(Control).motion`, the class each shell carries
+only while animations are on.
 
 ## What the tests require
 

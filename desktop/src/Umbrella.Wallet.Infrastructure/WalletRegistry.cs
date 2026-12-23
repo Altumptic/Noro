@@ -8,13 +8,17 @@ namespace Umbrella.Wallet.Infrastructure;
 /// <summary><see cref="Coins"/> restricts which coins a wallet shows (null/empty = all coins).</summary>
 /// <summary><see cref="MoneroScanFrom"/>: for a wallet imported from a Monero 25-word seed, the block its
 /// Monero wallet starts scanning from (the seed itself does not say how old it is). Null = from the start.</summary>
+/// <summary><see cref="Avatar"/>: the picture the wallet is shown with — null for its initial, "art:…" for one of
+/// the built-in ones, "img:…" for the user's own, a small PNG. Kept here, sealed with the name, and not with the
+/// wallet's secret: the lock of one password says nothing about which wallet is behind it.</summary>
 public sealed record WalletEntry(
     string Id, string Label, bool IsLegacy, string? Color = null, IReadOnlyList<string>? Coins = null,
-    ulong? MoneroScanFrom = null);
+    ulong? MoneroScanFrom = null, string? Avatar = null);
 
 /// <summary>A wallet taken out of the list. Its encrypted vault is kept on this device, so it can be put
 /// back; only a full data wipe deletes it.</summary>
-public sealed record RemovedWallet(string Key, string Label, string? Color, DateTimeOffset RemovedAt);
+public sealed record RemovedWallet(
+    string Key, string Label, string? Color, DateTimeOffset RemovedAt, string? Avatar = null);
 
 /// <summary>
 /// Binance-style multi-wallet registry. Tracks several independent wallets — each its own
@@ -27,7 +31,8 @@ public sealed record RemovedWallet(string Key, string Label, string? Color, Date
 ///    "Main wallet" — upgrading never moves or rewrites it.
 ///  • Adding a wallet is purely additive; it can never overwrite another wallet's vault.
 ///  • The active wallet can't be removed, and removing a wallet never deletes its vault: the file is
-///    moved to <c>wallets/removed/</c> and can be restored. Only a full data wipe deletes it.
+///    moved to <c>wallets/removed/</c> (the main wallet's stays where it is) and can be restored. Only a full
+///    data wipe deletes it.
 /// </summary>
 public sealed class WalletRegistry
 {
@@ -46,16 +51,23 @@ public sealed class WalletRegistry
 
     private const string SealPurpose = "wallet-list";
     private const string UnnamedWallet = "Wallet";
+    private const string MainWalletName = "Main wallet";
 
-    private sealed record Private(string? Label, string? Color, List<string>? Coins);
+    /// <summary>The key a removed main wallet waits under. Its vault stays at its own path.</summary>
+    private const string MainRemovedKey = "main-wallet";
 
-    /// <summary>A wallet's name, colour and coin list as they go to disk: sealed with this device's key
-    /// where there is one, otherwise as they are.</summary>
-    private static (string? Label, string? Color, List<string>? Coins, string? Sealed) Hide(
-        string? label, string? color, List<string>? coins) =>
-        LocalSeal.TrySeal(JsonSerializer.Serialize(new Private(label, color, coins), JsonOptions), SealPurpose) is { } s
-            ? (null, null, null, s)
-            : (label, color, coins, null);
+    /// <summary>The longest picture the list will keep: a small PNG, well over what the app makes.</summary>
+    public const int MaxAvatarLength = 200_000;
+
+    private sealed record Private(string? Label, string? Color, List<string>? Coins, string? Avatar = null);
+
+    /// <summary>A wallet's name, colour, coin list and picture as they go to disk: sealed with this device's
+    /// key where there is one, otherwise as they are.</summary>
+    private static (string? Label, string? Color, List<string>? Coins, string? Avatar, string? Sealed) Hide(
+        string? label, string? color, List<string>? coins, string? avatar) =>
+        LocalSeal.TrySeal(JsonSerializer.Serialize(new Private(label, color, coins, avatar), JsonOptions), SealPurpose) is { } s
+            ? (null, null, null, null, s)
+            : (label, color, coins, avatar, null);
 
     private static Private? Reveal(string sealedText)
     {
@@ -106,6 +118,9 @@ public sealed class WalletRegistry
             if (File.Exists(path)) files.Add(path);
         }
 
+        // The main wallet's vault stays in place when it is removed from the list, and can be put back.
+        if (File.Exists(_legacyVaultPath) && !files.Contains(_legacyVaultPath)) files.Add(_legacyVaultPath);
+
         try
         {
             if (Directory.Exists(RemovedDir)) files.AddRange(Directory.EnumerateFiles(RemovedDir, "*.vault.json"));
@@ -134,7 +149,7 @@ public sealed class WalletRegistry
 
     /// <summary>Registers the first wallet (the legacy vault) after it has been created on a fresh
     /// install. No-op if a legacy wallet is already present.</summary>
-    public WalletEntry EnsureLegacyRegistered(string label = "Main wallet")
+    public WalletEntry EnsureLegacyRegistered(string label = MainWalletName)
     {
         var existing = _wallets.FirstOrDefault(w => w.IsLegacy);
         if (existing is not null) return existing;
@@ -179,8 +194,8 @@ public sealed class WalletRegistry
 
     /// <summary>Takes a wallet out of the list. A managed wallet's vault is MOVED to
     /// <c>wallets/removed/</c>, never deleted — one click used to erase a wallet's only copy of its
-    /// encrypted seed. The legacy entry is de-registered and <c>data/vault.json</c> stays where it is.
-    /// Throws when asked to remove the active wallet.</summary>
+    /// encrypted seed. The main wallet is de-registered and <c>data/vault.json</c> stays where it is; both
+    /// wait under <see cref="Removed"/>. Throws when asked to remove the active wallet.</summary>
     public void Remove(string id)
     {
         var entry = _wallets.FirstOrDefault(w => w.Id == id);
@@ -193,7 +208,16 @@ public sealed class WalletRegistry
         _wallets.Remove(entry);
         if (_activeId == id) _activeId = _wallets.FirstOrDefault()?.Id;
 
-        if (!entry.IsLegacy)
+        if (entry.IsLegacy)
+        {
+            if (File.Exists(_legacyVaultPath))
+            {
+                var waiting = LoadRemoved().Where(r => r.Key != MainRemovedKey).ToList();
+                waiting.Add(RowFor(MainRemovedKey, entry));
+                SaveRemoved(waiting);
+            }
+        }
+        else
         {
             var path = _managedVaultPath(entry.Id);
             if (File.Exists(path))
@@ -207,8 +231,7 @@ public sealed class WalletRegistry
                 if (File.Exists(WatchWalletFile.PathFor(path)))
                     File.Move(WatchWalletFile.PathFor(path), WatchWalletFile.PathFor(Path.Combine(RemovedDir, key + ".vault.json")));
                 var removed = LoadRemoved();
-                removed.Add(new RemovedRow(key, entry.Id, entry.Label, entry.Color, entry.Coins?.ToList(),
-                    entry.MoneroScanFrom, DateTimeOffset.UtcNow, _unopened.GetValueOrDefault(entry.Id)));
+                removed.Add(RowFor(key, entry));
                 SaveRemoved(removed);
             }
         }
@@ -219,10 +242,53 @@ public sealed class WalletRegistry
     /// <summary>Wallets taken out of the list whose vaults are still on this device, newest first.</summary>
     public IReadOnlyList<RemovedWallet> Removed =>
         LoadRemoved()
-            .Where(r => File.Exists(Path.Combine(RemovedDir, r.Key + ".vault.json")))
+            .Where(r => File.Exists(RemovedVaultPath(r.Key)) && !(r.Key == MainRemovedKey && _wallets.Any(w => w.IsLegacy)))
             .OrderByDescending(r => r.RemovedAt)
-            .Select(r => new RemovedWallet(r.Key, r.Label ?? UnnamedWallet, r.Color, r.RemovedAt))
+            .Select(r => new RemovedWallet(
+                r.Key, r.Label ?? (r.Key == MainRemovedKey ? MainWalletName : UnnamedWallet), r.Color, r.RemovedAt, r.Avatar))
             .ToList();
+
+    private string RemovedVaultPath(string key) =>
+        key == MainRemovedKey ? _legacyVaultPath : Path.Combine(RemovedDir, key + ".vault.json");
+
+    private RemovedRow RowFor(string key, WalletEntry entry) => new(
+        key, entry.Id, entry.Label, entry.Color, entry.Coins?.ToList(), entry.MoneroScanFrom, DateTimeOffset.UtcNow,
+        _unopened.GetValueOrDefault(entry.Id), entry.Avatar);
+
+    private static WalletEntry MainFrom(RemovedRow row) => new(
+        row.Id, row.Label ?? MainWalletName, IsLegacy: true, row.Color, row.Coins, row.MoneroScanFrom, row.Avatar);
+
+    /// <summary>
+    /// After the main wallet's vault was written from a backup: it is listed again if it had been removed,
+    /// and when it is not the very vault that was there before, it starts without the name, colour, coin
+    /// list, picture and Monero scan height of the wallet it replaced. A scan height kept from another
+    /// wallet would skip that wallet's money.
+    /// </summary>
+    public void MainRestored(bool sameVault)
+    {
+        var removed = LoadRemoved();
+        var row = removed.FirstOrDefault(r => r.Key == MainRemovedKey);
+        var at = _wallets.FindIndex(w => w.IsLegacy);
+        if (at < 0)
+        {
+            var entry = sameVault && row is not null ? MainFrom(row) : new WalletEntry("main", MainWalletName, IsLegacy: true);
+            _wallets.Insert(0, entry);
+            if (sameVault && row?.Sealed is { } kept) _unopened[entry.Id] = kept;
+        }
+        else if (!sameVault)
+        {
+            _wallets[at] = new WalletEntry(_wallets[at].Id, MainWalletName, IsLegacy: true);
+            _unopened.Remove(_wallets[at].Id);
+        }
+
+        if (row is not null)
+        {
+            removed.Remove(row);
+            SaveRemoved(removed);
+        }
+
+        Save();
+    }
 
     /// <summary>Puts a removed wallet back in the list, its vault back where wallets live. Its old id is
     /// kept unless something has taken it since. Returns null when there is nothing to restore.</summary>
@@ -230,8 +296,20 @@ public sealed class WalletRegistry
     {
         var removed = LoadRemoved();
         var row = removed.FirstOrDefault(r => r.Key == key);
-        var source = Path.Combine(RemovedDir, key + ".vault.json");
+        var source = RemovedVaultPath(key);
         if (row is null || !File.Exists(source)) return null;
+
+        if (key == MainRemovedKey)
+        {
+            if (_wallets.Any(w => w.IsLegacy)) return null;
+            var main = MainFrom(row);
+            _wallets.Insert(0, main);
+            if (row.Sealed is not null) _unopened[main.Id] = row.Sealed;
+            Save();
+            removed.Remove(row);
+            SaveRemoved(removed);
+            return main;
+        }
 
         var id = _wallets.Any(w => w.Id == row.Id) || File.Exists(_managedVaultPath(row.Id)) ? NewId() : row.Id;
         var target = _managedVaultPath(id);
@@ -240,7 +318,8 @@ public sealed class WalletRegistry
         if (File.Exists(WatchWalletFile.PathFor(source)))
             File.Move(WatchWalletFile.PathFor(source), WatchWalletFile.PathFor(target));
 
-        var entry = new WalletEntry(id, row.Label ?? UnnamedWallet, IsLegacy: false, row.Color, row.Coins, row.MoneroScanFrom);
+        var entry = new WalletEntry(
+            id, row.Label ?? UnnamedWallet, IsLegacy: false, row.Color, row.Coins, row.MoneroScanFrom, row.Avatar);
         _wallets.Add(entry);
         if (row.Sealed is not null) _unopened[id] = row.Sealed;
         Save();
@@ -254,17 +333,22 @@ public sealed class WalletRegistry
 
     private string RemovedIndexPath => Path.Combine(RemovedDir, "removed.json");
 
+    // Read once and kept: the list is asked for on every redraw of the wallets, and each row is unsealed.
+    private List<RemovedRow>? _removedCache;
+
     private List<RemovedRow> LoadRemoved()
     {
+        if (_removedCache is { } known) return [.. known];
         try
         {
             var rows = File.Exists(RemovedIndexPath)
                 ? JsonSerializer.Deserialize<List<RemovedRow>>(File.ReadAllText(RemovedIndexPath), JsonOptions) ?? []
                 : [];
-            return rows.Select(r => r.Sealed is { } s && Reveal(s) is { } p
-                    ? r with { Label = p.Label, Color = p.Color, Coins = p.Coins, Sealed = null }
+            _removedCache = rows.Select(r => r.Sealed is { } s && Reveal(s) is { } p
+                    ? r with { Label = p.Label, Color = p.Color, Coins = p.Coins, Avatar = p.Avatar, Sealed = null }
                     : r)
                 .ToList();
+            return [.. _removedCache];
         }
         catch
         {
@@ -277,16 +361,17 @@ public sealed class WalletRegistry
         Directory.CreateDirectory(RemovedDir);
         var hidden = rows.Select(r =>
         {
-            if (r.Sealed is not null) return r with { Label = null, Color = null, Coins = null };
-            var (label, color, coins, s) = Hide(r.Label, r.Color, r.Coins);
-            return r with { Label = label, Color = color, Coins = coins, Sealed = s };
+            if (r.Sealed is not null) return r with { Label = null, Color = null, Coins = null, Avatar = null };
+            var (label, color, coins, avatar, s) = Hide(r.Label, r.Color, r.Coins, r.Avatar);
+            return r with { Label = label, Color = color, Coins = coins, Avatar = avatar, Sealed = s };
         }).ToList();
+        _removedCache = null;
         AtomicFile.WriteAllText(RemovedIndexPath, JsonSerializer.Serialize(hidden, JsonOptions));
     }
 
     private sealed record RemovedRow(
         string Key, string Id, string? Label, string? Color, List<string>? Coins, ulong? MoneroScanFrom,
-        DateTimeOffset RemovedAt, string? Sealed = null);
+        DateTimeOffset RemovedAt, string? Sealed = null, string? Avatar = null);
 
     // --- Persistence ---------------------------------------------------------
 
@@ -294,6 +379,7 @@ public sealed class WalletRegistry
     {
         _wallets.Clear();
         _unopened.Clear();
+        _removedCache = null;
         _activeId = null;
         var inTheClear = false;
 
@@ -308,10 +394,10 @@ public sealed class WalletRegistry
                     foreach (var row in index.Wallets)
                     {
                         if (string.IsNullOrWhiteSpace(row.Id)) continue;
-                        var (label, color, coins) = (row.Label, row.Color, row.Coins);
+                        var (label, color, coins, avatar) = (row.Label, row.Color, row.Coins, row.Avatar);
                         if (row.Sealed is { } s)
                         {
-                            if (Reveal(s) is { } p) (label, color, coins) = (p.Label, p.Color, p.Coins);
+                            if (Reveal(s) is { } p) (label, color, coins, avatar) = (p.Label, p.Color, p.Coins, p.Avatar);
                             else _unopened[row.Id] = s;
                         }
                         else if (label is not null)
@@ -320,8 +406,8 @@ public sealed class WalletRegistry
                         }
 
                         _wallets.Add(new WalletEntry(
-                            row.Id, label ?? (row.Legacy ? "Main wallet" : UnnamedWallet), row.Legacy, color, coins,
-                            row.MoneroScanFrom));
+                            row.Id, label ?? (row.Legacy ? MainWalletName : UnnamedWallet), row.Legacy, color, coins,
+                            row.MoneroScanFrom, avatar));
                     }
                     _activeId = index.Active;
                 }
@@ -335,12 +421,25 @@ public sealed class WalletRegistry
         }
 
         // Defensive: if the legacy vault exists on disk but isn't represented (fresh upgrade, or a
-        // damaged index), register it as the first wallet so the user's funds are always reachable.
+        // damaged index), register it as the first wallet so the user's funds are always reachable. One the
+        // user removed stays under Removed wallets while there is another wallet to open.
         if (File.Exists(_legacyVaultPath) && !_wallets.Any(w => w.IsLegacy))
         {
-            _wallets.Insert(0, new WalletEntry("main", "Main wallet", IsLegacy: true));
-            _activeId ??= "main";
-            Save();
+            var removed = LoadRemoved();
+            var row = removed.FirstOrDefault(r => r.Key == MainRemovedKey);
+            if (row is null || _wallets.Count == 0)
+            {
+                var main = row is null ? new WalletEntry("main", MainWalletName, IsLegacy: true) : MainFrom(row);
+                _wallets.Insert(0, main);
+                _activeId ??= main.Id;
+                if (row?.Sealed is { } kept) _unopened[main.Id] = kept;
+                Save();
+                if (row is not null)
+                {
+                    removed.Remove(row);
+                    try { SaveRemoved(removed); } catch { /* it is listed now; the row is ignored while it is */ }
+                }
+            }
         }
 
         if (_activeId is null || _wallets.All(w => w.Id != _activeId))
@@ -367,8 +466,8 @@ public sealed class WalletRegistry
                 {
                     if (_unopened.TryGetValue(w.Id, out var kept))
                         return new Row(w.Id, null, w.IsLegacy, MoneroScanFrom: w.MoneroScanFrom, Sealed: kept);
-                    var (label, color, coins, s) = Hide(w.Label, w.Color, w.Coins?.ToList());
-                    return new Row(w.Id, label, w.IsLegacy, color, coins, w.MoneroScanFrom, s);
+                    var (label, color, coins, avatar, s) = Hide(w.Label, w.Color, w.Coins?.ToList(), w.Avatar);
+                    return new Row(w.Id, label, w.IsLegacy, color, coins, w.MoneroScanFrom, s, avatar);
                 }).ToList());
 
             var dir = Path.GetDirectoryName(_indexPath);
@@ -390,6 +489,18 @@ public sealed class WalletRegistry
         var i = _wallets.FindIndex(w => w.Id == id);
         if (i < 0) return;
         _wallets[i] = _wallets[i] with { Color = string.IsNullOrWhiteSpace(color) ? null : color };
+        _unopened.Remove(id);
+        Save();
+    }
+
+    /// <summary>Sets (or clears, with null) the picture a wallet is shown with. Persisted.</summary>
+    public void SetAvatar(string id, string? avatar)
+    {
+        if (avatar is { Length: > MaxAvatarLength })
+            throw new ArgumentException("That picture is too large to keep.", nameof(avatar));
+        var i = _wallets.FindIndex(w => w.Id == id);
+        if (i < 0) return;
+        _wallets[i] = _wallets[i] with { Avatar = string.IsNullOrWhiteSpace(avatar) ? null : avatar };
         _unopened.Remove(id);
         Save();
     }
@@ -417,5 +528,5 @@ public sealed class WalletRegistry
     private sealed record IndexFile(string? Active, List<Row> Wallets);
     private sealed record Row(
         string Id, string? Label, bool Legacy, string? Color = null, List<string>? Coins = null,
-        ulong? MoneroScanFrom = null, string? Sealed = null);
+        ulong? MoneroScanFrom = null, string? Sealed = null, string? Avatar = null);
 }

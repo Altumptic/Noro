@@ -108,11 +108,14 @@
             <DataTemplate x:DataType="vm:WalletListItemViewModel">
               <Border Background="{DynamicResource UmCardAlt}" CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-                  <Border Grid.RowSpan="2" Width="38" Height="38" CornerRadius="10" Background="{DynamicResource UmAccentWash}" VerticalAlignment="Center"
-                          BorderThickness="2" BorderBrush="{Binding ColorBrush}">
-                    <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource UmAccentBright}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
+                  <!-- The picture is the button that changes it. -->
+                  <Button Grid.RowSpan="2" Classes="avatar" VerticalAlignment="Center"
+                          ToolTip.Tip="{Binding [avatar.change], Source={x:Static app:Loc.Instance}}"
+                          AutomationProperties.Name="{Binding [avatar.change], Source={x:Static app:Loc.Instance}}"
+                          Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).EditAvatarCommand}"
+                          CommandParameter="{Binding Id}">
+                    <controls:WalletAvatar Width="40" Height="40" Avatar="{Binding Avatar}" Label="{Binding Label}" Color="{Binding Color}"/>
+                  </Button>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                     <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Text="{Binding StatusLabel}" FontSize="10.5"
@@ -136,6 +139,54 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
+        <!-- A wallet's picture and colour, for whichever wallet's picture was pressed. -->
+        <Border Background="{DynamicResource UmCardAlt}" CornerRadius="10" Padding="12,10"
+                IsVisible="{Binding IsAvatarEditorOpen}">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBlock Text="{Binding AvatarEditorTitle}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis"/>
+              <Button Grid.Column="1" Classes="ghost" Content="{Binding [common.close], Source={x:Static app:Loc.Instance}}"
+                      Command="{Binding CloseAvatarEditorCommand}"/>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding AvatarChoices}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AvatarChoice">
+                  <Button Classes="avatar" Classes.current="{Binding IsChosen}" Margin="0,0,6,6"
+                          ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                          Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ChooseAvatarCommand}"
+                          CommandParameter="{Binding Key}">
+                    <controls:WalletAvatar Width="40" Height="40" Avatar="{Binding Avatar}" Label="{Binding Label}" Color="{Binding Color}"/>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="ghost" Content="{Binding [avatar.picture], Source={x:Static app:Loc.Instance}}"
+                      Command="{Binding ChooseAvatarPictureCommand}"/>
+            </StackPanel>
+            <TextBlock Text="{Binding [avatar.hint], Source={x:Static app:Loc.Instance}}" FontSize="11.5"
+                       Foreground="{DynamicResource UmTextMuted}" TextWrapping="Wrap"/>
+            <WrapPanel>
+              <TextBlock Text="{Binding [settings.walletColor], Source={x:Static app:Loc.Instance}}" Margin="0,0,8,0"
+                         VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource UmTextDim}"/>
+              <Button AutomationProperties.Name="{Binding [colour.red], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="{DynamicResource UmDanger}" Command="{Binding SetAvatarColorCommand}" CommandParameter="#E08A8A"/>
+              <Button AutomationProperties.Name="{Binding [colour.amber], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="{DynamicResource UmWarn}" Command="{Binding SetAvatarColorCommand}" CommandParameter="#E7CA83"/>
+              <Button AutomationProperties.Name="{Binding [colour.green], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="{DynamicResource UmOk}" Command="{Binding SetAvatarColorCommand}" CommandParameter="#8FCB9B"/>
+              <Button AutomationProperties.Name="{Binding [colour.blue], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#6EA8FE" Command="{Binding SetAvatarColorCommand}" CommandParameter="#6EA8FE"/>
+              <Button AutomationProperties.Name="{Binding [colour.violet], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#B99CF0" Command="{Binding SetAvatarColorCommand}" CommandParameter="#B99CF0"/>
+              <Button AutomationProperties.Name="{Binding [colour.teal], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Margin="0,0,8,0" Background="#5AC8B4" Command="{Binding SetAvatarColorCommand}" CommandParameter="#5AC8B4"/>
+              <Button Classes="chip" Content="✕" Command="{Binding SetAvatarColorCommand}" CommandParameter="clear"
+                      AutomationProperties.Name="{Binding [common.clear], Source={x:Static app:Loc.Instance}}"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
         <!-- Removed wallets: their vaults are kept on this device until restored or wiped. -->
         <Border Background="{DynamicResource UmCardAlt}" CornerRadius="10" Padding="12,10"
                 IsVisible="{Binding HasRemovedWallets}">
@@ -146,12 +197,14 @@
             <ItemsControl ItemsSource="{Binding RemovedWallets}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:RemovedWalletRow">
-                  <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
-                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0" ColumnSpacing="10">
+                    <controls:WalletAvatar Width="28" Height="28" Avatar="{Binding Avatar}" Label="{Binding Label}" Color="{Binding Color}"
+                                           VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                       <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                       <TextBlock Text="{Binding When}" FontSize="10.5" Foreground="{DynamicResource UmTextMuted}"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Classes="chip" VerticalAlignment="Center"
+                    <Button Grid.Column="2" Classes="chip" VerticalAlignment="Center"
                             Content="{Binding [wallets.restore], Source={x:Static app:Loc.Instance}}"
                             Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RestoreRemovedWalletCommand}"
                             CommandParameter="{Binding Key}"/>
@@ -167,20 +220,6 @@
           <TextBox Text="{Binding RenameWalletLabel, Mode=TwoWay}" Watermark="{Binding [settings.walletRenameWatermark], Source={x:Static app:Loc.Instance}}" VerticalAlignment="Center"/>
           <Button Grid.Column="1" Classes="ghost" Content="{Binding [settings.walletRename], Source={x:Static app:Loc.Instance}}" Command="{Binding RenameActiveWalletCommand}"/>
         </Grid>
-
-        <!-- Colour-tag the active wallet. -->
-        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <TextBlock Text="{Binding [settings.walletColor], Source={x:Static app:Loc.Instance}}"
-                     VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource UmTextDim}"/>
-          <Button AutomationProperties.Name="{Binding [colour.red], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="{DynamicResource UmDanger}" Command="{Binding SetWalletColorCommand}" CommandParameter="#E08A8A"/>
-          <Button AutomationProperties.Name="{Binding [colour.amber], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="{DynamicResource UmWarn}" Command="{Binding SetWalletColorCommand}" CommandParameter="#E7CA83"/>
-          <Button AutomationProperties.Name="{Binding [colour.green], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="{DynamicResource UmOk}" Command="{Binding SetWalletColorCommand}" CommandParameter="#8FCB9B"/>
-          <Button AutomationProperties.Name="{Binding [colour.blue], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="#6EA8FE" Command="{Binding SetWalletColorCommand}" CommandParameter="#6EA8FE"/>
-          <Button AutomationProperties.Name="{Binding [colour.violet], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="#B99CF0" Command="{Binding SetWalletColorCommand}" CommandParameter="#B99CF0"/>
-          <Button AutomationProperties.Name="{Binding [colour.teal], Source={x:Static app:Loc.Instance}}" Width="24" Height="24" Padding="0" Background="#5AC8B4" Command="{Binding SetWalletColorCommand}" CommandParameter="#5AC8B4"/>
-          <Button Classes="chip" Content="✕" Command="{Binding SetWalletColorCommand}" CommandParameter="clear"
-                  AutomationProperties.Name="{Binding [common.clear], Source={x:Static app:Loc.Instance}}"/>
-        </StackPanel>
 
         <!-- Money this phrase holds at other wallets' paths (MetaMask accounts, Phantom,
              legacy Bitcoin…): scanned once per wallet by itself, and again from here. -->

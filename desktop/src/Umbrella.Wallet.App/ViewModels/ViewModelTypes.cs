@@ -318,7 +318,7 @@ public sealed record SettingsShortcut(string TitleKey, string Tab, IReadOnlyList
 /// <summary>One wallet in the multi-wallet switcher.</summary>
 public sealed record WalletListItemViewModel(
     string Id, string Label, bool IsActive, bool IsLegacy, string? Color = null, string? TotalLabel = null,
-    bool RemoveArmed = false)
+    bool RemoveArmed = false, string? Avatar = null)
 {
     /// <summary>"Remove", or — after the first press — "Confirm removal", for a few seconds.</summary>
     public string RemoveLabel => Umbrella.Wallet.App.Loc.Instance[RemoveArmed ? "wallets.removeConfirm" : "settings.walletRemove"];
@@ -326,16 +326,10 @@ public sealed record WalletListItemViewModel(
     /// <summary>The wallet's balance in the switcher, when that option is on.</summary>
     public bool HasTotal => !string.IsNullOrEmpty(TotalLabel);
 
-    public string Badge => IsLegacy ? "MAIN" : Label.Length > 0 ? Label[..1].ToUpperInvariant() : "W";
     public string StatusLabel => IsActive
         ? Umbrella.Wallet.App.Loc.Instance["settings.walletActive"]
         : Umbrella.Wallet.App.Loc.Instance["settings.walletLocked"];
     public bool CanRemove => !IsActive; // the active wallet (and the Main seed file) are protected
-
-    /// <summary>Optional colour tag as a brush (null when untagged), for a dot in the list.</summary>
-    public bool HasColor => !string.IsNullOrWhiteSpace(Color);
-    public Avalonia.Media.IBrush? ColorBrush =>
-        HasColor ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(Color!)) : null;
 }
 
 /// <summary>Which coins are tokens — contracts on another blockchain — and not a blockchain's own coin.</summary>
@@ -350,7 +344,7 @@ public static class CoinKinds
 }
 
 /// <summary>A wallet taken out of the list whose vault is still on this device.</summary>
-public sealed record RemovedWalletRow(string Key, string Label, string When);
+public sealed record RemovedWalletRow(string Key, string Label, string When, string? Color = null, string? Avatar = null);
 
 /// <summary>A network chip (Receive's "which network"), lit when chosen.</summary>
 public sealed record NetworkChip(string Name, bool IsActive);

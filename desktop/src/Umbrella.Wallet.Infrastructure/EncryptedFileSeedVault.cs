@@ -93,19 +93,40 @@ public sealed class EncryptedFileSeedVault
     /// that does not use the key file still opens while one is loaded. Says which derivation worked.
     /// </summary>
     private static async Task<(string Secret, VaultKeyDerivation Kdf)?> OpenAsync(
-        byte[] file, string password, CancellationToken cancellationToken)
+        byte[] file, string password, CancellationToken cancellationToken, SessionVaultKeys? keys = null)
     {
         var factor = KeyFileFactor.Current();
         return await Task.Run<(string, VaultKeyDerivation)?>(
             () =>
             {
-                if (factor is not null && DeniableVaultFormat.TryOpen(file, password, Kdf(factor), out var withFile))
+                if (factor is not null &&
+                    DeniableVaultFormat.TryOpen(file, password, Kdf(factor, keys), out var withFile))
                     return (withFile!, Kdf(factor));
-                return DeniableVaultFormat.TryOpen(file, password, Kdf(null), out var alone)
+                return DeniableVaultFormat.TryOpen(file, password, Kdf(null, keys), out var alone)
                     ? (alone!, Kdf(null))
                     : null;
             },
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Opens the vault for a switch between wallets: the key this session already derived for it is used
+    /// where there is one, so going back to a wallet does not cost the derivation again. Only for the
+    /// password the session holds; a password a person types goes through <see cref="UnlockAsync"/>, which
+    /// always derives in full.
+    /// </summary>
+    public async Task<string> UnlockWithSessionKeysAsync(
+        string password, SessionVaultKeys keys, CancellationToken cancellationToken = default)
+    {
+        ValidatePassword(password);
+        if (!Exists) throw new FileNotFoundException("Local wallet vault does not exist.", _vaultPath);
+
+        var raw = await File.ReadAllBytesAsync(_vaultPath, cancellationToken);
+        // A file in the older shape is opened, and rewritten, the ordinary way.
+        if (!DeniableVaultFormat.IsWellFormed(raw)) return await UnlockAsync(password, cancellationToken);
+
+        var opened = await OpenAsync(raw, password, cancellationToken, keys);
+        return opened?.Secret ?? throw new UnauthorizedAccessException("Incorrect password or damaged vault.");
     }
 
     /// <summary>
@@ -314,7 +335,7 @@ public sealed class EncryptedFileSeedVault
 
     /// <summary>The wallet's real KDF, in the synchronous shape the vault format asks for; with a key
     /// file's secret mixed in when there is one.</summary>
-    private static VaultKeyDerivation Kdf(byte[]? keyFileSecret) => (password, salt, version) =>
+    private static VaultKeyDerivation Kdf(byte[]? keyFileSecret, SessionVaultKeys? keys = null) => (password, salt, version) =>
     {
         var (memoryKb, passes) = version switch
         {
@@ -322,7 +343,11 @@ public sealed class EncryptedFileSeedVault
             DeniableVaultFormat.Version3 => (MemorySizeKb, Iterations),
             _ => throw new NotSupportedException($"Unsupported vault version: {version}."),
         };
-        return DeriveKeyAsync(password, salt, memoryKb, passes, Parallelism, keyFileSecret).GetAwaiter().GetResult();
+        byte[] Derive() =>
+            DeriveKeyAsync(password, salt, memoryKb, passes, Parallelism, keyFileSecret).GetAwaiter().GetResult();
+        return keys is not null && keys.Serves(password, keyFileSecret)
+            ? keys.Get(salt, version, keyFileSecret is not null, Derive)
+            : Derive();
     };
 
     public void Delete()

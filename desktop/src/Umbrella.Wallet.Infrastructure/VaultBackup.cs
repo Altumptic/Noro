@@ -350,6 +350,8 @@ public static class VaultBackup
                 File.Copy(AppPaths.VaultFile, aside);
             }
 
+            var sameVault = File.Exists(AppPaths.VaultFile) &&
+                            File.ReadAllBytes(AppPaths.VaultFile).AsSpan().SequenceEqual(vaultBytes);
             await AtomicFile.WriteAllBytesAsync(AppPaths.VaultFile, vaultBytes, ct);
 
             // The description of a watch-only wallet goes back beside its vault; one left from the
@@ -393,6 +395,7 @@ public static class VaultBackup
             // the message names, is the one selected.
             registry ??= new WalletRegistry();
             registry.ReloadFromDisk();
+            registry.MainRestored(sameVault);
             var added = await AddOtherWalletsAsync(registry, OtherWalletsFrom(bundle), ct);
             if (registry.Wallets.FirstOrDefault(w => w.IsLegacy) is { } main) registry.SetActive(main.Id);
 

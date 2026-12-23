@@ -153,10 +153,8 @@ public sealed class UiSettings
     /// <summary>A user-chosen label for this wallet, shown in the top bar; blank uses the brand only.</summary>
     public string WalletName { get; set; } = "";
 
-    /// <summary>Absolute paths to the user's own profile images (copied into the data folder when
-    /// chosen), so their photos work without the app ever bundling them. Blank = use the defaults.</summary>
-    public string AvatarPath { get; set; } = "";
-    public string BannerPath { get; set; } = "";
+    /// <summary>Absolute path to the user's own sidebar background (copied into the data folder when
+    /// chosen). Blank = the default. A wallet's picture is kept with the wallet list, not here.</summary>
     public string SidebarBackgroundPath { get; set; } = "";
 
     /// <summary>
@@ -183,7 +181,7 @@ public sealed class UiSettings
     private static readonly string[] PrivateFields =
     [
         nameof(WalletName), nameof(Watchlist), nameof(PriceAlerts), nameof(CustomProxyUri), nameof(MoneroNode), nameof(ChainEndpoints),
-        nameof(KeyFilePath), nameof(AvatarPath), nameof(BannerPath), nameof(SidebarBackgroundPath),
+        nameof(KeyFilePath), nameof(SidebarBackgroundPath),
         nameof(LockBackgroundPath),
     ];
 
@@ -257,8 +255,6 @@ public sealed class UiSettings
         WalletName = "";
         Watchlist = "";
         PriceAlerts = "";
-        AvatarPath = "";
-        BannerPath = "";
         SidebarBackgroundPath = "";
         LockBackgroundPath = "";
         DismissedNotices = [];
