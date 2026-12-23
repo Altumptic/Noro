@@ -174,9 +174,6 @@ public partial class MainViewModel
         else ClearCoinControl();
     }
 
-    /// <summary>Loads the confirmed coins for the current UTXO chain into the selection panel, reusing
-    /// the cached balance scan when present. Every coin starts selected, so an untouched panel behaves
-    /// exactly like automatic selection; ticks are preserved across a reload.</summary>
     /// <summary>Where a spend's scan is asked; a test replaces it, having no network.</summary>
     private Func<string, IUtxoExplorer> _spendExplorer = UtxoExplorerFor;
 
@@ -191,10 +188,24 @@ public partial class MainViewModel
 
         var scan = await _utxoScanner.ScanAsync(
             _unlockedMnemonic!, chainId, _spendExplorer(chain), _addrIndex.FloorsFor(dataKey, chain));
-        if (!scan.Partial) _utxoScans[chain] = scan;
+
+        // Locked while the addresses were being walked: these coins belong to a session that is over.
+        // Nothing of them is kept, and no payment is planned from them.
+        if (!ReferenceEquals(_dataKey, dataKey)) return scan with { Partial = true };
+
+        if (!scan.Partial)
+        {
+            _utxoScans[chain] = scan;
+            // The change of a payment planned from this walk goes past every address it found used.
+            _addrIndex.RecordScan(dataKey, chain, scan);
+        }
+
         return scan;
     }
 
+    /// <summary>Loads the confirmed coins for the current UTXO chain into the selection panel, reusing
+    /// the cached balance scan when present. Every coin starts selected, so an untouched panel behaves
+    /// exactly like automatic selection; ticks are preserved across a reload.</summary>
     [RelayCommand]
     private async Task LoadCoinControlAsync()
     {

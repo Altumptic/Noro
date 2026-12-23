@@ -2,6 +2,7 @@ using System.Reflection;
 using Umbrella.Wallet.App;
 using Umbrella.Wallet.App.ViewModels;
 using Umbrella.Wallet.Core.Chains;
+using Umbrella.Wallet.Core.Derivation;
 using Umbrella.Wallet.Core.Utxo;
 using Umbrella.Wallet.Infrastructure;
 using Umbrella.Wallet.Infrastructure.Network;
@@ -26,10 +27,15 @@ public sealed class SendRescanTests : IDisposable
     {
         public int Asked;
 
+        /// <summary>The one address that has history, when a test needs one.</summary>
+        public string? Used;
+
+        public Action? OnFirstQuestion;
+
         public Task<AddressActivity> GetActivityAsync(string address, CancellationToken ct)
         {
-            Interlocked.Increment(ref Asked);
-            return Task.FromResult(new AddressActivity(false, 0));
+            if (Interlocked.Increment(ref Asked) == 1) OnFirstQuestion?.Invoke();
+            return Task.FromResult(new AddressActivity(address == Used, address == Used ? 2 : 0));
         }
 
         public Task<IReadOnlyList<ExplorerUtxo>> GetUtxosAsync(string address, CancellationToken ct) =>
@@ -92,5 +98,34 @@ public sealed class SendRescanTests : IDisposable
         Assert.True(explorer.Asked > 0);
         Assert.False(scans["BTC"].Partial);
         Assert.NotEqual(Loc.Instance["send.errNotSyncedCoins"], vm.SendError);
+    }
+
+    [Fact]
+    public async Task A_walk_that_ends_after_the_wallet_locked_keeps_nothing()
+    {
+        var (vm, explorer, scans) = await PartlyScannedAsync();
+        explorer.OnFirstQuestion = vm.LockVault;
+
+        vm.SendChain = "BTC";
+        await vm.LoadCoinControlCommand.ExecuteAsync(null);
+
+        // What the lock forgot stays forgotten: the next wallet opened must not spend from these coins.
+        Assert.False(vm.IsUnlocked);
+        Assert.False(scans.ContainsKey("BTC"));
+        Assert.Empty(vm.CoinControlUtxos);
+    }
+
+    [Fact]
+    public async Task A_change_address_the_walk_found_used_is_not_handed_out_again()
+    {
+        var (vm, explorer, _) = await PartlyScannedAsync();
+        explorer.Used = new HdAddressDeriver()
+            .DeriveBitcoinLikeAt(Field<string>(vm, "_unlockedMnemonic"), ChainId.Btc, change: 1, index: 3).Address;
+
+        vm.SendChain = "BTC";
+        await vm.LoadCoinControlCommand.ExecuteAsync(null);
+
+        var store = Field<AddressIndexStore>(vm, "_addrIndex");
+        Assert.Equal(4u, store.ReserveNextChangeIndex(Field<WalletDataKey>(vm, "_dataKey"), "BTC"));
     }
 }
