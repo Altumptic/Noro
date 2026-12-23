@@ -223,7 +223,7 @@
             <Border Grid.Column="1" VerticalAlignment="Center" CornerRadius="8" Padding="10,5"
                     Background="{DynamicResource UmAccentWash}">
               <TextBlock Text="{Binding SendAmountUnit}" FontSize="14" FontWeight="Bold"
-                         Foreground="{DynamicResource UmAccentText}"/>
+                         Foreground="{DynamicResource UmAccentBright}"/>
             </Border>
           </Grid>
         </Border>
@@ -332,7 +332,7 @@
                                 <TextBlock Text="{Binding Amount}" FontWeight="SemiBold" FontSize="12.5" Classes="mono"/>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                   <Border Background="{DynamicResource UmAccentWash}" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Kind, Converter={StaticResource ActivityLabel}}" FontSize="9.5" Foreground="{DynamicResource UmAccentText}"/>
+                                    <TextBlock Text="{Binding Kind, Converter={StaticResource ActivityLabel}}" FontSize="9.5" Foreground="{DynamicResource UmAccentBright}"/>
                                   </Border>
                                   <TextBlock Text="{Binding AddressShort}" FontSize="10.5" Classes="mono"
                                              Foreground="{DynamicResource UmTextDim}" VerticalAlignment="Center"/>

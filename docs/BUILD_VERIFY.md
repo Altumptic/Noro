@@ -151,9 +151,17 @@ android workload and a JDK 17).
 | Managed assemblies (`Umbrella.Wallet.*.dll`) | ✅ yes | Deterministic C# compilation. CI's `reproducible-build` job builds every commit twice, from two different paths, and fails if they differ. These are the files that derive keys, sign transactions and route traffic. |
 | Bundled .NET runtime | ✅ with the pinned SDK | Microsoft's own binaries, copied verbatim. |
 | Tor, `monero-wallet-rpc` | ✅ upstream's files | Pinned version, SHA-256 checked against the projects' **signed** sums (Tor Browser Developers `EF6E286D…3298290`, binaryFate `81AC591F…0BDF92`). See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). |
-| `Phobia.exe` apphost, single-file bundle, installer, APK | ❌ not bit-identical | Timestamps, compression and the signature itself differ between builds. |
+| Linux download (`…-linux-x64.tar.gz`), after 4.10.0 | ✅ yes, with the same .NET SDK | Files in name order, dated by the commit, no build time inside. The same CI job packs it twice, Tor and Monero included, and compares the whole archive. |
+| Windows `Phobia.exe`, installer, APK | ❌ not bit-identical | They carry a signature only the maintainer can make, and the installer records build times. |
 
-So compare what carries the logic: build the released tag, then hash the three managed DLLs from your
+**Linux:** the whole archive should match. On the released tag, with the .NET SDK that `global.json` names:
+
+```bash
+REQUIRE_HELPERS=1 bash desktop/scripts/publish-linux.sh
+sha256sum desktop/dist/linux/*.tar.gz     # compare with the published checksum
+```
+
+**Windows:** compare what carries the logic: build the released tag, then hash the three managed DLLs from your
 build and from the released installer's app folder (the portable exe bundles them inside) — they must match.
 
 ```powershell

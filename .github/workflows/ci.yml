@@ -78,6 +78,8 @@ jobs:
       # actually run. A check nobody runs decays silently, and this one underwrites a promise the
       # release page makes: that verifying a published checksum proves the binary is the source.
       - run: bash scripts/verify-reproducible-build.sh
+        env:
+          REQUIRE_HELPERS: "1"   # with the Tor and Monero a release carries
 
   supply-chain:
     name: supply-chain

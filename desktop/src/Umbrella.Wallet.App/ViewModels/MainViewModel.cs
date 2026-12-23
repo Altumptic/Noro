@@ -220,6 +220,8 @@ public partial class MainViewModel : ViewModelBase
     {
         var state = Umbrella.Wallet.Core.Safety.ConnectionStatus.Evaluate(CurrentTransportState());
         var L = Loc.Instance;
+        ConnectionSendNote = TransportGateError() ?? string.Empty;
+        OnPropertyChanged(nameof(ShowSendClearnetNote));
         OnPropertyChanged(nameof(IpModeWarning));
         OnPropertyChanged(nameof(HasIpModeWarning));
 
@@ -263,10 +265,16 @@ public partial class MainViewModel : ViewModelBase
         SelectSection("Settings");
     }
 
-    /// <summary>True when a broadcast would go over clearnet — Tor is off and the Tor-only kill-switch
-    /// isn't forcing it. Shown as an anonymity reminder on the Send review: the node you broadcast to
-    /// would see your IP, linking it to the transaction.</summary>
-    public bool ShowSendClearnetNote => !TorEnabled && !TorOnly;
+    /// <summary>True when a broadcast would go over clearnet, as the send gate judges it. Shown as an
+    /// anonymity reminder on the Send review: the node you broadcast to would see your IP, linking it to
+    /// the transaction.</summary>
+    public bool ShowSendClearnetNote =>
+        Umbrella.Wallet.Core.Safety.SendTransportGate.Evaluate(CurrentTransportState()).Reason
+            == Umbrella.Wallet.Core.Safety.SendTransportReason.Clearnet;
+
+    /// <summary>What the send gate would answer right now: empty when a payment may leave, otherwise its own
+    /// words. The line under every action that signs shows it, so the two cannot disagree (Q.4).</summary>
+    [ObservableProperty] private string _connectionSendNote = string.Empty;
 
     partial void OnTorEnabledChanged(bool value)
     {
@@ -453,8 +461,8 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Every money figure redrawn in the current <see cref="Fx"/> currency from the prices and
-    /// balances already held — no network call, so a currency change shows in the same frame.</summary>
+    /// <summary>Every money figure redrawn in the current <see cref="Fx"/> currency and the theme's colours, from the
+    /// prices and balances already held — no network call, so a change shows in the same frame.</summary>
     private void RepaintMoney()
     {
         OnPropertyChanged(nameof(CurrencySymbol));
@@ -478,9 +486,11 @@ public partial class MainViewModel : ViewModelBase
         set
         {
             if (Theming.Current == value || !Theming.IsKnown(value)) return;
+            var before = Theming.StateHexes();
             Theming.Apply(value);
+            RepaintStates(before);
             _uiSettings.Theme = value;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => { RebuildRecentActivity(); RebuildFilteredActivity(); },
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => { RepaintMoney(); RebuildRecentActivity(); RebuildFilteredActivity(); },
                 Avalonia.Threading.DispatcherPriority.Background);
             _uiSettings.Save();
             OnPropertyChanged();
@@ -488,6 +498,38 @@ public partial class MainViewModel : ViewModelBase
             // Theme changes are not real wallet events — logging them spammed the activity feed with
             // "Theme Appearance changed" rows that read like a developer log, so they're no longer logged.
         }
+    }
+
+    /// <summary>State colours are kept as values, not theme keys, so a switch has to replace each with the
+    /// new theme's colour for the same state; left alone, a dark theme's green stays on a light page.</summary>
+    private void RepaintStates(IReadOnlyList<string> before)
+    {
+        var after = Theming.StateHexes();
+        string Now(string colour)
+        {
+            for (var i = 0; i < before.Count; i++) if (before[i] == colour) return after[i];
+            return colour;
+        }
+
+        ConnectionChipColor = Now(ConnectionChipColor);
+        TorStatusColor = Now(TorStatusColor);
+        TorCheckColor = Now(TorCheckColor);
+        ProxyStatusColor = Now(ProxyStatusColor);
+        MoneroStatusColor = Now(MoneroStatusColor);
+        MoneroNodeStatusColor = Now(MoneroNodeStatusColor);
+        EndpointStatusColor = Now(EndpointStatusColor);
+        EndpointTestColor = Now(EndpointTestColor);
+        ServerSetColor = Now(ServerSetColor);
+        SyncMessageColor = Now(SyncMessageColor);
+        KeyFileMessageColor = Now(KeyFileMessageColor);
+        SecurityScoreColor = Now(SecurityScoreColor);
+        PrivacyGradeColor = Now(PrivacyGradeColor);
+        SendPrivacyColor = Now(SendPrivacyColor);
+        SendSafetyColor = Now(SendSafetyColor);
+        AssetStatusColor = Now(AssetStatusColor);
+
+        // The Receive list reads its colour when a row is drawn; a copy of the row is drawn again.
+        for (var i = 0; i < Accounts.Count; i++) Accounts[i] = Accounts[i] with { };
     }
 
     public IReadOnlyList<Theming.ThemeOption> ThemeOptions => Theming.Themes;

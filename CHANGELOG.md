@@ -31,8 +31,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 - **The window answers sooner after the password.** Bitcoin-family scans and the history read worked out their addresses
   on the window's own thread. In the headless test the longest freeze at the first unlock went from 1.15 s to 0.3–0.65 s.
 
+- **The connection line stands under every action that signs**: the send and swap reviews and staking, as well as Send
+  and Receive. When a payment would be refused because Tor or the proxy you chose is not in use, it says so before you
+  press Confirm. It is worked out from the same state as the refusal.
+- **Text is easier to read in every theme.** Hints inside fields, green amounts on the light themes and labels on
+  blue buttons were below the 4.5:1 contrast that WCAG 2.2 AA asks for. A test now measures every text on nine screens
+  in all eight themes, and checks that Tab reaches every control.
+
 ### Security
 
+- **A Polkadot server can no longer crash the wallet** with a made-up description of its data. A false length asked
+  for gigabytes of memory, and a type that contains itself was followed without end. Both are now refused.
+- **The Linux download can be rebuilt bit for bit** from its tag, Tor and Monero included, so its checksum can be checked
+  against the source and not only against the release page. CI packs every change twice and compares.
+  How: [BUILD_VERIFY.md](docs/BUILD_VERIFY.md).
 - **How many addresses a wallet has used is sealed with that wallet's own key**, on every system. It was one plain
   file for all wallets. That file is still read, and left in place: it can be what finds money on a far address.
 - **Linux: wallet names, the watchlist, your servers and proxy are sealed** with a key in the desktop's keyring, as they
@@ -40,6 +52,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Fixed
 
+- **Switching the theme recolours everything at once.** Statuses, the Market and Receive lists kept the old theme's
+  colours until they were next refreshed, and could be hard to read.
+- **"Tor is off" on the review no longer appears when your own proxy carries the payment.**
+- **A long text pasted as an address no longer freezes the window.** The XRP check took nine seconds on 200,000 characters.
 - **TON's price follows the coin's new name.** Toncoin was renamed Gram (GRAM) in mid-2026, and exchanges closed the old
   pair the wallet asked first. It now asks for GRAM, and POL for Polygon. A closed pair is no longer taken as a price.
   The coin is shown as Gram (Toncoin); its ticker here stays TON, the network's name.

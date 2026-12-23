@@ -28,7 +28,7 @@ Renaming the screens does not rename what existing installs depend on. These sta
 | Text | `#F3F4F6` |
 | Secondary text | `#9AA1AD` |
 | Inactive icons | `#7C8390` |
-| Main action | `#1677F2` with white text, pill buttons 54 px high |
+| Main action | `#136FE4` with white text (4.7:1); hover `#0F62CC`, pill buttons 54 px high |
 | Active tab, links | `#7DB6FF`, soft background `rgba(125,182,255,0.16)` |
 | Gain | `#4FD18B` on `rgba(79,209,139,0.14)` |
 | Loss | `#FF8A70` |

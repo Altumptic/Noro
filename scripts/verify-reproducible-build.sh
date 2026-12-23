@@ -7,9 +7,9 @@
 # source.
 #
 # What this does: clones the repository at the current commit into a temp directory with a DIFFERENT
-# absolute path, builds both, and compares the three assemblies that actually run. It does not compare
-# the self-contained publish output, because that also bundles the .NET runtime, which comes from
-# NuGet and is identical by construction.
+# absolute path, builds both, and compares the three assemblies that actually run. Then it packs the Linux
+# download from two clones and compares the whole archive: app, .NET runtime, Tor and Monero. The Windows
+# installer and the APK are signed, so they are not compared (docs/BUILD_VERIFY.md).
 #
 #   ./scripts/verify-reproducible-build.sh
 #
@@ -73,4 +73,22 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-echo "Reproducible: the same commit produced identical assemblies from two different paths."
+echo "Assemblies: identical from two different paths."
+echo
+
+pack() {
+  ( cd "$1" && bash desktop/scripts/publish-linux.sh >"$1/publish.log" 2>&1 ) || { cat "$1/publish.log"; exit 1; }
+  sha256sum "$1"/desktop/dist/linux/*.tar.gz | cut -d' ' -f1
+}
+
+git clone --quiet --no-hardlinks "$ROOT" "$WORK/a/longer/path"
+git -C "$WORK/a/longer/path" checkout --quiet "$COMMIT"
+echo "packing the Linux download twice…"
+tar_a="$(pack "$CLONE")"
+tar_b="$(pack "$WORK/a/longer/path")"
+if [ "$tar_a" != "$tar_b" ]; then
+  echo "NOT reproducible: the Linux archive differs, $tar_a vs $tar_b"
+  exit 1
+fi
+
+echo "Reproducible: the assemblies and the Linux download, $tar_a"

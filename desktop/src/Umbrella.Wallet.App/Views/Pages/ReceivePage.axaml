@@ -16,7 +16,7 @@
       </StackPanel>
       <TextBlock Foreground="{DynamicResource UmTextDim}" TextWrapping="Wrap" FontSize="12.5"
                  Text="{Binding [sec.receiveDesc], Source={x:Static app:Loc.Instance}}"/>
-      <controls:RouteLine MaxWidth="620" HorizontalAlignment="Left"/>
+      <controls:RouteLine ForSend="False" MaxWidth="620" HorizontalAlignment="Left"/>
       <ItemsControl ItemsSource="{Binding Accounts}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>

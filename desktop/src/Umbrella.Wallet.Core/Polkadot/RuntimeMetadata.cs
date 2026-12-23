@@ -155,6 +155,7 @@ public sealed class RuntimeMetadata
     private static List<T> Vec<T>(ScaleReader r, Func<ScaleReader, T> item)
     {
         var n = r.CompactInt();
+        if (n > r.Left) throw new FormatException("A SCALE list is longer than the data.");   // every item takes a byte or more
         var list = new List<T>(n);
         for (var i = 0; i < n; i++) list.Add(item(r));
         return list;
@@ -214,27 +215,38 @@ public sealed class RuntimeMetadata
     /// without a decoder for every event there is.</summary>
     public void Skip(ScaleReader r, int type)
     {
+        var steps = 0;
+        Skip(r, type, 0, ref steps);
+    }
+
+    // The types come from the node: one that holds itself, or billions of things of no size, would never end.
+    // A block's whole event list takes a small part of these steps.
+    private const int MaxDepth = 64, MaxSteps = 10_000_000;
+
+    private void Skip(ScaleReader r, int type, int depth, ref int steps)
+    {
+        if (depth > MaxDepth || ++steps > MaxSteps) throw new FormatException("A type is too deep or too long to read.");
         var d = Types[type];
         switch (d.Kind)
         {
             case Kind.Composite:
-                foreach (var f in d.Fields) Skip(r, f.Type);
+                foreach (var f in d.Fields) Skip(r, f.Type, depth + 1, ref steps);
                 break;
             case Kind.Variant:
                 var index = r.U8();
                 var variant = d.Variants.FirstOrDefault(v => v.Index == index)
                               ?? throw new FormatException($"Unknown variant {index}.");
-                foreach (var f in variant.Fields) Skip(r, f.Type);
+                foreach (var f in variant.Fields) Skip(r, f.Type, depth + 1, ref steps);
                 break;
             case Kind.Sequence:
                 var n = r.CompactInt();
-                for (var i = 0; i < n; i++) Skip(r, d.Element);
+                for (var i = 0; i < n; i++) Skip(r, d.Element, depth + 1, ref steps);
                 break;
             case Kind.Array:
-                for (var i = 0u; i < d.Length; i++) Skip(r, d.Element);
+                for (var i = 0u; i < d.Length; i++) Skip(r, d.Element, depth + 1, ref steps);
                 break;
             case Kind.Tuple:
-                foreach (var t in d.Tuple) Skip(r, t);
+                foreach (var t in d.Tuple) Skip(r, t, depth + 1, ref steps);
                 break;
             case Kind.Primitive:
                 r.Bytes(d.Primitive switch

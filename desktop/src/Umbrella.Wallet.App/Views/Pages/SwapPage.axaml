@@ -162,6 +162,7 @@
           <TextBlock Classes="mono" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource UmPos}" Text="{Binding SwapExpectedOut}"/>
         </StackPanel>
 
+        <controls:RouteLine/>
         <!-- Who carries the swap, and what that means for the coins in between. -->
         <Border CornerRadius="8" Padding="10,8" Background="{DynamicResource UmCardAlt}" BorderThickness="1"
                 BorderBrush="{DynamicResource UmBorder2}" IsVisible="{Binding !SwapRouteCustodial}">
