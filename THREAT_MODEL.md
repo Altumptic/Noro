@@ -342,6 +342,9 @@ hoping it is signed unread.
   asked for (40 TRX); a stake must match the amount, resource and Super Representative chosen. A note, a
   permission id, an unknown field or an expiry more than two hours away is refused. The check runs when the
   review is made and again right before signing.
+- Nano sends: a send block states the balance left, so the node's figure for the account is not taken on
+  trust. The account's latest block is read and hashed again here; a balance that block does not prove stops
+  the send before anything is signed.
 - Solana and Cosmos staking transactions are built on this machine; the Cosmos node only simulates one
   for its gas, and the account's sequence is checked again just before signing.
 - NEAR staking calls are built on this machine. Only four pool methods can be expressed, with fixed

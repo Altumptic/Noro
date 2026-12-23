@@ -181,6 +181,40 @@ public static class NanoBlocks
         return new NanoAccountState(frontier, balance, representative);
     }
 
+    /// <summary><c>block_info</c>: one block with its contents.</summary>
+    public static object BlockInfoRequest(byte[] hash) =>
+        new { action = "block_info", json_block = "true", hash = Convert.ToHexString(hash) };
+
+    /// <summary>
+    /// What a <c>block_info</c> answer says about one block of THIS account, proven by the hash: the
+    /// balance and representative are part of what is hashed, so a node that reports another figure
+    /// cannot produce a block that hashes to <paramref name="hash"/>. Null when it is not that block.
+    ///
+    /// <para>This matters for a send: a send block states the balance that is LEFT, so a balance
+    /// reported too low sends the difference along with the amount.</para>
+    /// </summary>
+    public static (BigInteger Balance, string Representative)? ReadStateBlock(JsonElement root, byte[] account, byte[] hash)
+    {
+        if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("error", out _) ||
+            !root.TryGetProperty("contents", out var contents) || contents.ValueKind != JsonValueKind.Object ||
+            !contents.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String ||
+            type.GetString() != "state")
+            return null;
+
+        var previous = HexField(contents, "previous");
+        var link = HexField(contents, "link");
+        var representative = contents.TryGetProperty("representative", out var r) && r.ValueKind == JsonValueKind.String
+            ? NanoAccounts.Normalize(r.GetString()) : null;
+        if (previous is null || link is null || representative is null ||
+            !contents.TryGetProperty("balance", out var b) || b.ValueKind != JsonValueKind.String ||
+            !BigInteger.TryParse(b.GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out var balance) ||
+            balance.GetByteCount(isUnsigned: true) > 16)
+            return null;
+
+        var computed = Hash(account, previous, NanoAccounts.TryDecode(representative)!, balance, link);
+        return computed.AsSpan().SequenceEqual(hash) ? (balance, representative) : null;
+    }
+
     /// <summary><c>receivable</c>: blocks sent to the account and not pocketed, with their amounts.</summary>
     public static object ReceivableRequest(string account, int count = 20) =>
         new { action = "receivable", account, count = count.ToString(CultureInfo.InvariantCulture), threshold = "1" };
@@ -244,6 +278,21 @@ public static class NanoBlocks
             ? h.GetString()
             : null;
     }
+
+    /// <summary>
+    /// Whether a <c>process</c> error is the node's own verdict that it will not take the block. Anything
+    /// else in an "error" field (a proxy's, a throttle's) says nothing about the block. "Gap" is left
+    /// out on purpose: a node keeps a block whose predecessor it has not seen yet and adds it later.
+    /// </summary>
+    public static bool IsRefusal(string error) =>
+        Refusals.Any(r => error.Contains(r, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string[] Refusals =
+    [
+        "Fork", "Bad signature", "Negative spend", "Unreceivable", "Balance and amount delta",
+        "cannot follow the previous", "Block work is", "work is less than", "insufficient work",
+        "Invalid block", "Block is invalid", "for given subtype", "burn account",
+    ];
 
     /// <summary>
     /// A signed block, work attached. <paramref name="previous"/> is all zeros for an account's first

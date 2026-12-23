@@ -29,10 +29,19 @@ public sealed record NanoSendResult(bool Ok, string? Hash, string? Error, bool U
 ///
 /// <para>There is no fee. A new account's first block names a representative — the one its first
 /// payment's sender uses, so the choice is the network's own, not this wallet's.</para>
+///
+/// <para>The node is not taken at its word for the balance: the account's latest block is read and its
+/// hash recomputed (<see cref="NanoBlocks.ReadStateBlock"/>), because a send block says what is LEFT.</para>
 /// </summary>
-public sealed class NanoSender
+/// <param name="work">Proof of work for a root and a threshold; a test supplies its own.</param>
+public sealed class NanoSender(
+    HttpClient? http = null, TimeProvider? time = null, Func<byte[], ulong, CancellationToken, ulong>? work = null)
 {
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private HttpClient Http => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private TimeProvider Time => time ?? TimeProvider.System;
+    private Func<byte[], ulong, CancellationToken, ulong> Work => work ?? NanoBlocks.GenerateWork;
+
+    private const string NoAnswer = "The Nano node did not answer — try again in a moment.";
 
     /// <summary>When no first payment names one: a long-running public representative.</summary>
     public const string FallbackRepresentative = "nano_1natrium1o3z5519ifou7xii8crpxpk8y65qmkih8e8bpsjri651oza8imdd";
@@ -62,9 +71,18 @@ public sealed class NanoSender
         if (amountRaw <= 0) return (null, "Enter an amount above zero.");
 
         using var info = await PostAsync(NanoBlocks.AccountInfoRequest(NanoAccounts.Normalize(from)!), ct);
-        if (info is null) return (null, "The Nano node did not answer — try again in a moment.");
+        if (info is null) return (null, NoAnswer);
         var state = NanoBlocks.ParseAccountInfo(info.RootElement, out var unopened);
         if (state is null && !unopened) return (null, "The Nano node could not read this account.");
+        if (state is not null)
+        {
+            using var latest = await PostAsync(NanoBlocks.BlockInfoRequest(state.Frontier), ct);
+            if (latest is null) return (null, NoAnswer);
+            var block = NanoBlocks.ReadStateBlock(latest.RootElement, NanoAccounts.TryDecode(from)!, state.Frontier);
+            if (block is null || block.Value.Balance != state.Balance)
+                return (null, "The Nano node's figures for this account do not match its latest block. Nothing was sent.");
+            state = state with { Representative = block.Value.Representative };
+        }
 
         using var pending = await PostAsync(NanoBlocks.ReceivableRequest(NanoAccounts.Normalize(from)!), ct);
         var receivable = pending is null ? [] : NanoBlocks.ParseReceivable(pending.RootElement);
@@ -109,71 +127,90 @@ public sealed class NanoSender
             var pay = quote.Receivable[i];
             progress?.Report(("pocket", i + 1, quote.ToPocket));
             balance += pay.Amount;
-            var work = await Task.Run(() => NanoBlocks.GenerateWork(
+            var nonce = await Task.Run(() => Work(
                 NanoBlocks.WorkRoot(previous, publicKey), NanoBlocks.ReceiveThreshold, ct), ct);
-            var block = NanoBlocks.Build(privateKey, previous, quote.Representative, balance, pay.Hash, work);
+            var block = NanoBlocks.Build(privateKey, previous, quote.Representative, balance, pay.Hash, nonce);
             var opening = previous.All(b => b == 0);
-            var (hash, error, unclear) = await ProcessAsync(block, opening ? "open" : "receive", ct);
-            if (hash is null)
+            var (taken, _, _) = await ProcessAsync(block, opening ? "open" : "receive", ct);
+            // Whatever happened to this receive block, the payment itself was never built.
+            if (!taken)
                 return new NanoSendResult(false, null,
-                    $"Could not pocket a received payment first: {error}", unclear);
+                    "A received payment could not be pocketed first, so your payment was not sent. Try again in a moment.");
             previous = block.Hash;
         }
 
         progress?.Report(("work", 0, 0));
-        var sendWork = await Task.Run(() => NanoBlocks.GenerateWork(previous, NanoBlocks.SendThreshold, ct), ct);
+        var sendWork = await Task.Run(() => Work(previous, NanoBlocks.SendThreshold, ct), ct);
         var send = NanoBlocks.Build(privateKey, previous, quote.Representative, balance - quote.AmountRaw,
             NanoAccounts.TryDecode(quote.To)!, sendWork);
 
         progress?.Report(("publish", 0, 0));
         var (sent, sendError, sendUnclear) = await ProcessAsync(send, "send", ct);
-        return sent is null
-            ? new NanoSendResult(false, null, sendError, sendUnclear)
-            : new NanoSendResult(true, sent, null);
+        var id = Convert.ToHexString(send.Hash);
+        // An unclear send keeps the block's hash: it is what the user looks up before trying again.
+        return new NanoSendResult(sent, sent || sendUnclear ? id : null, sendError, sendUnclear);
     }
 
     /// <summary>
-    /// Publishes a block. "Old block" means the node already has it — it went out earlier (a retry after a
-    /// lost answer), which is success with this block's own hash.
+    /// Publishes a block. Taken means the node named THIS block, or said "Old block" (it went out
+    /// earlier). A refusal is only the node's own verdict on the block; anything else — no answer, a
+    /// busy or broken gateway, words that are not about the block — is followed by asking the node for
+    /// the block itself, and stays unclear when it does not have it.
     /// </summary>
-    private static async Task<(string? Hash, string? Error, bool Unclear)> ProcessAsync(
+    private async Task<(bool Taken, string? Error, bool Unclear)> ProcessAsync(
         NanoStateBlock block, string subtype, CancellationToken ct)
     {
-        HttpResponseMessage response;
+        string why;
         try
         {
-            response = await Http.PostAsJsonAsync(Root, NanoBlocks.ProcessRequest(block, subtype), ct);
+            using var response = await Http.PostAsJsonAsync(Root, NanoBlocks.ProcessRequest(block, subtype), ct);
+            var status = (int)response.StatusCode;
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            var hash = NanoBlocks.ParseProcessed(doc.RootElement, out var error);
+            if (string.Equals(hash, Convert.ToHexString(block.Hash), StringComparison.OrdinalIgnoreCase))
+                return (true, null, false);
+            if (error is not null && error.Contains("Old block", StringComparison.OrdinalIgnoreCase))
+                return (true, null, false);
+            if (error is not null && status != 429 && status < 500 && NanoBlocks.IsRefusal(error))
+                return (false, $"The Nano node refused the block: {error}", false);
+            why = error is null
+                ? "The Nano node's answer could not be read. Check the account before sending again."
+                : $"The Nano node did not say whether it took the block ({error}). Check the account before sending again.";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
+        catch (JsonException)
+        {
+            why = "The Nano node's answer could not be read. Check the account before sending again.";
+        }
         catch (Exception ex)
         {
             // The block may have reached the node before the connection failed.
-            return (null, $"No answer from the Nano node ({ex.Message}). Check the account before sending again.", true);
+            why = $"No answer from the Nano node ({ex.Message}). Check the account before sending again.";
         }
 
-        using (response)
+        return await HoldsAsync(block, ct) ? (true, null, false) : (false, why, true);
+    }
+
+    /// <summary>Asks a few times whether the node has the block after all.</summary>
+    private async Task<bool> HoldsAsync(NanoStateBlock block, CancellationToken ct)
+    {
+        var account = NanoAccounts.TryDecode(block.Account)!;
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            try
-            {
-                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-                var hash = NanoBlocks.ParseProcessed(doc.RootElement, out var error);
-                if (hash is not null) return (hash, null, false);
-                if (error is not null && error.Contains("Old block", StringComparison.OrdinalIgnoreCase))
-                    return (Convert.ToHexString(block.Hash), null, false);
-                return (null, $"The Nano node refused the block: {error}", false);
-            }
-            catch (JsonException)
-            {
-                return (null, "The Nano node's answer could not be read. Check the account before sending again.", true);
-            }
+            await Task.Delay(TimeSpan.FromSeconds(2), Time, ct);
+            using var doc = await PostAsync(NanoBlocks.BlockInfoRequest(block.Hash), ct);
+            if (doc is not null && NanoBlocks.ReadStateBlock(doc.RootElement, account, block.Hash) is not null)
+                return true;
         }
+
+        return false;
     }
 
     /// <summary>The representative named by the account that sent a block — for a new account's first block.</summary>
-    private static async Task<string?> RepresentativeOfAsync(byte[] blockHash, CancellationToken ct)
+    private async Task<string?> RepresentativeOfAsync(byte[] blockHash, CancellationToken ct)
     {
         using var doc = await PostAsync(new { action = "block_info", json_block = "true", hash = Convert.ToHexString(blockHash) }, ct);
         if (doc is null || !doc.RootElement.TryGetProperty("contents", out var contents)) return null;
@@ -181,7 +218,7 @@ public sealed class NanoSender
         return NanoAccounts.Normalize(rep);
     }
 
-    private static async Task<JsonDocument?> PostAsync(object request, CancellationToken ct)
+    private async Task<JsonDocument?> PostAsync(object request, CancellationToken ct)
     {
         try
         {
