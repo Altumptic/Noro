@@ -206,7 +206,7 @@ Finally, compile the installer:
 ```bash
 dotnet publish desktop/src/Umbrella.Wallet.App/Umbrella.Wallet.App.csproj \
   -c Release -r linux-x64 --self-contained true -o dist/linux
-tar -czf PhobiaWallet-4.10.0-linux-x64.tar.gz -C dist/linux .
+tar -czf PhobiaWallet-4.10.1-linux-x64.tar.gz -C dist/linux .
 ```
 
 ## Android
@@ -233,11 +233,11 @@ it in step with `VERSION`.
 Publish a `SHA256SUMS-<version>.txt` next to the artifacts so people can verify what they downloaded:
 
 ```powershell
-Get-FileHash .\PhobiaWallet-Setup-4.10.0.exe -Algorithm SHA256
+Get-FileHash .\PhobiaWallet-Setup-4.10.1.exe -Algorithm SHA256
 ```
 
 ```bash
-sha256sum PhobiaWallet-Setup-4.10.0.exe PhobiaWallet-4.10.0-win-x64-portable.exe \
+sha256sum PhobiaWallet-Setup-4.10.1.exe PhobiaWallet-4.10.1-win-x64-portable.exe \
   > SHA256SUMS-4.6.0.txt
 ```
 

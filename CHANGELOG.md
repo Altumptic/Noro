@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [4.10.1] — 24 December 2026
+
+A point release: staking on NEAR, Cardano, Polkadot and TON, your own Electrum server, a number pad on the send form,
+sealed address counters and (on Linux) sealed wallet names, easier-to-read themes, and a recovery practice. None of the
+staking calls has been sent on mainnet from this wallet yet; each section says so.
+
 ### Added
 
 - **A number pad on the send form** on a phone (Android, and the phone layout on a desktop). It only edits the
