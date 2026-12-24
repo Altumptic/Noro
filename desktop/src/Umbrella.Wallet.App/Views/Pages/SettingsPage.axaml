@@ -1305,6 +1305,29 @@
       </StackPanel>
     </Border>
 
+    <!-- Rules and documents: only links to the project's own published documents. -->
+    <Border Classes="card" IsVisible="{Binding IsTabGuide}">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="eyebrow" Text="{Binding [about.rules], Source={x:Static app:Loc.Instance}}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [first.readTermsShort], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding TermsUrl}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [first.readPrivacyShort], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding PrivacyPolicyUrl}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [about.securityPolicy], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding SecurityPolicyUrl}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [about.support], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding SupportUrl}"/>
+        <TextBlock HorizontalAlignment="Center" Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource UmTextMuted}"
+                   Text="{Binding AppVersionLabel}"/>
+        <TextBlock HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource UmTextMuted}"
+                   Text="{Binding CopyrightLine}"/>
+      </StackPanel>
+    </Border>
+
     <!-- About this build: who published it, under what licence, and where the real
          copies live. A look-alike build keeping the name is the attack the user is asked
          to watch for, so the publisher is named in the app, not only in the installer. -->
