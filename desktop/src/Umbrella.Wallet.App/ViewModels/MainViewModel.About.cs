@@ -46,5 +46,7 @@ public partial class MainViewModel
     public string ReleasesUrl => "https://github.com/Altumptic/Noro/releases";
     public string LicenseUrl => "https://github.com/Altumptic/Noro/blob/main/LICENSE";
     public string TrademarkUrl => "https://github.com/Altumptic/Noro/blob/main/TRADEMARK_POLICY.md";
+    public string SecurityPolicyUrl => "https://github.com/Altumptic/Noro/blob/main/SECURITY.md";
+    public string SupportUrl => "https://github.com/Altumptic/Noro/blob/main/CONTACT.md";
     public string NoticesUrl => "https://github.com/Altumptic/Noro/blob/main/THIRD_PARTY_NOTICES.md";
 }
