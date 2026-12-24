@@ -6,7 +6,8 @@
 |---|---|
 | **GitHub (source & releases)** | [github.com/Altumptic/Noro](https://github.com/Altumptic/Noro) |
 | **Website** | [altumptic.com](https://altumptic.com) |
-| **Email** | altumptic@gmail.com |
+| **Email (general)** | [contact@altumptic.com](mailto:contact@altumptic.com) |
+| **Email (security reports)** | [security@altumptic.com](mailto:security@altumptic.com) — encrypt anything sensitive with the [PGP key](https://altumptic.com/.well-known/pgp-key.txt) |
 | **GitHub Sponsors** | [github.com/sponsors/thefear078](https://github.com/sponsors/thefear078) |
 | **Telegram (official product)** | [t.me/NoroStat](https://t.me/NoroStat) |
 | **Security (private)** | [Security advisories](https://github.com/Altumptic/Noro/security/advisories/new) |
