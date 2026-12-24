@@ -1,7 +1,7 @@
 # Noro — roadmap
 
-**Product version:** 4.10.1, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.1](https://github.com/Altumptic/Noro/releases/tag/v4.10.1), 2026-12-24.  
+**Product version:** 4.10.2, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.2](https://github.com/Altumptic/Noro/releases/tag/v4.10.2), 2026-12-24.  
 **Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).

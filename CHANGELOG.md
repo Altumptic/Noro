@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [4.10.2] — 24 December 2026
+
+### Changed
+
+- **Where to write.** Security reports go to **security@altumptic.com** (with the PGP key) and everything else to
+  **contact@altumptic.com**. They are in `security.txt`, SECURITY.md, CONTACT.md and the docs, in Settings → Guide (as text you
+  can select and copy), and in the installer's publisher, support and contact fields. The wallet still opens only `https://`
+  links, so an address is shown, not clicked.
+
 ## [4.10.1] — 24 December 2026
 
 A point release: staking on NEAR, Cardano, Polkadot and TON, your own Electrum server, a number pad on the send form,
