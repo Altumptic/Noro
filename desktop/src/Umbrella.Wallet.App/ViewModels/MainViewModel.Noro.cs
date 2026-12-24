@@ -17,6 +17,19 @@ public partial class MainViewModel
 {
     private bool _securityTipDismissed;
 
+    /// <summary>A key of the on-screen number pad on the send form: edits whichever amount box is showing.
+    /// The text it builds still goes through <c>AmountInput</c> like a typed amount.</summary>
+    /// <summary>The number pad is for a phone: on Android, and in the phone layout on a desktop.</summary>
+    public bool ShowAmountKeypad => IsPhone || MobileMode;
+
+    [RelayCommand]
+    private void PressAmountKey(string? key)
+    {
+        if (string.IsNullOrEmpty(key) || HasSwapPayment) return;
+        if (SendAmountInFiat) SendFiatAmount = AmountKeypad.Press(SendFiatAmount, key);
+        else SendAmount = AmountKeypad.Press(SendAmount, key);
+    }
+
     /// <summary>The first letter of the open wallet's name, for its round avatar.</summary>
     public string ActiveWalletInitial
     {
