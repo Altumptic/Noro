@@ -1336,6 +1336,12 @@
         <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
                 Content="{Binding [about.support], Source={x:Static app:Loc.Instance}}"
                 Command="{Binding OpenUrlCommand}" CommandParameter="{Binding SupportUrl}"/>
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4" Margin="0,8,0,0">
+          <TextBlock Foreground="{DynamicResource UmTextMuted}" FontSize="12" Text="{Binding [about.contact], Source={x:Static app:Loc.Instance}}"/>
+          <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Text="{Binding ContactEmail}"/>
+          <TextBlock Grid.Row="1" Foreground="{DynamicResource UmTextMuted}" FontSize="12" Text="{Binding [about.securityReports], Source={x:Static app:Loc.Instance}}"/>
+          <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="mono" FontSize="12" Text="{Binding SecurityEmail}"/>
+        </Grid>
         <TextBlock HorizontalAlignment="Center" Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource UmTextMuted}"
                    Text="{Binding AppVersionLabel}"/>
         <TextBlock HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource UmTextMuted}"

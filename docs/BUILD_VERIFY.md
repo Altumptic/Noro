@@ -18,7 +18,7 @@ that already has files). If a file on a release page ever changes, that is the s
 
 ## A. Checksum
 
-Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.1.txt`)
+Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.2.txt`)
 listing every file on the page, the SBOM included. A beta also carries the same files under the names older
 copies' updaters look for (`PhobiaWallet-Setup-Beta.exe` with a signed `SHA256SUMS-Beta.txt`, and
 `PhobiaWallet-Setup-Beta-10.exe` with `SHA256SUMS-Beta-10.txt`). The release workflow writes it only after checking
@@ -26,12 +26,12 @@ the set of files is complete, and checks every line against the file before publ
 
 ```bash
 # Linux / macOS, in the folder with the download and the sums file
-sha256sum -c SHA256SUMS-4.10.1.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.2.txt --ignore-missing
 ```
 
 ```powershell
 # Windows: compare with the matching line of the sums file
-Get-FileHash .\PhobiaWallet-Setup-4.10.1.exe -Algorithm SHA256
+Get-FileHash .\PhobiaWallet-Setup-4.10.2.exe -Algorithm SHA256
 ```
 
 A mismatch means: do not run it. A match proves the file is the one on the page — not who put it there.
@@ -55,7 +55,7 @@ whose secrets hold any other key, or no key, fails instead of publishing.
 **Windows** (PowerShell):
 
 ```powershell
-Get-AuthenticodeSignature .\PhobiaWallet-Setup-4.10.1.exe |
+Get-AuthenticodeSignature .\PhobiaWallet-Setup-4.10.2.exe |
   Format-List Status, @{n='Thumbprint';e={$_.SignerCertificate.Thumbprint}}, @{n='Timestamped';e={[bool]$_.TimeStamperCertificate}}
 ```
 
@@ -69,7 +69,7 @@ pipeline needs then: [CODE_SIGNING.md](CODE_SIGNING.md).
 **Android** (any machine with the Android SDK's build-tools):
 
 ```bash
-apksigner verify --print-certs PhobiaWallet-4.10.1-android.apk
+apksigner verify --print-certs PhobiaWallet-4.10.2-android.apk
 ```
 
 `Signer #1 certificate SHA-256 digest` must equal the fingerprint above. Android itself enforces it from
@@ -82,8 +82,8 @@ updater makes before it downloads anything:
 
 ```bash
 curl -LO https://raw.githubusercontent.com/Altumptic/Noro/main/keys/phobia-release-signing.pem
-openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.1.txt.sig SHA256SUMS-4.10.1.txt
-sha256sum -c SHA256SUMS-4.10.1.txt --ignore-missing
+openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.2.txt.sig SHA256SUMS-4.10.2.txt
+sha256sum -c SHA256SUMS-4.10.2.txt --ignore-missing
 ```
 
 `Verified OK`, then `OK` for each file you downloaded. The key file is the public key of the certificate
@@ -107,14 +107,14 @@ December 2026. Use the name that fits the release:
 | 4.10.0-beta.6 and older | `thefear078/Phobia-Wallet` |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.1.exe --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-Setup-4.10.2.exe --repo Altumptic/Noro
 ```
 
 Since 4.10.0-beta.6 the signed attestation itself is on the release page too, as
 `provenance-<label>.sigstore.json`, so it can be checked without asking GitHub for it:
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.1.exe --repo Altumptic/Noro --bundle provenance-4.10.1.sigstore.json
+gh attestation verify PhobiaWallet-Setup-4.10.2.exe --repo Altumptic/Noro --bundle provenance-4.10.2.sigstore.json
 ```
 
 Each release also carries `PhobiaWallet-<label>-sbom.spdx.json`: every package that release builds from,
@@ -128,7 +128,7 @@ You need the .NET SDK pinned in [`global.json`](../global.json) (8.0.423, latest
 ```bash
 git clone https://github.com/Altumptic/Noro.git
 cd Noro
-git checkout v4.10.1          # the tag on the release page — never a moving branch
+git checkout v4.10.2          # the tag on the release page — never a moving branch
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live&Category!=Keyring"
 ```
 
@@ -151,7 +151,7 @@ android workload and a JDK 17).
 | Managed assemblies (`Umbrella.Wallet.*.dll`) | ✅ yes | Deterministic C# compilation. CI's `reproducible-build` job builds every commit twice, from two different paths, and fails if they differ. These are the files that derive keys, sign transactions and route traffic. |
 | Bundled .NET runtime | ✅ with the pinned SDK | Microsoft's own binaries, copied verbatim. |
 | Tor, `monero-wallet-rpc` | ✅ upstream's files | Pinned version, SHA-256 checked against the projects' **signed** sums (Tor Browser Developers `EF6E286D…3298290`, binaryFate `81AC591F…0BDF92`). See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). |
-| Linux download (`…-linux-x64.tar.gz`), after 4.10.1 | ✅ yes, with the same .NET SDK | Files in name order, dated by the commit, no build time inside. The same CI job packs it twice, Tor and Monero included, and compares the whole archive. |
+| Linux download (`…-linux-x64.tar.gz`), after 4.10.2 | ✅ yes, with the same .NET SDK | Files in name order, dated by the commit, no build time inside. The same CI job packs it twice, Tor and Monero included, and compares the whole archive. |
 | Windows `Phobia.exe`, installer, APK | ❌ not bit-identical | They carry a signature only the maintainer can make, and the installer records build times. |
 
 **Linux:** the whole archive should match. On the released tag, with the .NET SDK that `global.json` names:

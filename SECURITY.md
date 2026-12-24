@@ -18,7 +18,7 @@ wallet is a race between the fix and whoever reads it first.
 
 If GitHub advisories are not available to you, contact [t.me/NoroStat](https://t.me/NoroStat)
 and ask for a private channel. Do not put details in a public chat. The same contacts are in
-[`.well-known/security.txt`](.well-known/security.txt). By email: [altumptic@gmail.com](mailto:altumptic@gmail.com); encrypt anything sensitive with the
+[`.well-known/security.txt`](.well-known/security.txt). By email: [security@altumptic.com](mailto:security@altumptic.com); encrypt anything sensitive with the
 [Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt), fingerprint `117B A978 F332 80B5 12EE  84B5 D278 3C4F DE43 0CA6`.
 
 ### What to include
@@ -145,7 +145,7 @@ CA-issued one replaces it, so Windows still shows an unknown publisher; the thum
 | Signed checksum list `SHA256SUMS-<label>.txt.sig` | 4.10.0-beta.7, 2026-12-10 |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.1.exe --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-Setup-4.10.2.exe --repo Altumptic/Noro
 ```
 
 That checks, against a public transparency log rather than against anything we say, that those exact

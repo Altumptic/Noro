@@ -1,7 +1,7 @@
 # Noro — roadmap
 
-**Product version:** 4.10.1, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.1](https://github.com/Altumptic/Noro/releases/tag/v4.10.1), 2026-12-24.  
+**Product version:** 4.10.2, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.2](https://github.com/Altumptic/Noro/releases/tag/v4.10.2), 2026-12-24.  
 **Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
@@ -113,7 +113,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | R.4 | Reproducible installers (R.1 in the old numbering) | 🟡 Managed assemblies and, after 4.10.0, the whole Linux download are byte-identical (CI). The Windows installer and the APK are not: they are signed. |
 | R.5 | Linux package signing with PGP (L.6) | ⏳ Needed for Flatpak, Snap and distribution repositories. |
 | R.6 | Store compliance (L.4, L.5, L.7) | 📅 L.4 at store submission. L.5 and L.7 after legal review. See §10. |
-| R.7 | Security email address (PSB E-2) | ✅ altumptic@gmail.com with a PGP key, closed 2026-12-10. |
+| R.7 | Security email address (PSB E-2) | ✅ security@altumptic.com with a PGP key (first altumptic@gmail.com, closed 2026-12-10; moved to the domain address 2026-12-24). |
 | R.8 | `security.txt` on a website (PSB E-3) | ✅ [altumptic.com/.well-known/security.txt](https://altumptic.com/.well-known/security.txt), closed 2026-12-10. |
 | R.9 | MD5 in the Monero daemon's login (PSB E-4) | Upstream behaviour. Review 2027-04-30. |
 
