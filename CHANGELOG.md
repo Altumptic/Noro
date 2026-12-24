@@ -8,6 +8,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ### Added
 
+- **A number pad on the send form** on a phone (Android, and the phone layout on a desktop). It only edits the
+  amount box; the text it builds is read by `AmountInput` like a typed amount, and it refuses a second separator,
+  a leading zero, more than 18 decimals and anything that is not a digit (`AmountKeypadTests`).
+
+### Added
+
 - **NEAR staking.** Stake with a validator's pool, unstake part or all, and withdraw about 30 hours later, on the
   Staking page next to TRX, SOL and ATOM. The calls are checked against three real mainnet transactions; no stake has
   been made from this wallet on mainnet yet.

@@ -1038,6 +1038,7 @@ public partial class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(FormPageMinWidth));
             OnPropertyChanged(nameof(QuickActionColumns));
             OnPropertyChanged(nameof(ShowSideRail));
+            OnPropertyChanged(nameof(ShowAmountKeypad));
             if (!value) IsMoreSheetOpen = false;
             if (IsUnlocked) PushActivity("Settings", "Layout", value ? "mobile" : "desktop", "changed", "now");
         }
