@@ -34,26 +34,26 @@
 
 ## 2. Завантаження й перевірка
 
-Файли — на [сторінці релізу](https://github.com/Altumptic/Noro/releases/tag/v4.10.3):
+Файли — на [сторінці релізу](https://github.com/Altumptic/Noro/releases/tag/v4.10.4):
 
 | Система | Файл |
 |---|---|
-| Windows, інсталятор | `PhobiaWallet-Setup-4.10.3.exe` |
-| Windows, портативна версія | `PhobiaWallet-4.10.3-win-x64-portable.exe` |
-| Linux | `PhobiaWallet-4.10.3-linux-x64.tar.gz` |
-| Android | `PhobiaWallet-4.10.3-android.apk` |
-| Контрольні суми | `SHA256SUMS-4.10.3.txt` |
+| Windows, інсталятор | `PhobiaWallet-Setup-4.10.4.exe` |
+| Windows, портативна версія | `PhobiaWallet-4.10.4-win-x64-portable.exe` |
+| Linux | `PhobiaWallet-4.10.4-linux-x64.tar.gz` |
+| Android | `PhobiaWallet-4.10.4-android.apk` |
+| Контрольні суми | `SHA256SUMS-4.10.4.txt` |
 
 Перевірте файл перед запуском:
 
 ```powershell
-# Windows PowerShell: порівняйте з рядком у SHA256SUMS-4.10.3.txt
-Get-FileHash .\PhobiaWallet-Setup-4.10.3.exe -Algorithm SHA256
+# Windows PowerShell: порівняйте з рядком у SHA256SUMS-4.10.4.txt
+Get-FileHash .\PhobiaWallet-Setup-4.10.4.exe -Algorithm SHA256
 ```
 
 ```bash
 # Linux
-sha256sum -c SHA256SUMS-4.10.3.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.4.txt --ignore-missing
 ```
 
 Кожен файл має ще й атестацію збірки GitHub: `gh attestation verify <файл> --repo Altumptic/Noro`.
@@ -241,8 +241,8 @@ Polygon описано в розділі «Інші мережі» — стей�
 Той самий гаманець на телефоні (бета): ті самі ключі, код підпису, монети й сторінки, лише розкладені
 під телефон. Фраза, створена на телефоні, відновлюється на комп'ютері — і навпаки.
 
-- **Встановлення:** зі сторінки релізу завантажте `PhobiaWallet-4.10.3-android.apk` (Android 7.0+),
-  звірте SHA256 з `SHA256SUMS-4.10.3.txt`, відкрийте файл і один раз дозвольте браузеру чи файловому
+- **Встановлення:** зі сторінки релізу завантажте `PhobiaWallet-4.10.4-android.apk` (Android 7.0+),
+  звірте SHA256 з `SHA256SUMS-4.10.4.txt`, відкрийте файл і один раз дозвольте браузеру чи файловому
   менеджеру встановлювати застосунки.
 - **Головний екран:** угорі перемикач гаманців, сканер (відкриває Отримати) і налаштування; баланс зі зміною за
   добу (око ховає суми); Отримати / Надіслати / Обмін / Купити; ваші монети картками. «Ще» відкриває швидкі дії:

@@ -169,6 +169,54 @@ public sealed class KeyFileTests : IDisposable
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Vault().UnlockAsync("a-brand-new-password-2026"));
     }
 
+    /// <summary>A lock (idle, minimised, Ctrl+L) while the wallets are being rewritten forgets the key file
+    /// and must not leave them on two passwords, or some of them without the second factor.</summary>
+    [Fact]
+    public async Task A_lock_during_a_password_change_still_changes_every_wallet_the_same_way()
+    {
+        const string next = "a-second-password-2026";
+        TestDataIsolation.RestoreBaselineSettings();
+        var vm = new MainViewModel(Vault());
+        vm.Password = Password;
+        vm.ConfirmPassword = Password;
+        await vm.CreateWalletCommand.ExecuteAsync(null);
+        vm.ConfirmPhraseBackupCommand.Execute(null);
+        vm.NewWalletLabel = "Second";
+        vm.BeginAddWalletCommand.Execute(null);
+        await vm.CreateWalletCommand.ExecuteAsync(null);
+        vm.ConfirmPhraseBackupCommand.Execute(null);
+        await BackgroundRefresh.SettleAsync(vm);
+
+        var keyPath = Path.Combine(_dir, "phobia.phobiakey");
+        vm.PickFileAsync = (_, _, _) => Task.FromResult<string?>(keyPath);
+        vm.KeyFilePassword = Password;
+        await vm.EnableKeyFileCommand.ExecuteAsync(null);
+        var secret = KeyFileFactor.Current()!;
+
+        var registry = (WalletRegistry)typeof(MainViewModel)
+            .GetField("_registry", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(vm)!;
+        var paths = registry.Wallets.Select(registry.VaultPathFor).Distinct().ToList();
+        Assert.Equal(2, paths.Count);
+
+        vm.ChangePwCurrent = Password;
+        vm.ChangePwNew = vm.ChangePwConfirm = next;
+        var change = vm.ChangePasswordCommand.ExecuteAsync(null);
+        vm.LockVault();   // the first vault is still being opened
+        await change;
+
+        Assert.False(vm.IsUnlocked);
+        Assert.False(vm.HasSessionPassword);
+        Assert.Empty(vm.ChangePwNew);
+        foreach (var path in paths)
+        {
+            KeyFileFactor.Use(null);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => new EncryptedFileSeedVault(path).UnlockAsync(next));
+            KeyFileFactor.Use(secret);
+            await new EncryptedFileSeedVault(path).UnlockAsync(next);
+        }
+    }
+
     [Fact]
     public async Task In_the_wallet_turn_it_on_lock_and_open_with_and_without_the_file()
     {

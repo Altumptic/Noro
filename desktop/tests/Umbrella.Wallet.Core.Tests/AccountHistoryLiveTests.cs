@@ -79,7 +79,7 @@ public sealed class AccountHistoryLiveTests
         Assert.All(rows, r => Assert.StartsWith("https://www.mintscan.io/cosmos/tx/", r.Explorer));
     }
 
-    public static TheoryData<int> EvmSideSources() => new() { 0, 1, 2 };
+    public static TheoryData<int> EvmSideSources() => new() { 0, 1 };
 
     [Theory]
     [MemberData(nameof(EvmSideSources))]
@@ -94,7 +94,7 @@ public sealed class AccountHistoryLiveTests
         Assert.All(rows, r => Assert.StartsWith(explorer, r.Explorer));
     }
 
-    public static TheoryData<int> EvmEventSources() => new() { 0, 1, 2, 3, 4 };
+    public static TheoryData<int> EvmEventSources() => new() { 0, 1, 2, 3, 4, 5 };
 
     [Theory]
     [MemberData(nameof(EvmEventSources))]

@@ -1,7 +1,7 @@
 # Noro — roadmap
 
-**Product version:** 4.10.3, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.3](https://github.com/Altumptic/Noro/releases/tag/v4.10.3), 2026-12-25.  
+**Product version:** 4.10.4, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.4](https://github.com/Altumptic/Noro/releases/tag/v4.10.4), 2026-12-25.  
 **Status date:** 2026-12-25. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
@@ -228,6 +228,7 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-12-23 | 4.10.0-beta.10 released: the Noro name and look. 4.10.0 prepared: 128 MiB vaults, Silent Payments sending, price alerts, older history, THORChain swaps followed |
 | 2026-12-24 | 4.10.1 and 4.10.2: staking on NEAR, Cardano, Polkadot and TON, own Electrum server, new contact addresses |
 | 2026-12-25 | 4.10.3: TRON payments checked before signing (PHB-2026-15), Nano explorer links |
+| 2026-12-25 | 4.10.4: Dogecoin coins proven before signing (PHB-2026-16), password change survives a lock (PHB-2026-17), balances kept when a server is silent |
 
 ---
 

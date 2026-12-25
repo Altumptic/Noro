@@ -145,7 +145,7 @@ CA-issued one replaces it, so Windows still shows an unknown publisher; the thum
 | Signed checksum list `SHA256SUMS-<label>.txt.sig` | 4.10.0-beta.7, 2026-12-10 |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.3.exe --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-Setup-4.10.4.exe --repo Altumptic/Noro
 ```
 
 That checks, against a public transparency log rather than against anything we say, that those exact
@@ -185,6 +185,8 @@ Process: **[SECURITY/COORDINATED_DISCLOSURE.md](SECURITY/COORDINATED_DISCLOSURE.
 
 | Date | ID | Severity | Fixed in |
 |---|---|---|---|
+| 2026-12-25 | PHB-2026-17: a lock during a password change could leave a wallet without its key file or on the old password | Low | 4.10.4 |
+| 2026-12-25 | PHB-2026-16: a Dogecoin server could understate a coin and have the difference paid as the fee (**update before sending DOGE**) | Medium | 4.10.4 |
 | 2026-12-25 | PHB-2026-15: a TRON payment was signed as the server built it, without checking it against the one reviewed (**update before sending on TRON**) | Medium | 4.10.3 |
 | 2026-12-23 | PHB-2026-14: the Monero service kept its old route after Tor or a proxy was switched on, exposing the IP address to the Monero node | Medium | 4.10.0 |
 | 2026-12-20 | PHB-2026-13: an older signed beta could be offered as a newer one (reported by Mohamad Pahrulroji; affects beta.7 and beta.8, **update them by hand**) | Medium | 4.10.0-beta.9 |

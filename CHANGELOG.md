@@ -6,6 +6,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [4.10.4] — 25 December 2026
+
+A security release. **If you hold Dogecoin, or use a key file, update before the next payment or password change.**
+
+### Security
+
+- **A Dogecoin server can no longer turn your change into the miner's fee.** A Dogecoin signature does not cover
+  what a coin is worth, so before signing the wallet now reads the transaction that made each coin and refuses
+  when the value differs (`DogeCoinProofTests`). PHB-2026-16; versions 4.5.0 to 4.10.3 are affected. No exploitation
+  known.
+- **A lock during a password change no longer splits the wallets.** With a key file on, locking (idle, minimised,
+  Ctrl+L) while the wallets were being rewritten could leave one without the key file and others on the old password.
+  The passwords and the key file are now taken before the first wallet, and the form is emptied at lock
+  (`KeyFileTests`). PHB-2026-17; versions 4.10.0-beta.7 to 4.10.3 are affected.
+
+### Fixed
+
+- **A balance no longer shrinks or disappears when a public server does not answer.** A scan that reached only some
+  addresses never lowers a figure, and token and exchange rows stay, marked as last known.
+- **Large hex balances read correctly.** One ETH could read as a negative amount.
+- **The main Ethereum tokens no longer depend on one indexer:** they are read from the token contracts.
+- **History on Optimism and zkSync Era reads again.** The explorers used before began answering programs with a
+  bot check. Optimism (ETH and tokens) is now read from 3xpl, zkSync Era (ETH) from the network's own explorer API.
+
 ## [4.10.3] — 25 December 2026
 
 A security release. **If you send TRX, USDT or another token on TRON, update before the next payment.**

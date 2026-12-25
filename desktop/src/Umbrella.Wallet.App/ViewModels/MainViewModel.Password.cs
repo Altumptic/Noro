@@ -52,6 +52,12 @@ public partial class MainViewModel
 
         await RunBusyAsync(async () =>
         {
+            // Taken before the first wallet: a lock in the middle forgets the key file, and the wallets not
+            // yet written would be left on the old password or lose their second factor.
+            var epoch = _lockEpoch;
+            var current = ChangePwCurrent;
+            var next = ChangePwNew;
+            var keyFile = KeyFileFactor.Current();
             var changed = 0;
             foreach (var w in _registry.Wallets.ToList())
             {
@@ -60,8 +66,7 @@ public partial class MainViewModel
                 var v = new EncryptedFileSeedVault(path);
                 try
                 {
-                    var seed = await v.UnlockAsync(ChangePwCurrent);
-                    await v.CreateAsync(seed, ChangePwNew);   // re-encrypts the same seed with the new password
+                    await v.ChangePasswordAsync(current, next, keyFile);
                     changed++;
                 }
                 catch { /* this wallet uses a different password — leave it as is */ }
@@ -72,7 +77,9 @@ public partial class MainViewModel
                 Fail("Current password is incorrect."); return;
             }
 
-            SetSessionPassword(ChangePwNew);
+            // Locked while the vaults were being written: the new password is not kept past that.
+            if (epoch != _lockEpoch) return;
+            SetSessionPassword(next);
             _vault = BuildActiveVault();
             ChangePwCurrent = ChangePwNew = ChangePwConfirm = string.Empty;
             StatusMessage = changed > 1 ? $"Password changed for {changed} wallets." : "Password changed.";
