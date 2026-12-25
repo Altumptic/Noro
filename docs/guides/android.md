@@ -27,13 +27,13 @@ It is a **beta**, installed from the release page (an APK), not from a store.
 ## Install
 
 1. On the phone, open the **[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)**
-   and download **`PhobiaWallet-4.10.3-android.apk`**. Android 7.0 or newer, 64-bit or 32-bit ARM —
+   and download **`PhobiaWallet-4.10.4-android.apk`**. Android 7.0 or newer, 64-bit or 32-bit ARM —
    practically every phone from the last eight years.
-2. Check the file before you open it. Its SHA-256 must match the `PhobiaWallet-4.10.3-android.apk` line
+2. Check the file before you open it. Its SHA-256 must match the `PhobiaWallet-4.10.4-android.apk` line
    of `SHA256SUMS-4.10.0.txt` from the same release. Easiest on a computer:
    ```bash
    sha256sum -c SHA256SUMS-4.10.0.txt --ignore-missing
-   gh attestation verify PhobiaWallet-4.10.3-android.apk --repo Altumptic/Noro
+   gh attestation verify PhobiaWallet-4.10.4-android.apk --repo Altumptic/Noro
    ```
    then copy the checked file to the phone. The APK is also signed with the author's key —
    see [Updating](#updating) for its fingerprint.

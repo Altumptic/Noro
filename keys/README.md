@@ -11,8 +11,8 @@ live in the project's GitHub secrets and on the maintainer's computer, never in 
 Verify a release's checksum list, then the files against it:
 
 ```bash
-openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.3.txt.sig SHA256SUMS-4.10.3.txt
-sha256sum -c SHA256SUMS-4.10.3.txt --ignore-missing
+openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.4.txt.sig SHA256SUMS-4.10.4.txt
+sha256sum -c SHA256SUMS-4.10.4.txt --ignore-missing
 ```
 
 Releases up to and including the Beta of 15 October 2026 have no `.sig`; check those with the
