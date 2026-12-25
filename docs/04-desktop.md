@@ -47,7 +47,7 @@ IsWelcomeStage → IsCreateStage / IsImportStage → IsBackupStage → IsWorkspa
 `EncryptedFileSeedVault` + `AppPaths.VaultFile`.
 
 1. Seed: 256-bit entropy from the OS CSPRNG → 24 BIP39 words (`Bip39MnemonicService`).
-2. Key derivation: **Argon2id**, m = 64 MiB, t = 4, p = 2, from the user's vault password + a random
+2. Key derivation: **Argon2id**, m = 128 MiB, t = 3, p = 2, from the user's vault password + a random
    salt.
 3. Encryption: **AES-256-GCM** (authenticated), random nonce, with versioned associated data so a
    future format change can't be silently downgraded.
@@ -82,7 +82,7 @@ in `ChainCatalog` / `ChainInfo` (roadmap §5.1), so "derives an address" is neve
 
 ### Monero keys (`MoneroKeys.cs`)
 
-Monero doesn't fit the BIP44 mould. Phobia derives it deterministically from the wallet seed:
+Monero doesn't fit the BIP44 mould. Noro derives it deterministically from the wallet seed:
 
 - `spendKey = ScReduce32(Keccak256("umbrella-monero-v1" ‖ seed))` — reduced mod the ed25519 group
   order ℓ.
@@ -106,7 +106,7 @@ build → sign locally → verify → broadcast signed bytes only.**
 | `BitcoinTransactionSender` | Esplora UTXOs + NBitcoin; fee from `/fee-estimates` (~6-block target, Bitcore's `/fee/6` as BTC's backup); LTC and DOGE fee and broadcast through BlockCypher unless a server is chosen; a BTC broadcast tries each Esplora instance, then Bitcore; `builder.Verify()` must pass |
 | `EthTransactionSender` | `eth_gasPrice` × 1.05, 21000 gas, EIP-155 chainId 1, `eth_sendRawTransaction` |
 | `SolanaTransactionSender` | Hand-serialized legacy message, ed25519 sign, `sendTransaction` |
-| `TronTransactionSender` | TronGrid builds the unsigned tx; we sign its txID with secp256k1; TRX and **USDT (TRC-20 contract call)** |
+| `TronTransactionSender` | TronGrid builds the unsigned tx; `TronTransactions` decodes it, and it must be exactly the reviewed payment (recipient, amount, token, fee limit) with its txID the hash of those bytes; only then is the txID signed with secp256k1; TRX and **USDT (TRC-20 contract call)** |
 | `MoneroRpcService` | `transfer` RPC to the local daemon (RingCT handled by Monero itself) |
 
 A test proves each signing key belongs to the exact address the wallet displays — so a send can
@@ -124,13 +124,17 @@ one-time deposit address, a contract that refunds) and `ExolixSwapClient` (custo
 Decred only). Every payment other than an in-wallet THORChain deposit goes through the Send screen,
 prefilled, for the normal review and password; the swap is then followed until done or refunded.
 
-## Staking (`TronStaking`, `SolanaStake`, `CosmosStaking`)
+## Staking (`TronStaking`, `SolanaStake`, `CosmosStaking`, `NearStaking`, `AdaStaking`, `PolkadotPools`, `TonWhalesPools`)
 
 | Network | Core | Infrastructure | What is signed |
 |---|---|---|---|
-| TRON | `TronStaking` — reads the protobuf TronGrid returns: one contract, its type, owner, amount, resource, Super Representative; txID = SHA-256 of the raw bytes | `TronStakingClient` — freezebalancev2, votewitnessaccount, withdrawbalance, unfreezebalancev2, withdrawexpireunfreeze; rate-limit retry | The checked txID, with the TRON key |
+| TRON | `TronStaking` over `TronTransactions` — reads the protobuf TronGrid returns: one contract and nothing around it, its type, owner, amount, resource, Super Representative; txID = SHA-256 of the raw bytes | `TronStakingClient` — freezebalancev2, votewitnessaccount, withdrawbalance, unfreezebalancev2, withdrawexpireunfreeze; rate-limit retry | The checked txID, with the TRON key |
 | Solana | `SolanaStake` — CreateAccountWithSeed / Initialize / DelegateStake / Deactivate / Withdraw; seed accounts `phobia-stake-N` of the wallet key; jsonParsed stake accounts against the epoch | `SolanaStakingClient` — positions (seed accounts + getProgramAccounts), validators (getVoteAccounts), rent reserve | A legacy message via `SolanaMessage`, one signer |
 | Cosmos Hub | `CosmosStaking` — MsgDelegate / MsgUndelegate / MsgWithdrawDelegatorReward; body and auth info byte-identical to the send path's | `CosmosStakingClient` — delegations, rewards, unbonding, bonded validators; simulate for gas; sequence re-checked before signing | SIGN_MODE_DIRECT, the Cosmos key |
+| NEAR | `NearStaking` — deposit_and_stake, unstake, unstake_all, withdraw_all to a `.poolv1.near` / `.pool.near` pool, nothing else | `NearStakingClient` — pools from the validator set with their fees, positions from the pools' view methods (which pools: FastNEAR's index), yield from inflation and stake | One function call, the NEAR key |
+| Cardano | `AdaStaking` — certificates 13 (register, delegate, abstain), 10, 2 and 8, and a reward withdrawal, inside `AdaTransfer`'s body | `CardanoStakingClient` — account, pools with saturation, key deposit and yield from Koios; one output, back to the sender | The body hash, with the payment key and the stake key (`m/1852'/1815'/0'/2/0`) |
+| Polkadot | `PolkadotPools` — join, bond_extra, claim_payout, unbond, withdraw_unbonded, at the indices and types of the runtime's metadata; storage records read by field name | `PolkadotStakingClient` — member, pools and names from Asset Hub's storage, stake and rewards from `NominationPoolsApi`, yield from the last era | An extrinsic like a transfer's, with the sr25519 key |
+| TON | `TonWhalesPools` — the six Ton Whales contracts, the deposit and withdraw bodies, and the arithmetic of one request replacing another | `TonStakingClient` — terms, position and cycle from the contracts' get-methods; no answer from any pool means the position is unknown | A v4R2 wallet message like a transfer's, sent by `TonTransactionSender` |
 
 The view model (`MainViewModel.Staking.cs`) builds one action at a time, describes it in words, asks for
 the password like a send, and reads the position again afterwards.
@@ -153,7 +157,7 @@ the password like a send, and reads the position again afterwards.
   `--disable-rpc-login`, the daemon writes a random login to `monero-wallet-rpc.18099.login` (owner-only)
   in its working directory, and the wallet reads it before asking anything. A leftover copy of the
   bundled daemon is ended first; a port held by anything else is refused, since the next call carries the
-  keys. Restores the wallet from Phobia's derived keys via `generate_from_keys`.
+  keys. Restores the wallet from Noro's derived keys via `generate_from_keys`.
 - Balance only exists after scanning with the view key (`get_balance` + sync height), so the UI can
   say "still syncing" instead of a wrong 0.
 - Readiness wait is 90 s (a 39 MB unsigned binary can spend that long in an antivirus scan on first

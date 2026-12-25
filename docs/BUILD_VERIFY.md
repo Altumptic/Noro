@@ -18,20 +18,20 @@ that already has files). If a file on a release page ever changes, that is the s
 
 ## A. Checksum
 
-Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.0-beta.10.txt`, `SHA256SUMS-4.10.0.txt`)
+Every release carries `SHA256SUMS-<label>.txt` (`SHA256SUMS-4.10.4.txt`)
 listing every file on the page, the SBOM included. A beta also carries the same files under the names older
 copies' updaters look for (`PhobiaWallet-Setup-Beta.exe` with a signed `SHA256SUMS-Beta.txt`, and
-`PhobiaWallet-Setup-Beta-9.exe` with `SHA256SUMS-Beta-9.txt`). The release workflow writes it only after checking
+`PhobiaWallet-Setup-Beta-10.exe` with `SHA256SUMS-Beta-10.txt`). The release workflow writes it only after checking
 the set of files is complete, and checks every line against the file before publishing.
 
 ```bash
 # Linux / macOS, in the folder with the download and the sums file
-sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.4.txt --ignore-missing
 ```
 
 ```powershell
 # Windows: compare with the matching line of the sums file
-Get-FileHash .\PhobiaWallet-Setup-4.10.0-beta.10.exe -Algorithm SHA256
+Get-FileHash .\PhobiaWallet-Setup-4.10.4.exe -Algorithm SHA256
 ```
 
 A mismatch means: do not run it. A match proves the file is the one on the page — not who put it there.
@@ -55,7 +55,7 @@ whose secrets hold any other key, or no key, fails instead of publishing.
 **Windows** (PowerShell):
 
 ```powershell
-Get-AuthenticodeSignature .\PhobiaWallet-Setup-4.10.0-beta.10.exe |
+Get-AuthenticodeSignature .\PhobiaWallet-Setup-4.10.4.exe |
   Format-List Status, @{n='Thumbprint';e={$_.SignerCertificate.Thumbprint}}, @{n='Timestamped';e={[bool]$_.TimeStamperCertificate}}
 ```
 
@@ -69,7 +69,7 @@ pipeline needs then: [CODE_SIGNING.md](CODE_SIGNING.md).
 **Android** (any machine with the Android SDK's build-tools):
 
 ```bash
-apksigner verify --print-certs PhobiaWallet-4.10.0-beta.10-android.apk
+apksigner verify --print-certs PhobiaWallet-4.10.4-android.apk
 ```
 
 `Signer #1 certificate SHA-256 digest` must equal the fingerprint above. Android itself enforces it from
@@ -82,8 +82,8 @@ updater makes before it downloads anything:
 
 ```bash
 curl -LO https://raw.githubusercontent.com/Altumptic/Noro/main/keys/phobia-release-signing.pem
-openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.0-beta.10.txt.sig SHA256SUMS-4.10.0-beta.10.txt
-sha256sum -c SHA256SUMS-4.10.0-beta.10.txt --ignore-missing
+openssl dgst -sha256 -verify phobia-release-signing.pem -signature SHA256SUMS-4.10.4.txt.sig SHA256SUMS-4.10.4.txt
+sha256sum -c SHA256SUMS-4.10.4.txt --ignore-missing
 ```
 
 `Verified OK`, then `OK` for each file you downloaded. The key file is the public key of the certificate
@@ -97,23 +97,24 @@ specific commit — checked against the log, not against anything this project s
 file is one of its subjects, the attestation is also a Sigstore signature over the checksum list, and it
 covers releases from 4.8.0 on.
 
-An attestation records the repository's name at the time of the build, and the repository has had three:
+An attestation records the repository's name at the time of the build, and this repository was renamed twice in
+December 2026. Use the name that fits the release:
 
 | Release | `--repo` |
 |---|---|
 | 4.10.0-beta.10 and later | `Altumptic/Noro` |
-| 4.10.0-beta.7 to 4.10.0-beta.9 | `Altumptic/Phobia-Wallet` |
+| 4.10.0-beta.7 to beta.9 | `Altumptic/Phobia-Wallet` |
 | 4.10.0-beta.6 and older | `thefear078/Phobia-Wallet` |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-Setup-4.10.4.exe --repo Altumptic/Noro
 ```
 
 Since 4.10.0-beta.6 the signed attestation itself is on the release page too, as
 `provenance-<label>.sigstore.json`, so it can be checked without asking GitHub for it:
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro --bundle provenance-4.10.0-beta.10.sigstore.json
+gh attestation verify PhobiaWallet-Setup-4.10.4.exe --repo Altumptic/Noro --bundle provenance-4.10.4.sigstore.json
 ```
 
 Each release also carries `PhobiaWallet-<label>-sbom.spdx.json`: every package that release builds from,
@@ -127,8 +128,8 @@ You need the .NET SDK pinned in [`global.json`](../global.json) (8.0.423, latest
 ```bash
 git clone https://github.com/Altumptic/Noro.git
 cd Noro
-git checkout v4.10.0-beta.10          # the tag on the release page — never a moving branch
-dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
+git checkout v4.10.4          # the tag on the release page — never a moving branch
+dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live&Category!=Keyring"
 ```
 
 Publish exactly as the release workflow does (Windows):
@@ -150,9 +151,17 @@ android workload and a JDK 17).
 | Managed assemblies (`Umbrella.Wallet.*.dll`) | ✅ yes | Deterministic C# compilation. CI's `reproducible-build` job builds every commit twice, from two different paths, and fails if they differ. These are the files that derive keys, sign transactions and route traffic. |
 | Bundled .NET runtime | ✅ with the pinned SDK | Microsoft's own binaries, copied verbatim. |
 | Tor, `monero-wallet-rpc` | ✅ upstream's files | Pinned version, SHA-256 checked against the projects' **signed** sums (Tor Browser Developers `EF6E286D…3298290`, binaryFate `81AC591F…0BDF92`). See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md). |
-| `Phobia.exe` apphost, single-file bundle, installer, APK | ❌ not bit-identical | Timestamps, compression and the signature itself differ between builds. |
+| Linux download (`…-linux-x64.tar.gz`), since 4.10.1 | ✅ yes, with the same .NET SDK | Files in name order, dated by the commit, no build time inside. The same CI job packs it twice, Tor and Monero included, and compares the whole archive. |
+| Windows `Phobia.exe`, installer, APK | ❌ not bit-identical | They carry a signature only the maintainer can make, and the installer records build times. |
 
-So compare what carries the logic: build the released tag, then hash the three managed DLLs from your
+**Linux:** the whole archive should match. On the released tag, with the .NET SDK that `global.json` names:
+
+```bash
+REQUIRE_HELPERS=1 bash desktop/scripts/publish-linux.sh
+sha256sum desktop/dist/linux/*.tar.gz     # compare with the published checksum
+```
+
+**Windows:** compare what carries the logic: build the released tag, then hash the three managed DLLs from your
 build and from the released installer's app folder (the portable exe bundles them inside) — they must match.
 
 ```powershell

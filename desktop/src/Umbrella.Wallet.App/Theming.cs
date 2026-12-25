@@ -95,7 +95,7 @@ public static class Theming
             "#14161B", "#101216", "#1F2229", "#1F2229", "#2A2E37", "#2A2E37",
             "#23262E", "#2A2E37", "#3A3F4A",
             .. AccentOnDark,
-            "#F3F4F6", "#D5D8DE", "#9AA1AD", "#858C99", "#4FD18B",
+            "#F3F4F6", "#D5D8DE", "#9AA1AD", "#9198A5", "#4FD18B",
             "#F3F4F6", "#FFFFFF", "#14161B",
         ],
         // Paper — the house itself: warm paper and near-black ink.
@@ -104,7 +104,7 @@ public static class Theming
             "#ECEAE4", "#E4E1D9", "#FBF9F5", "#F4F2EC", "#EFECE5", "#E6E2D9",
             "#DDD9CF", "#CDC8BC", "#B5AFA2",
             .. AccentOnLight,
-            "#141413", "#33322E", "#52504A", "#66645C", "#1D7347",
+            "#141413", "#33322E", "#52504A", "#66645C", "#1B6E44",
             "#141413", "#000000", "#F4F2EC",
         ],
         // Snow — clean white.
@@ -169,9 +169,11 @@ public static class Theming
     // deep on the light ones.
     public static string WarnHex => IsLightTheme(Current) ? "#7A5200" : Current == "noro" ? "#FFA05A" : "#E7CA83";
     public static string DangerHex => IsLightTheme(Current) ? "#A12622" : Current == "noro" ? "#FF8A70" : "#E09A9A";
-    public static string OkHex => IsLightTheme(Current) ? "#1D7347" : Current == "noro" ? "#4FD18B" : "#8FCB9B";
+    public static string OkHex => IsLightTheme(Current) ? "#1B6E44" : Current == "noro" ? "#4FD18B" : "#8FCB9B";
     public static string InfoHex => IsLightTheme(Current) ? "#1B5E7E" : "#8FB8CB";
     public static string MutedHex => PaletteOf(Current)![Keys[17]];
+    /// <summary>The state colours of the current theme, always in the same order.</summary>
+    public static IReadOnlyList<string> StateHexes() => [WarnHex, DangerHex, OkHex, InfoHex, MutedHex];
     public static string TextHex => PaletteOf(Current)!["UmText"];
 
     /// <summary>Light themes need dark artwork. Decided from the palette's own background.</summary>
@@ -328,15 +330,15 @@ public static class Theming
         resources["UmDanger"] = new SolidColorBrush(Color.Parse(light ? "#A12622" : noro ? "#FF8A70" : "#E09A9A"));
         resources["UmDangerEdge"] = new SolidColorBrush(Color.Parse(light ? "#D9948F" : noro ? "#6B3A33" : "#7A3034"));
         resources["UmDangerBg"] = new SolidColorBrush(Color.Parse(light ? "#F7DEDB" : noro ? "#3A2326" : "#2A1618"));
-        resources["UmOk"] = new SolidColorBrush(Color.Parse(light ? "#1D7347" : noro ? "#4FD18B" : "#8FCB9B"));
+        resources["UmOk"] = new SolidColorBrush(Color.Parse(light ? "#1B6E44" : noro ? "#4FD18B" : "#8FCB9B"));
         resources["UmOkBg"] = new SolidColorBrush(Color.Parse(light ? "#DDF1E4" : noro ? "#1C302B" : "#17291F"));
         resources["UmOkEdge"] = new SolidColorBrush(Color.Parse(light ? "#9CCDB0" : noro ? "#2C5A48" : "#2C5A48"));
         resources["UmInactiveIcon"] = new SolidColorBrush(Color.Parse(noro ? "#7C8390" : light ? "#66645C" : "#8F8D85"));
         if (noro)
         {
             // The main action: blue with white type, as a pill. Links and active tabs use the light blue.
-            resources["UmPrimaryFill"] = new SolidColorBrush(Color.Parse("#1677F2"));
-            resources["UmPrimaryFillHover"] = new SolidColorBrush(Color.Parse("#3D8DF5"));
+            resources["UmPrimaryFill"] = new SolidColorBrush(Color.Parse("#136FE4"));
+            resources["UmPrimaryFillHover"] = new SolidColorBrush(Color.Parse("#0F62CC"));
             resources["UmAccentText"] = new SolidColorBrush(Colors.White);
             resources["UmNavActiveFill"] = new SolidColorBrush(Color.FromArgb(0x29, 125, 182, 255));
         }

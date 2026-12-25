@@ -187,14 +187,14 @@ public partial class MainViewModel
 
         var chainId = ParseChain(chain);
         if (chainId is null) return;
-        var walletId = _registry.Active?.Id ?? "default";
+        var dataKey = OpenDataKey;
 
         CoinControlLoading = true;
         try
         {
             if (!_utxoScans.TryGetValue(chain, out var scan) || scan is null)
             {
-                var floors = _addrIndex.FloorsFor(walletId, chain);
+                var floors = _addrIndex.FloorsFor(dataKey, chain);
                 scan = await _utxoScanner.ScanAsync(_unlockedMnemonic!, chainId.Value, UtxoExplorerFor(chain), floors);
                 if (!scan.Partial) _utxoScans[chain] = scan;
             }
@@ -515,7 +515,7 @@ public partial class MainViewModel
                 case "BCH":
                 {
                     if (_unlockedMnemonic is null) { SendError = Loc.Instance["send.errUnlock"]; return; }
-                    var walletId = _registry.Active?.Id ?? "default";
+                    var dataKey = OpenDataKey;
 
                     // Reuse the balance-refresh scan (all external + internal addresses). If a send is
                     // started before the first refresh finished, scan on demand.
@@ -524,7 +524,7 @@ public partial class MainViewModel
                         var chainId0 = ParseChain(chain)!.Value;
                         scan = await _utxoScanner.ScanAsync(
                             _unlockedMnemonic!, chainId0, UtxoExplorerFor(chain),
-                            _addrIndex.FloorsFor(walletId, chain));
+                            _addrIndex.FloorsFor(dataKey, chain));
                         if (!scan.Partial) _utxoScans[chain] = scan;
                     }
 
@@ -577,9 +577,10 @@ public partial class MainViewModel
 
                     // PayJoin (P2.2): said here, with its upper bound, so Confirm never does something
                     // the review did not describe.
+                    if (HdUtxoSpender.IsSilent(request)) SendQuoteFee += "\n" + Loc.Instance["send.silentReview"];
                     if (PayjoinEndpointFor(chain) is not null)
                     {
-                        if (BitcoinTransactionSender.CanAttemptPayjoin(chain, plan))
+                        if (BitcoinTransactionSender.CanAttemptPayjoin(chain, plan, request))
                         {
                             _payjoinPlanned = true;
                             SendQuoteFee += "\n" + string.Format(
@@ -895,7 +896,7 @@ public partial class MainViewModel
         IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices, CancellationToken ct)
     {
         if (_unlockedMnemonic is null) return;
-        var walletId = _registry.Active?.Id ?? "default";
+        var dataKey = OpenDataKey;
 
         // Every UTXO chain the wallet spends from, scanned across ALL its addresses rather than just
         // the first one. BCH and DOGE used to be read by a single-address balance call, which meant the
@@ -933,7 +934,7 @@ public partial class MainViewModel
             {
                 return await _utxoScanner.ScanAsync(
                     _unlockedMnemonic!, chain, UtxoExplorerFor(symbol),
-                    _addrIndex.FloorsFor(walletId, symbol), ct: ct,
+                    _addrIndex.FloorsFor(dataKey, symbol), ct: ct,
                     gapLimit: fullWalk[symbol] ? null : UtxoAccountScanner.RefreshGapLimit);
             }
             // Only our own cancel ends the refresh. A request that timed out used to arrive here as a
@@ -953,7 +954,7 @@ public partial class MainViewModel
         {
             var scan = await ScanOrNullAsync(target.Symbol, target.Chain);
             if (ct.IsCancellationRequested) return;   // scanned for a wallet that may no longer be open
-            ApplyUtxoScan(target.Symbol, target.Account, scan, fullWalk[target.Symbol], walletId, prices);
+            ApplyUtxoScan(target.Symbol, target.Account, scan, fullWalk[target.Symbol], dataKey, prices);
             RefreshHoldings();
             RecalcBalance();
         }
@@ -963,7 +964,7 @@ public partial class MainViewModel
     }
 
     private void ApplyUtxoScan(string symbol, WalletAccountViewModel account, UtxoScanResult? scan, bool fullWalk,
-        string walletId, IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices)
+        WalletDataKey dataKey, IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> prices)
     {
         var at = IndexOfAccount(account);
         if (at < 0) return;
@@ -978,25 +979,33 @@ public partial class MainViewModel
             return;
         }
 
-        if (!scan.Partial)
+        // An address seen used is used, whatever else went unanswered.
+        _addrIndex.RecordScan(dataKey, symbol, scan);
+        var total = (double)(scan.TotalSat / 100_000_000m);
+
+        if (scan.Partial)
         {
-            _lastUtxoScan[symbol] = DateTimeOffset.UtcNow;
-            if (fullWalk) _lastFullUtxoScan[symbol] = DateTimeOffset.UtcNow;
+            // Some addresses answered and others did not (or none did: every server refusing, Tor down in
+            // Tor-only mode). The figure is a floor, so it never lowers what the row already says — least
+            // of all to zero. While a send is still taken off the row, what such a scan finds may well be
+            // the coins just spent, so it does not raise the row either.
+            //
+            // Not kept for the Send screen: with a stored scan it does not look again, and a stored half
+            // left it answering "not synced" until a later refresh happened to succeed.
+            var sent = _pendingDebits.TryGetValue(RowKey(current), out var pending) && pending.Until > DateTimeOffset.UtcNow;
+            var (known, state) = BalanceReadout.ApplyPartial(sent ? 0 : total, current.Amount, current.Balance);
+            Accounts[at] = WithPrice(current with { Amount = known, Balance = state }, prices);
+            return;
         }
 
-        // A partial (network-degraded) scan must not lower a balance we already trust.
-        if (scan.Partial && _utxoScans.ContainsKey(symbol)) return;
-
+        _lastUtxoScan[symbol] = DateTimeOffset.UtcNow;
+        if (fullWalk) _lastFullUtxoScan[symbol] = DateTimeOffset.UtcNow;
         _utxoScans[symbol] = scan;
-        _addrIndex.RecordScan(walletId, symbol, scan);
 
-        var amount = scan.TotalSat / 100_000_000m;
         Accounts[at] = WithPrice(current with
         {
-            Amount = (double)amount,
-            // A partial scan reached some addresses and not others: the figure is a floor,
-            // not the balance, so it is labelled as the last known one rather than current.
-            Balance = scan.Partial ? BalanceRead.Cached : BalanceRead.Live,
+            Amount = WithPendingDebit(current, total),
+            Balance = BalanceRead.Live,
         }, prices);
     }
 
@@ -1272,7 +1281,7 @@ public partial class MainViewModel
                 case "BTC" or "LTC" or "DOGE" or "BCH" when _btcQuote is not null && _btcPlan is not null && _btcRequest is not null:
                 {
                     var quote = _btcQuote;
-                    var walletId = _registry.Active?.Id ?? "default";
+                    var dataKey = OpenDataKey;
                     var spentSymbol = _btcPlanSymbol ?? quote.Symbol;
 
                     bool ok;
@@ -1284,7 +1293,7 @@ public partial class MainViewModel
                     if (_payjoinPlanned && PayjoinEndpointFor(spentSymbol) is { } endpoint)
                     {
                         var outcome = await _btcSender.SignAndBroadcastPayjoinAsync(
-                            _unlockedMnemonic!, walletId, _addrIndex, spentSymbol, _btcPlan, _btcRequest, endpoint);
+                            _unlockedMnemonic!, dataKey, _addrIndex, spentSymbol, _btcPlan, _btcRequest, endpoint);
                         (ok, txid, error) = (outcome.Ok, outcome.TxId, outcome.Error);
 
                         if (!ok && outcome.OriginalLeftDevice)
@@ -1312,7 +1321,7 @@ public partial class MainViewModel
                         // Signs across every input address in the plan and reserves the internal change
                         // index (persisted before broadcast) — no key #0 assumption.
                         (ok, txid, error, unclear) = await _btcSender.SignAndBroadcastHdAsync(
-                            _unlockedMnemonic!, walletId, _addrIndex, spentSymbol, _btcPlan, _btcRequest);
+                            _unlockedMnemonic!, dataKey, _addrIndex, spentSymbol, _btcPlan, _btcRequest);
                     }
 
                     // Force a fresh scan next time so the spent inputs and new change are reflected.
@@ -1514,7 +1523,7 @@ public partial class MainViewModel
                             _ => Loc.Instance["status.nanoPublish"],
                         });
                         var result = await _nanoSender.SendAsync(key, quote, progress);
-                        var explorer = result.Hash is null ? "" : $"nanolooker.com/block/{result.Hash}";
+                        var explorer = result.Hash is null ? "" : $"nanexplorer.com/nano/blocks/{result.Hash}";
                         await FinishSendAsync(result.Ok, result.Hash, result.Error, result.Unclear, "XNO", quote.Amount, quote.To, explorer);
                     }
                     finally

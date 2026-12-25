@@ -283,11 +283,81 @@ public sealed class ThorchainSwapClient
     /// transaction ids upper-case and without "0x" (an ETH deposit's hash included), so the link uses
     /// that form. Nine Realms' tracker, linked here before, no longer resolves.
     /// </summary>
-    public static string TrackUrl(string txId)
+    public static string TrackUrl(string txId) => $"https://thorchain.net/tx/{Uri.EscapeDataString(NetworkId(txId))}";
+
+    private static string NetworkId(string? txId)
     {
         var id = (txId ?? string.Empty).Trim();
         if (id.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) id = id[2..];
-        return $"https://thorchain.net/tx/{Uri.EscapeDataString(id.ToUpperInvariant())}";
+        return id.ToUpperInvariant();
+    }
+
+    /// <summary>
+    /// How a paid swap stands, read from THORNode by the payment's transaction id. Null while no node has
+    /// seen the payment, and when no node answers: neither says anything about the swap.
+    /// </summary>
+    public async Task<IntentsStatus?> StatusAsync(string txId, CancellationToken ct = default)
+    {
+        foreach (var host in Endpoints)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, $"{host}/thorchain/tx/status/{Uri.EscapeDataString(NetworkId(txId))}");
+                req.Headers.TryAddWithoutValidation("x-client-id", "umbrella-wallet");
+                using var res = await Http.SendAsync(req, ct);
+                if (res.IsSuccessStatusCode) return ParseTxStatus(await res.Content.ReadAsStringAsync(ct));
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception)
+            {
+                // The next node; the caller asks again in half a minute anyway.
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// A <c>/thorchain/tx/status</c> answer in the same words the other routes use. What was sent back and what
+    /// was delivered come from the network's own outgoing transactions, told apart by their memo
+    /// ("REFUND:…" and "OUT:…"); a streaming swap can end with some of each.
+    /// </summary>
+    public static IntentsStatus? ParseTxStatus(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("stages", out var stages)) return null;
+
+        static bool? Flag(JsonElement stages, string stage, string name) =>
+            stages.TryGetProperty(stage, out var s) && s.ValueKind == JsonValueKind.Object &&
+            s.TryGetProperty(name, out var f) && f.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? f.GetBoolean()
+                : null;
+
+        if (Flag(stages, "inbound_observed", "completed") != true) return null;
+        if (Flag(stages, "inbound_finalised", "completed") != true) return Said("CONFIRMATION");
+
+        decimal delivered = 0, refunded = 0;
+        if (root.TryGetProperty("out_txs", out var outs) && outs.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var tx in outs.EnumerateArray())
+            {
+                var memo = tx.TryGetProperty("memo", out var m) ? m.GetString() ?? string.Empty : string.Empty;
+                if (!tx.TryGetProperty("coins", out var coins) || coins.ValueKind != JsonValueKind.Array) continue;
+                var amount = coins.EnumerateArray().Sum(c => c.TryGetProperty("amount", out var a) ? From1e8(a) : 0m);
+                if (memo.StartsWith("REFUND:", StringComparison.OrdinalIgnoreCase)) refunded += amount;
+                else if (memo.StartsWith("OUT:", StringComparison.OrdinalIgnoreCase)) delivered += amount;
+            }
+        }
+
+        var over = Flag(stages, "swap_status", "pending") != true
+                   && Flag(stages, "outbound_signed", "completed") != false
+                   && delivered + refunded > 0;
+        if (!over) return Said("PROCESSING");
+        return new IntentsStatus(delivered > 0 ? "SUCCESS" : "REFUNDED", null, null, null, Figure(refunded), Figure(delivered));
+
+        static IntentsStatus Said(string status) => new(status, null, null, null, null, null);
+        static string? Figure(decimal v) => v > 0 ? v.ToString("0.########", CultureInfo.InvariantCulture) : null;
     }
 
     private static decimal From1e8(JsonElement e)

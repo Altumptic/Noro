@@ -12,7 +12,6 @@ checked=0
 # Collect markdown files (skip archive noise if huge)
 mapfile -t files < <(find . -type f -name '*.md' \
   ! -path './.git/*' \
-  ! -path './docs/archive/*' \
   ! -path './node_modules/*' \
   ! -path './desktop/bin/*' \
   ! -path './desktop/obj/*' \

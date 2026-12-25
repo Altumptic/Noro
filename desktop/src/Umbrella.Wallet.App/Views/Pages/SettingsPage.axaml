@@ -12,8 +12,22 @@
   <StackPanel Classes="page" Spacing="14" MaxWidth="760">
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Classes="serif" FontSize="26" VerticalAlignment="Center" Text="{Binding [settings.title], Source={x:Static app:Loc.Instance}}"/>
-      <lottie:Lottie Path="avares://Umbrella.Wallet.App/Assets/stickers/fear-11.json" Width="42" Height="42" RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}" VerticalAlignment="Center"/>
     </StackPanel>
+
+    <!-- Whose settings these are: the open wallet, as on the home screens. -->
+    <Border Classes="card" Padding="14,12">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource UmPrimaryFill}" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ActiveWalletInitial}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource UmAccentText}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding ActiveWalletLabel}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Classes="mono" FontSize="11.5" Foreground="{DynamicResource UmTextDim}" Text="{Binding ActiveAddressShort}"
+                     IsVisible="{Binding HasActiveAddress}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </Grid>
+    </Border>
 
     <!-- Search across every setting; results jump straight to the right pane. -->
     <StackPanel Spacing="0">
@@ -1306,6 +1320,35 @@
       </StackPanel>
     </Border>
 
+    <!-- Rules and documents: only links to the project's own published documents. -->
+    <Border Classes="card" IsVisible="{Binding IsTabGuide}">
+      <StackPanel Spacing="6">
+        <TextBlock Classes="eyebrow" Text="{Binding [about.rules], Source={x:Static app:Loc.Instance}}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [first.readTermsShort], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding TermsUrl}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [first.readPrivacyShort], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding PrivacyPolicyUrl}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [about.securityPolicy], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding SecurityPolicyUrl}"/>
+        <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" MinHeight="44"
+                Content="{Binding [about.support], Source={x:Static app:Loc.Instance}}"
+                Command="{Binding OpenUrlCommand}" CommandParameter="{Binding SupportUrl}"/>
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4" Margin="0,8,0,0">
+          <TextBlock Foreground="{DynamicResource UmTextMuted}" FontSize="12" Text="{Binding [about.contact], Source={x:Static app:Loc.Instance}}"/>
+          <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Text="{Binding ContactEmail}"/>
+          <TextBlock Grid.Row="1" Foreground="{DynamicResource UmTextMuted}" FontSize="12" Text="{Binding [about.securityReports], Source={x:Static app:Loc.Instance}}"/>
+          <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="mono" FontSize="12" Text="{Binding SecurityEmail}"/>
+        </Grid>
+        <TextBlock HorizontalAlignment="Center" Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource UmTextMuted}"
+                   Text="{Binding AppVersionLabel}"/>
+        <TextBlock HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource UmTextMuted}"
+                   Text="{Binding CopyrightLine}"/>
+      </StackPanel>
+    </Border>
+
     <!-- About this build: who published it, under what licence, and where the real
          copies live. A look-alike build keeping the name is the attack the user is asked
          to watch for, so the publisher is named in the app, not only in the installer. -->
@@ -1471,6 +1514,34 @@
         <TextBlock IsVisible="{Binding HasPhraseCheckResult}" Text="{Binding PhraseCheckResult}" FontSize="12.5"
                    FontWeight="SemiBold" TextWrapping="Wrap"
                    Foreground="{Binding PhraseCheckColor, Converter={StaticResource ThemeBrush}}"/>
+
+        <!-- Roadmap Q.5: a recovery practised on a wallet with nothing in it. Nothing is stored or sent. -->
+        <Border Background="#22FFFFFF" Height="1" Margin="0,12,0,4"/>
+        <TextBlock Classes="eyebrow" TextWrapping="Wrap" Text="{Binding [drill.title], Source={x:Static app:Loc.Instance}}"/>
+        <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12" TextWrapping="Wrap"
+                   Text="{Binding [drill.hint], Source={x:Static app:Loc.Instance}}"/>
+        <Button Classes="ghost" HorizontalAlignment="Left" IsVisible="{Binding DrillIdle}"
+                Content="{Binding [drill.start], Source={x:Static app:Loc.Instance}}" Command="{Binding StartDrillCommand}"/>
+        <StackPanel Spacing="8" IsVisible="{Binding DrillWriting}">
+          <TextBlock FontSize="12.5" TextWrapping="Wrap" Text="{Binding [drill.write], Source={x:Static app:Loc.Instance}}"/>
+          <TextBlock Classes="mono" FontSize="14" LineHeight="26" TextWrapping="Wrap" Text="{Binding DrillPhrase}"/>
+          <TextBlock Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}" Text="{Binding DrillAddresses}"/>
+          <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource UmWarn}" Text="{Binding [drill.noMoney], Source={x:Static app:Loc.Instance}}"/>
+          <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding [drill.lose], Source={x:Static app:Loc.Instance}}"
+                  Command="{Binding LoseDrillWalletCommand}"/>
+        </StackPanel>
+        <StackPanel Spacing="8" IsVisible="{Binding DrillRestoring}">
+          <TextBlock FontSize="12.5" TextWrapping="Wrap" Text="{Binding [drill.lost], Source={x:Static app:Loc.Instance}}"/>
+          <TextBlock Classes="mono" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource UmTextDim}" Text="{Binding DrillAddresses}"/>
+          <TextBox Text="{Binding DrillInput}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                   Watermark="{Binding [backup.check.placeholder], Source={x:Static app:Loc.Instance}}"/>
+          <Button Classes="ghost" HorizontalAlignment="Left" Content="{Binding [drill.restore], Source={x:Static app:Loc.Instance}}"
+                  Command="{Binding RestoreDrillWalletCommand}"/>
+          <TextBlock IsVisible="{Binding HasDrillResult}" Text="{Binding DrillResult}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"
+                     Foreground="{Binding DrillColor, Converter={StaticResource ThemeBrush}}"/>
+        </StackPanel>
+        <Button Classes="ghost" HorizontalAlignment="Left" IsVisible="{Binding !DrillIdle}"
+                Content="{Binding [drill.end], Source={x:Static app:Loc.Instance}}" Command="{Binding EndDrillCommand}"/>
 
         <!-- Secondary, clearly-optional: Monero keys, folded into the same card. -->
         <Border Background="#22FFFFFF" Height="1" Margin="0,12,0,4"/>

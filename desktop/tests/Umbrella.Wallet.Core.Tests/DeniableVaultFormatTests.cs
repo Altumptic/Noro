@@ -15,8 +15,8 @@ namespace Umbrella.Wallet.Core.Tests;
 public sealed class DeniableVaultFormatTests
 {
     // A fast stand-in for Argon2id. The format must not care which KDF it is handed, and real Argon2id
-    // at 64 MiB would make these tests minutes long for no extra coverage.
-    private static readonly VaultKeyDerivation Kdf = (password, salt) =>
+    // would make these tests minutes long for no extra coverage.
+    private static readonly VaultKeyDerivation Kdf = (password, salt, _) =>
     {
         using var derive = new Rfc2898DeriveBytes(
             Encoding.UTF8.GetBytes(password), salt, 1_000, HashAlgorithmName.SHA256);

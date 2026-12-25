@@ -50,6 +50,10 @@ public static class AddressInspector
             };
         }
 
+        // A BIP-352 Silent Payment address: bech32m and two public keys, so this is definitive.
+        if (Payments.SilentPaymentAddress.LooksLikeOne(a))
+            return new("BTC", Payments.SilentPaymentAddress.TryParse(a, out _) ? AddressValidity.Valid : AddressValidity.Invalid);
+
         // Polkadot (SS58, prefix 0): checked before the Bitcoin family, which also starts addresses with
         // '1'. The length and the BLAKE2b checksum make it unambiguous.
         if (a.StartsWith('1') && a.Length is 47 or 48 && Umbrella.Wallet.Core.Polkadot.Ss58.TryDecode(a, out var ss58Prefix, out _))

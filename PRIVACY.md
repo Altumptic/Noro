@@ -39,7 +39,7 @@ means saying your address.
 | The coin a chart is for | Binance, then KuCoin, Bybit or CoinGecko | To draw the chart you open. The Home balance chart asks for the whole market list, in the same order from every wallet — never for "the coins this wallet holds" |
 | Nothing but the request | open.er-api.com | Currency rates (USD → EUR, UAH, …) when you show a currency other than dollars, at most once an hour; kept on disk so figures appear at once |
 | The address you pay from and the address you receive at | The swap route you confirm: THORChain, NEAR Intents (1Click) or Exolix | To carry out a swap — only when you swap |
-| Your TRON, Solana or Cosmos address, and the staking transaction | TronGrid, the Solana RPC node, the Cosmos Hub REST node (the same servers that read your balance) | To read your stake and broadcast a staking action — only when you open Staking or stake |
+| Your TRON, Solana, Cosmos, NEAR, Cardano, Polkadot or TON address, and the staking transaction | TronGrid, the Solana RPC node, the Cosmos Hub REST node, the NEAR RPC node, Koios, the Asset Hub node, toncenter (the same servers that read your balance); FastNEAR's index (`api.fastnear.com`), which says which NEAR pools you use | To read your stake and broadcast a staking action — only when you open Staking or stake |
 | Your read-only API key's requests | The exchange it belongs to, and nobody else | To read that account's balances — only when you connect an exchange |
 | Nothing identifying | GitHub | Shortly after start and twice a day, to look for a new release (Settings → Updates can turn this off); and when a release is downloaded |
 
@@ -79,7 +79,8 @@ behind the code: the build fails if a host appears in the source without appeari
   kill-switch kept armed while it is set. The destination always goes to the proxy as a name, so this machine's
   DNS never hears which servers the wallet uses.
 - **Which server answers for each chain** — Bitcoin, Litecoin, Bitcoin Cash, Dogecoin, Ethereum,
-  Solana, TON, Tron, Cardano, Monero. Pick a different company, or point the wallet at a node you run.
+  Solana, TON, Tron, Cardano, Monero. Pick a different company, or point the wallet at a node you run (for Bitcoin and
+  Litecoin, [an Electrum server too](docs/guides/own-server.md)).
   A `.onion` node is accepted and will only ever be used with Tor on.
 - **A fresh receive address per payment** on the UTXO chains.
 - **Coin control**, so a spend need not join coins from different parts of your life.
@@ -100,7 +101,7 @@ Being direct about this is the point of the document.
 - **A spend links its inputs.** Two addresses joined by one transaction cannot be un-joined.
 - **Malware on your machine defeats all of it.** See [THREAT_MODEL.md](THREAT_MODEL.md), Vector 1.
 - **There is no CoinJoin and no Dandelion++ yet**, and PayJoin works only as the sender, with a
-  receiver that offers it. Taproot is in since 4.8. Real gaps, on the roadmap, not implied away.
+  receiver that offers it. A Silent Payments address (`sp1…`) can be paid, not received on. Taproot is in since 4.8. Real gaps, on the roadmap, not implied away.
 - **The local Monero service** (`monero-wallet-rpc`, on the desktop and on Android) listens on this device alone and
   answers only to a random login it makes at each start, in a file only your account can read. Before
   2026-10-07 it had no login.

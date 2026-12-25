@@ -1,6 +1,6 @@
 # Noro — documentation
 
-Phobia is a self-custody crypto wallet (.NET 8 + Avalonia) for **Windows and Linux, with an Android
+Noro is a self-custody crypto wallet (.NET 8 + Avalonia) for **Windows and Linux, with an Android
 beta** built from the same code. There is **no web app and no backend server** — nothing to sign in to
 and nothing that knows you exist.
 
@@ -56,10 +56,7 @@ Product overview: [README.md](../README.md) · Backlog: [ROADMAP.md](ROADMAP.md)
 | **[INDEX.md](INDEX.md)** | Central documentation hub |
 | [04-desktop.md](04-desktop.md) | Older granular desktop notes |
 | [07-financial.md](07-financial.md) | Financial flow notes |
-| [SECURE_ANON_ROADMAP.md](SECURE_ANON_ROADMAP.md) | Privacy/anonymity pillars |
-| [CLAUDE_IMPLEMENTATION_ROADMAP_UK.md](CLAUDE_IMPLEMENTATION_ROADMAP_UK.md) | Long-form implementation phases (**Ukrainian**, historical) |
 | [telegram-news-uk.md](telegram-news-uk.md) | Release announcements (**Ukrainian**) |
-| [archive/](archive/) | Discontinued web product — **not** current |
 
 ---
 

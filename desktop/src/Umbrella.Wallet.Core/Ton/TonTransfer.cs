@@ -191,22 +191,22 @@ public static class TonTransfer
     }
 
     /// <summary>
-    /// The same signed external message, but the order carries a jetton transfer body and is
-    /// addressed to the SENDER's own jetton wallet (roadmap N.3).
+    /// The same signed external message, but the order carries a body for a contract: the SENDER's own
+    /// jetton wallet (roadmap N.3) or a staking pool (P1.2).
     ///
-    /// <paramref name="attachedNano"/> is TON, not jettons: it pays the jetton wallet's gas and the
-    /// forward fee. The jetton amount itself lives inside <paramref name="body"/>.
+    /// <paramref name="attachedNano"/> is always TON. For a jetton it pays the jetton wallet's gas and the
+    /// forward fee, and the jetton amount itself lives inside <paramref name="body"/>.
     /// </summary>
-    public static string BuildSignedJettonBoc(
+    public static string BuildSignedContractBoc(
         byte[] seed32, byte[] publicKey, int fromWorkchain, byte[] fromHash,
-        uint seqno, uint validUntil, string jettonWalletFriendly, BigInteger attachedNano,
+        uint seqno, uint validUntil, string contractFriendly, BigInteger attachedNano,
         TonCell body, byte sendMode)
     {
-        var (walletWc, walletHash, _) = ParseFriendlyAddress(jettonWalletFriendly);
+        var (contractWc, contractHash, _) = ParseFriendlyAddress(contractFriendly);
 
-        // Bounceable on purpose: if the jetton wallet rejects the message — wrong contract,
+        // Bounceable on purpose: if the contract rejects the message — wrong contract,
         // not enough gas — the TON comes back instead of being burnt at a dead address.
-        var order = BuildInternalMessageWithBody(walletWc, walletHash, attachedNano, bounce: true, body);
+        var order = BuildInternalMessageWithBody(contractWc, contractHash, attachedNano, bounce: true, body);
         var signing = BuildSigningMessage(validUntil, seqno, new[] { (sendMode, order) });
         var signature = Sign(seed32, signing.Hash());
         var signedBody = BuildSignedBody(signature, signing);

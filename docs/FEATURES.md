@@ -1,14 +1,16 @@
 # Feature tour
 
-What Phobia does, screen by screen — the long version of the README's feature list. What each chain can
+What Noro does, screen by screen — the long version of the README's feature list. What each chain can
 do is in [12-coins-and-chains.md](12-coins-and-chains.md); how it is built, in [architecture.md](architecture.md).
+
+The pictures are the app itself, drawn with a demonstration wallet: the balances, transfers and prices are made up.
 
 - [Monero, Bitcoin and USDT in one vault](#monero-bitcoin-and-usdt-in-one-vault)
 - [Tor is bundled, not assumed](#tor-is-bundled-not-assumed)
 - [You choose which server sees your addresses](#you-choose-which-server-sees-your-addresses)
 - [Security Center](#security-center)
 - [Sending safely](#sending-safely)
-- [Market](#market) · [Portfolio](#portfolio) · [Activity](#activity)
+- [Home](#home) · [Market](#market) · [History](#history)
 - [Swaps](#swaps) · [Staking](#staking)
 - [Themes and languages](#themes-and-languages)
 - [What it costs](#what-it-costs)
@@ -23,7 +25,8 @@ every one of them can receive, show its balance, send and read its history.
 
 Monero runs the real `monero-wallet-rpc` on your machine, over loopback, behind a random login, because no
 explorer can compute a Monero balance for you. Bitcoin is a full HD wallet: native SegWit, every used
-address found, coin control, Taproot coins from a restored wallet spent, PSBT and PayJoin.
+address found, coin control, Taproot coins from a restored wallet spent, PSBT, PayJoin and payments
+to Silent Payments addresses (`sp1…`), where each payment lands on its own new address.
 
 ## Tor is bundled, not assumed
 
@@ -47,9 +50,12 @@ Two rules are enforced rather than suggested: a `.onion` node is never used with
 swapped for a clearnet one, and a plain `http://` endpoint is refused — choosing your own server *for
 privacy* and then sending addresses in clear would be worse than not choosing.
 
+Bitcoin and Litecoin can be read from your own Electrum server as well as an Esplora one:
+[guides/own-server.md](guides/own-server.md).
+
 ## Security Center
 
-<p align="center"><img src="assets/screenshot-security-v410.png" width="80%" alt="Security Center"/></p>
+<p align="center"><img src="assets/noro-desktop-security.png" width="80%" alt="Security Center"/></p>
 
 It reads live settings and reports what is *actually* protecting the wallet right now. If Tor is off, it
 says your IP is visible to every explorer you use. It does not flatter — and one button turns on every
@@ -63,36 +69,44 @@ protection it scores.
   de-anonymises people. The analysis runs offline, on your own data, for you.
 - **Address poisoning** — a look-alike of an address from your history, or one of your own — is flagged
   before you send; a destination on the wrong network is refused.
+<p align="center"><img src="assets/noro-desktop-review.png" width="80%" alt="The review before a transfer"/></p>
+
 - **A simulation** of the balance before and after, with the network fee named.
 - An answer that never arrives is settled against the chain, **never offered as a retry** — a second send
   of "the same" payment pays twice.
 - A **duress password** opens a decoy wallet.
 
+## Home
+
+<p align="center"><img src="assets/noro-desktop-wallet.png" width="80%" alt="The home screen"/></p>
+
+The whole balance with its move over a day, the four actions, and the coins you hold as cards, biggest first; the
+eye hides every figure. Balances show at once from the last read and refresh in the background; a balance that
+could not be read says so rather than reading zero. Tap a coin for its page: chart, addresses and transfers.
+
 ## Market
 
-<p align="center"><img src="assets/screenshot-market-v410.png" width="80%" alt="Market chart with candles"/></p>
+<p align="center"><img src="assets/noro-desktop-chart.png" width="80%" alt="Market chart with candles"/></p>
 
 An exchange chart: candles or a line, a volume band, the price axis on the right with the last price
 tagged, a crosshair on both axes and the hovered candle's open, high, low and close — with KuCoin and Bybit
 behind Binance, so it still draws over Tor.
 
-## Portfolio
+**Price alerts**: open a coin, type a price, and the wallet tells you when it is reached. They are checked once a
+minute against the prices the wallet reads anyway, only while Noro is open, and never leave the device.
 
-The chart beside the balance follows the pointer: each point is what the coins you hold now were worth at
-that moment, when that was, and the move since the start — real prices, not a smoothed guess. Balances
-show at once from the last read and refresh in the background; a balance that could not be read says so
-rather than reading zero.
+## History
 
-## Activity
-
-<p align="center"><img src="assets/screenshot-activity-v410.png" width="80%" alt="Activity"/></p>
+<p align="center"><img src="assets/noro-desktop-history.png" width="80%" alt="History"/></p>
 
 Every event has its own icon, the list runs newest first under Today / Yesterday, and every transfer shows
 what it is worth. History is read from the chains themselves, so transfers made before this wallet existed
-show too; private notes on transactions are encrypted; the list exports to CSV. A coin whose history cannot
+show too, and for Bitcoin, Ethereum and TRON **Load older transactions** goes back a page at a time; private notes on transactions are encrypted; the list exports to CSV. A coin whose history cannot
 be read is named, never shown as "no transactions".
 
 ## Swaps
+
+<p align="center"><img src="assets/noro-desktop-swap.png" width="80%" alt="Swap"/></p>
 
 Coins swap for one another, each on its own network, and always to your own address. The route is chosen
 by trust and named before you pay: **THORChain** first (nobody holds your coins), then **NEAR Intents** (a
@@ -103,8 +117,8 @@ coins for the minutes of the swap, and the screen says so in a warning colour. D
 
 ## Staking
 
-TRX, SOL and ATOM stake from the wallet — freeze and vote on TRON, a stake account on Solana, a delegation on
-the Cosmos Hub — each built, checked and signed here and confirmed with your password like a send. The
+TRX, SOL, ATOM, NEAR, ADA, DOT and TON stake from the wallet — freeze and vote on TRON, a stake account on Solana, a delegation on
+the Cosmos Hub, a validator's pool on NEAR, a stake pool on Cardano, a nomination pool on Polkadot, a nominator pool on TON — each built, checked and signed here and confirmed with your password like a send. The
 transaction TronGrid builds for TRON is decoded and compared with what you asked before it is signed.
 Details: [guides/staking.md](guides/staking.md).
 
@@ -112,31 +126,35 @@ Details: [guides/staking.md](guides/staking.md).
 
 <table>
 <tr>
-<td><img src="assets/screenshot-welcome-v410.png" alt="Welcome"/></td>
-<td><img src="assets/screenshot-unlock-v410.png" alt="Unlock"/></td>
+<td><img src="assets/noro-desktop-welcome.png" alt="Welcome"/></td>
+<td><img src="assets/noro-desktop-unlock.png" alt="Unlock"/></td>
 </tr>
 <tr>
-<td><img src="assets/screenshot-receive-v410.png" alt="Receive"/></td>
-<td><img src="assets/screenshot-settings-v410.png" alt="Settings"/></td>
+<td><img src="assets/noro-desktop-receive.png" alt="Receive"/></td>
+<td><img src="assets/noro-desktop-settings.png" alt="Settings"/></td>
 </tr>
 </table>
 
-The default look is **Paper**: a calm light page in the Altumptic style, one accent colour, and the balance
-on its own card. There are **seven themes**, light and dark, and **five accent colours**; each combination is
+The default look is **Noro**: dark graphite, one blue, and serif figures. **Paper** is the light one in the
+Altumptic style. There are **eight themes**, light and dark, and **five accent colours**; each combination is
 checked for WCAG AA contrast. On a computer the interface size goes from 90 to 125 percent.
 
 <table>
 <tr>
-<td align="center"><img src="assets/theme-ink-v410.png" alt="Ink"/><br/><sub>Ink · the dark one</sub></td>
-<td align="center"><img src="assets/theme-midnight-v410.png" alt="Midnight"/><br/><sub>Midnight · deep blue-violet</sub></td>
+<td align="center"><img src="assets/noro-desktop-wallet.png" alt="Noro"/><br/><sub>Noro · the default</sub></td>
+<td align="center"><img src="assets/noro-theme-altumptic.png" alt="Paper"/><br/><sub>Paper · calm and light</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="assets/theme-sand-v410.png" alt="Sand"/><br/><sub>Sand · warm paper</sub></td>
-<td align="center"><img src="assets/theme-sage-v410.png" alt="Sage"/><br/><sub>Sage · soft green</sub></td>
+<td align="center"><img src="assets/noro-theme-altumptic-dark.png" alt="Ink"/><br/><sub>Ink · dark, near black</sub></td>
+<td align="center"><img src="assets/noro-theme-midnight.png" alt="Midnight"/><br/><sub>Midnight · deep blue-violet</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="assets/theme-snow-v410.png" alt="Snow"/><br/><sub>Snow · clean white</sub></td>
-<td align="center"><img src="assets/theme-graphite-v410.png" alt="Graphite"/><br/><sub>Graphite · neutral grey</sub></td>
+<td align="center"><img src="assets/noro-theme-sand.png" alt="Sand"/><br/><sub>Sand · warm paper</sub></td>
+<td align="center"><img src="assets/noro-theme-sage.png" alt="Sage"/><br/><sub>Sage · soft green</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="assets/noro-theme-snow.png" alt="Snow"/><br/><sub>Snow · clean white</sub></td>
+<td align="center"><img src="assets/noro-theme-graphite.png" alt="Graphite"/><br/><sub>Graphite · neutral grey</sub></td>
 </tr>
 </table>
 
@@ -145,7 +163,7 @@ missing a string. Adding a language: [localization.md](localization.md); a theme
 
 ## What it costs
 
-**Phobia takes no cut of your transfers.** You pay the network's own miner or validator fee and nothing
+**Noro takes no cut of your transfers.** You pay the network's own miner or validator fee and nothing
 else — no platform fee, no subscription, no withdrawal fee, no account. It is funded by
 [GitHub Sponsors](https://github.com/sponsors/thefear078) and bounties for specific coins or features;
 later, perhaps, a small spread on swaps, which are optional in a way a send is not. No advertising and no

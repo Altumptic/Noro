@@ -2,7 +2,7 @@ name: Scorecard
 
 # OpenSSF Scorecard: an outside, automated check of how this repository is run — branch protection,
 # pinned dependencies, signed releases, token permissions, dangerous workflow patterns. The result is
-# published (https://scorecard.dev/viewer/?uri=github.com/Altumptic/Phobia-Wallet) and the findings
+# published (https://scorecard.dev/viewer/?uri=github.com/Altumptic/Noro) and the findings
 # appear under Security → Code scanning, so a regression is visible rather than claimed away.
 
 on:

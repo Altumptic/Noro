@@ -12,7 +12,6 @@
   <StackPanel Classes="page" Spacing="12">
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Classes="serif" FontSize="26" VerticalAlignment="Center" Text="{Binding [nav.activity], Source={x:Static app:Loc.Instance}}"/>
-      <lottie:Lottie Path="avares://Umbrella.Wallet.App/Assets/stickers/fear-10.json" Width="42" Height="42" RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}" VerticalAlignment="Center"/>
     </StackPanel>
     <!-- What the feed holds: a note that closes for good (Settings → Appearance → Interface brings it back). -->
     <Border Classes="note" IsVisible="{Binding ShowActivityIntro}">
@@ -265,5 +264,9 @@
     <!-- The list is drawn a page at a time; the rest of the history is one press away. -->
     <Button Classes="ghost" HorizontalAlignment="Center" IsVisible="{Binding HasMoreActivity}"
             Content="{Binding MoreActivityLabel}" Command="{Binding ShowMoreActivityCommand}"/>
+    <Button Classes="ghost" HorizontalAlignment="Center" IsVisible="{Binding CanLoadOlder}"
+            Content="{Binding [activity.older], Source={x:Static app:Loc.Instance}}"
+            ToolTip.Tip="{Binding [activity.olderHint], Source={x:Static app:Loc.Instance}}"
+            Command="{Binding LoadOlderHistoryCommand}"/>
   </StackPanel>
 </UserControl>

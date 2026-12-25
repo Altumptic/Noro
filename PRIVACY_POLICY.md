@@ -1,7 +1,7 @@
 # Privacy Policy (store / public distribution)
 
 **Last updated:** 2026-10-07  
-**Applies to:** Phobia Wallet app listings and public downloads  
+**Applies to:** Noro app listings and public downloads  
 **Publisher:** the fear (thefear078)
 
 This is the **formal privacy policy** for app stores and distributors.  
@@ -11,13 +11,13 @@ For the honest technical breakdown (what each server learns), see **[PRIVACY.md]
 
 ## 1. Who we are
 
-Phobia Wallet is non-custodial software for Windows, Linux and Android. There is **no Phobia account server**, no customer database of users, and no analytics backend operated by us.
+Noro is non-custodial software for Windows, Linux and Android. There is **no Noro account server**, no customer database of users, and no analytics backend operated by us.
 
 ## 2. Data we collect
 
 **We collect none on our servers.**
 
-| Category | Collected by Phobia servers? |
+| Category | Collected by Noro servers? |
 |---|---|
 | Name, email, phone | No — never asked |
 | Account / KYC data | No — no accounts |
@@ -41,7 +41,7 @@ A wallet must query a blockchain. When you use balances, history, or send, **you
 | The coin whose chart you open; for the balance chart, the whole fixed market list | The same price providers | Draw price and balance charts |
 | Nothing identifying | open.er-api.com | Currency exchange rates, when you show a currency other than US dollars |
 | The paying and receiving addresses of a swap | The swap route you confirm (THORChain, NEAR Intents, Exolix) | Carry out the swap — only when you swap |
-| Your TRON, Solana or Cosmos address and staking transactions | The same chain servers that read your balance | Show and change your stake — only when you use Staking |
+| Your TRON, Solana, Cosmos, NEAR, Cardano, Polkadot or TON address and staking transactions | The same chain servers that read your balance, and FastNEAR's index for NEAR | Show and change your stake — only when you use Staking |
 | Requests signed with your read-only API key | That exchange only | Read the balances of an account you connected |
 | Update check and download (on by default, can be turned off) | GitHub | Know if a newer release exists, and fetch it for you to install |
 
@@ -82,8 +82,8 @@ We will update the “Last updated” date when this policy changes. Material ch
 
 | | |
 |---|---|
-| Privacy / product questions | [t.me/PhobiaStat](https://t.me/PhobiaStat) |
-| Security issues (private) | [GitHub Security Advisories](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) |
+| Privacy / product questions | [t.me/NoroStat](https://t.me/NoroStat) |
+| Security issues (private) | [GitHub Security Advisories](https://github.com/Altumptic/Noro/security/advisories/new) |
 | Author contacts | [CONTACT.md](CONTACT.md) |
 
 **Never** send a recovery phrase or private key to any contact.

@@ -48,7 +48,7 @@ public sealed record ChainTx(
 ///
 /// First chains: TRON (TRC-20, e.g. USDT) and Bitcoin. Others (ETH/SOL/…) follow the same shape.
 /// </summary>
-public sealed class OnChainHistoryClient
+public sealed partial class OnChainHistoryClient
 {
     private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
 
@@ -63,6 +63,7 @@ public sealed class OnChainHistoryClient
             using var res = await Http.GetAsync(url, ct);
             if (!res.IsSuccessStatusCode) return [];
             var json = await res.Content.ReadAsStringAsync(ct);
+            RememberTron("TRC20:" + address, url, json, body => ParseTronTrc20(body, address), first: true);
             return ParseTronTrc20(json, address);
         }
         catch
@@ -105,13 +106,13 @@ public sealed class OnChainHistoryClient
     }
 
     /// <summary>One server's answer, or null when it gave none (refused, failed, timed out).</summary>
-    private static async Task<IReadOnlyList<ChainTx>?> TryEsploraAsync(
+    private async Task<IReadOnlyList<ChainTx>?> TryEsploraAsync(
         string apiBase, string address, IReadOnlySet<string> own, string symbol, string explorerTxBase,
-        CancellationToken ct, bool bench = false)
+        CancellationToken ct, bool bench = false, string after = "")
     {
         try
         {
-            var url = $"{apiBase}/address/{Uri.EscapeDataString(address)}/txs";
+            var url = $"{apiBase}/address/{Uri.EscapeDataString(address)}/txs{(after.Length > 0 ? "/chain/" + Uri.EscapeDataString(after) : "")}";
             // The explorers' own deadline: a server holding the request open costs eight seconds, not twenty.
             using var res = await ExplorerHttp.GetAsync(Http, url, ct, attempts: 1);
             if (!res.IsSuccessStatusCode)
@@ -121,6 +122,9 @@ public sealed class OnChainHistoryClient
             }
 
             var json = await res.Content.ReadAsStringAsync(ct);
+            Remember($"{symbol}:{address}", first: after.Length == 0, EsploraNext(json) is { } last
+                ? ct2 => TryEsploraAsync(apiBase, address, own, symbol, explorerTxBase, ct2, bench, last)
+                : null);
             return ParseEsplora(json, own, symbol, explorerTxBase);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -147,6 +151,7 @@ public sealed class OnChainHistoryClient
             using var res = await Http.GetAsync(url, ct);
             if (!res.IsSuccessStatusCode) return [];
             var json = await res.Content.ReadAsStringAsync(ct);
+            RememberTron("TRX:" + address, url, json, body => ParseTronNative(body, meHex), first: true);
             return ParseTronNative(json, meHex);
         }
         catch
@@ -214,7 +219,11 @@ public sealed class OnChainHistoryClient
             if (res.IsSuccessStatusCode)
             {
                 var json = await res.Content.ReadAsStringAsync(ct);
-                if (IsTxlist(json)) return ParseEvmTxlist(json, address, "ETH", "https://etherscan.io/tx/", 18);
+                if (IsTxlist(json))
+                {
+                    RememberEthereum(address, json, page: 1);
+                    return ParseEvmTxlist(json, address, "ETH", "https://etherscan.io/tx/", 18);
+                }
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -256,10 +265,9 @@ public sealed class OnChainHistoryClient
     /// </summary>
     public static readonly IReadOnlyList<(string Network, string Api, string Asset, string Explorer)> EvmSideHistory =
     [
-        // optimism.blockscout.com answers 301 to explorer.optimism.io since October 2026: asked directly,
-        // so the request is not made twice and the privacy page names the host that really answers.
-        ("Optimism", "https://explorer.optimism.io/api", "ETH", "https://optimistic.etherscan.io/tx/"),
-        ("zkSync Era", "https://zksync.blockscout.com/api", "ETH", "https://explorer.zksync.io/tx/"),
+        // zkSync's own block explorer API. Blockscout's zkSync instance, used before, answers programs
+        // with a Cloudflare challenge (403, checked 2026-12-25).
+        ("zkSync Era", "https://block-explorer-api.mainnet.zksync.io/api", "ETH", "https://explorer.zksync.io/tx/"),
         ("Avalanche", "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api", "AVAX", "https://snowtrace.io/tx/"),
     ];
 
@@ -292,6 +300,8 @@ public sealed class OnChainHistoryClient
     /// </summary>
     public static readonly IReadOnlyList<(string Network, string Chain, string Asset, string Explorer)> EvmSideEvents =
     [
+        // Optimism was Blockscout's until it started answering with a challenge as well (2026-12-25).
+        ("Optimism", "optimism", "ETH", "https://optimistic.etherscan.io/tx/"),
         ("Base", "base", "ETH", "https://basescan.org/tx/"),
         ("Arbitrum", "arbitrum-one", "ETH", "https://arbiscan.io/tx/"),
         ("Linea", "linea", "ETH", "https://lineascan.build/tx/"),
@@ -477,7 +487,7 @@ public sealed class OnChainHistoryClient
     public static readonly IReadOnlyList<(string Network, string? Api, string? Chain, string Explorer)> EvmTokenHistory =
     [
         ("Ethereum", "https://eth.blockscout.com/api", "ethereum", "https://etherscan.io/tx/"),
-        ("Optimism", "https://explorer.optimism.io/api", null, "https://optimistic.etherscan.io/tx/"),
+        ("Optimism", null, "optimism", "https://optimistic.etherscan.io/tx/"),
         ("Avalanche", "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api", null, "https://snowtrace.io/tx/"),
         ("Arbitrum One", null, "arbitrum-one", "https://arbiscan.io/tx/"),
         ("Base", null, "base", "https://basescan.org/tx/"),
@@ -643,7 +653,7 @@ public sealed class OnChainHistoryClient
     {
         try
         {
-            var url = $"https://toncenter.com/api/v2/getTransactions?address={Uri.EscapeDataString(address)}" +
+            var url = $"{TonTransactionSender.Base}/getTransactions?address={Uri.EscapeDataString(address)}" +
                       $"&limit={limit}&archival=true";
             using var res = await Http.GetAsync(url, ct);
             if (!res.IsSuccessStatusCode) return [];

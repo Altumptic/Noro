@@ -5,7 +5,7 @@
 
 ---
 
-## Quick answer: what Phobia supports right now
+## Quick answer: what Noro supports right now
 
 ### Coins you can send and receive today
 
@@ -19,7 +19,7 @@
 | **BNB** | BNB Smart Chain | ✅ | ✅ | All BEP-20 | Binance native |
 | **SOL** | Solana | ✅ | ✅ | All SPL | Ultra-fast |
 | **TRX** | Tron | ✅ | ✅ | All TRC-20 | Powers USDT TRC-20 |
-| **TON** | TON | ✅ | ✅ | Jettons (balance) | Telegram's coin |
+| **TON** | TON | ✅ | ✅ | Jettons (balance) | Telegram's coin; renamed from Toncoin to Gram (GRAM) in 2026, addresses unchanged |
 | **ADA** | Cardano | ✅ | ✅ | Native assets | — |
 | **XMR** | Monero | ✅ | ✅ | — | 🟢 Maximum privacy |
 | **LTC** | Litecoin | ✅ | ✅ | — | Fast + cheap BTC |
@@ -229,7 +229,7 @@ Select the coin you want to send.
 
 ### 4. Review the fee
 The wallet shows:
-- Network fee (paid to miners/validators, not to Phobia)
+- Network fee (paid to miners/validators, not to Noro)
 - Total cost (amount + fee)
 - Estimated confirmation time
 
@@ -254,7 +254,9 @@ Click the transaction hash to open the block explorer and see confirmation statu
 When you link a wallet address (ETH, TRX, SOL, or TON), the wallet automatically finds all your tokens:
 
 **Ethereum address:**
-- Checks Blockscout for all ERC-20 tokens
+- Reads USDT, USDC, DAI, WETH, WBTC, LINK and UNI straight from the chain, through the Ethereum server
+- Checks Blockscout for all other ERC-20 tokens, and Routescan when Blockscout does not answer
+  (Routescan is not asked when you have chosen your own Ethereum server)
 - Shows: USDT, USDC, DAI, SHIB, LINK, UNI, AAVE, and any other token you hold
 
 **Tron address:**
@@ -291,12 +293,13 @@ No one, not even blockchain analysis companies, can see your balance or transact
 > **This is not only a Monero thing.** Every chain is read through somebody's server, and on a
 > transparent chain that server is handed your actual addresses. **Settings → Privacy → Where each
 > chain is read from** lets you pick a different company or point at your own server, for Bitcoin,
-> Litecoin, Bitcoin Cash, Dogecoin, Ethereum, Solana, TON, Tron and Cardano.
+> Litecoin, Bitcoin Cash, Dogecoin, Ethereum, Solana, TON, Tron and Cardano. Bitcoin and Litecoin also take an
+> Electrum server: [guides/own-server.md](guides/own-server.md).
 
 **The part most wallets do not tell you: the node.**
 
 A Monero wallet cannot read the chain by itself — it has to ask some machine, and unless you run
-your own, that machine belongs to somebody else. Phobia used to pick one for you silently. It no
+your own, that machine belongs to somebody else. Noro used to pick one for you silently. It no
 longer does: **Settings → Privacy → Monero node** shows exactly which machine is being asked, lets
 you choose a different one, and lets you point at your own.
 
@@ -320,7 +323,7 @@ to a clearnet node in that state would hand out the very IP the kill-switch exis
 
 ### 🟡 Bitcoin with Tor — medium privacy
 Bitcoin is a public ledger — every transaction is visible. However:
-- Phobia routes Bitcoin queries through Tor → your IP is not linked to your address
+- Noro routes Bitcoin queries through Tor → your IP is not linked to your address
 - Fresh address per receive → harder to link transactions
 - Still: anyone with your address can see your balance and full history
 
@@ -330,7 +333,7 @@ Fully public blockchains. Anyone can:
 - See your current balance
 - Track movements between addresses
 
-This is not specific to Phobia — it's how these blockchains work. For private transfers, use Monero.
+This is not specific to Noro — it's how these blockchains work. For private transfers, use Monero.
 
 ---
 
@@ -355,11 +358,11 @@ Bitcoin: normal during network congestion. Economy-fee transactions may wait 1-2
 ETH: usually confirms in minutes. If stuck: the fee may have been too low during a congestion spike.
 Solana: if not confirmed in 30 seconds, it was likely dropped — retry.
 
-### "Can Phobia see my balance or transactions?"
-No. Balances are fetched directly from public blockchain nodes and explorers — no Phobia server is involved. When Tor is enabled, even the blockchain nodes don't see your real IP.
+### "Can Noro see my balance or transactions?"
+No. Balances are fetched directly from public blockchain nodes and explorers — no Noro server is involved. When Tor is enabled, even the blockchain nodes don't see your real IP.
 
-### "What happens to my coins if Phobia shuts down?"
-Your coins are safe. They live on the blockchain, not in any app. Import your 24-word seed phrase into any BIP39-compatible wallet (MetaMask, Trust Wallet, Ledger, etc.) and you have full access. Phobia is just an interface.
+### "What happens to my coins if Noro shuts down?"
+Your coins are safe. They live on the blockchain, not in any app. Import your 24-word seed phrase into any BIP39-compatible wallet (MetaMask, Trust Wallet, Ledger, etc.) and you have full access. Noro is just an interface.
 
 ### "My Monero balance is 0 but I know I received XMR"
 Monero requires scanning the blockchain with your ViewKey to find incoming transactions. Make sure the bundled monero-wallet-rpc is running (you'll see a status indicator in the app). Initial sync can take 10-60 minutes depending on how many blocks need scanning.
@@ -419,7 +422,7 @@ The wallet works like this:
 | Man-in-the-middle network attack | All connections via Tor (optional), HTTPS |
 | Someone brute-forces your password | Argon2id KDF — costs $1000+ per guess on GPU |
 | Exchange gets hacked | Your coins aren't on an exchange — they're in your wallet |
-| Phobia's servers get hacked | Servers never had your keys — nothing to steal |
+| Noro's servers get hacked | Servers never had your keys — nothing to steal |
 
 ### What you must protect yourself
 
@@ -428,7 +431,7 @@ The wallet works like this:
 | Losing your seed phrase | Write 24 words on paper, store securely offline |
 | Weak wallet password | Use 12+ characters, mix of types |
 | Sending to wrong address | Always verify the first and last 4 characters |
-| Phishing (fake Phobia site) | Always download from official GitHub only |
+| Phishing (fake Noro site) | Always download from official GitHub only |
 | Keylogger on your PC | Keep system clean, use antivirus |
 
 ---
@@ -468,6 +471,7 @@ threat model names each one as an open gap rather than implying it away.
 | **Dandelion++** | Broadcasting by flood lets an observer tie an IP to a transaction by propagation timing. A stem phase breaks that. |
 | ~~Taproot (BIP-341)~~ | **Found and spent; not yet issued.** A seed used in a Taproot wallet shows its `m/86'` coins and history and can spend them (key-path, alone or mixed with SegWit inputs). The wallet still hands out native SegWit receive addresses: switching the default is a separate decision, and an empty BTC scan already costs twice the probes it did. |
 | ~~PayJoin (BIP-78)~~ | **Sending done.** When a payment link offers it, the receiver adds a coin of its own, which breaks the "all inputs belong to the sender" assumption chain analysis is built on. The wallet cannot *receive* a PayJoin: that needs an endpoint reachable whenever someone pays, which a desktop app is not. |
+| ~~Silent Payments (BIP-352)~~ | **Sending done in 4.10.0**, checked against the BIP's own vectors; no payment has been made on mainnet yet. Each payment goes to a new Taproot address only the recipient can link to them. Receiving needs a scan of every block's Taproot outputs, which no public explorer serves. |
 | **CoinJoin** | The heavier answer to UTXO linkage; worth doing after PayJoin. |
 | **Hardware wallets** (Ledger / Trezor) | The only real answer to Vector 1 of the threat model — malware on the user's own machine. |
 
@@ -522,8 +526,11 @@ threat model names each one as an open gap rather than implying it away.
 | TRON | ✅ stake, vote, claim, unstake, withdraw | Stake 2.0: freeze for energy, all votes to one elected Super Representative; unfreezing takes 14 days |
 | Solana | ✅ stake, undelegate, withdraw | Native stake accounts at seeds of the wallet key (`phobia-stake-N`), delegated to a validator |
 | Cosmos Hub | ✅ delegate, claim, undelegate | Delegate to an active validator; undelegating takes 21 days |
+| NEAR | ✅ stake, unstake, withdraw | A validator's staking pool; unstaking takes four epochs, about 30 hours |
+| Cardano | ✅ delegate, claim, stop | The whole balance backs one stake pool; nothing is locked; a 2 ADA deposit comes back at the end |
+| Polkadot | ✅ stake, claim, unstake, withdraw | A nomination pool on Asset Hub; the network sets the wait, 2 or 28 days |
+| TON | ✅ stake, unstake, withdraw | A Ton Whales nominator pool; free when the validation cycle ends |
 | Ethereum | — described | Solo (32 ETH) or a liquid-staking pool |
-| Cardano | — described | Delegate to a stake pool |
 | TON | — described | Nominator pools |
 | Polygon | — described | Validator delegation on the staking contract |
 

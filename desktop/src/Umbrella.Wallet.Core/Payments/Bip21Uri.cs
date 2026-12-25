@@ -57,12 +57,6 @@ public static class Bip21Uri
         var rest = raw[Scheme.Length..];
         var q = rest.IndexOf('?');
         var address = (q < 0 ? rest : rest[..q]).Trim();
-        if (address.Length == 0)
-        {
-            error = "The payment link has no address.";
-            return false;
-        }
-
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (q >= 0)
         {
@@ -93,6 +87,26 @@ public static class Bip21Uri
                 error = $"The payment link requires '{key}', which this wallet does not support.";
                 return false;
             }
+        }
+
+        // BIP-321: the receiver's Silent Payment address beside, or instead of, an ordinary one. It keeps
+        // the payment off a published address, so it is used unless the link offers a PayJoin, which
+        // needs the ordinary one. A damaged one is refused, not skipped: the link was altered.
+        if (fields.TryGetValue("sp", out var silent))
+        {
+            if (!SilentPaymentAddress.TryParse(silent, out _))
+            {
+                error = "The payment link's Silent Payment address is damaged.";
+                return false;
+            }
+
+            if (address.Length == 0 || !fields.ContainsKey("pj")) address = silent.Trim();
+        }
+
+        if (address.Length == 0)
+        {
+            error = "The payment link has no address.";
+            return false;
         }
 
         decimal? amount = null;

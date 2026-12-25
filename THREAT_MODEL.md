@@ -6,7 +6,7 @@ A threat model that only lists wins is marketing. Each vector below states the a
 wallet actually does, and what remains true afterwards. Where the honest answer is "this does not
 help", it says so.
 
-**Scope.** Phobia is a wallet for Windows and Linux, .NET 8 / Avalonia, with an Android beta built from
+**Scope.** Noro is a wallet for Windows and Linux, .NET 8 / Avalonia, with an Android beta built from
 the same code. There is no server, no account and no backend: nothing about a user exists anywhere
 except on their own device. Where the phone differs — Android may stop its Tor in the background (see
 [Vector 4](#vector-4--the-network-operator-isp-café-wi-fi-hostile-country)) — the vector says so.
@@ -52,7 +52,7 @@ except on their own device. Where the phone differs — Android may stop its Tor
 
 **Attacker.** Code already executing with the user's privileges on the same machine.
 
-**What the wallet does.** The vault is Argon2id (m = 64 MiB, t = 4, p = 2) → AES-256-GCM with versioned
+**What the wallet does.** The vault is Argon2id (m = 128 MiB, t = 3, p = 2; vaults created before 4.10: m = 64 MiB, t = 4) → AES-256-GCM with versioned
 associated data. Keys are zeroed after signing. The seed screen sets `WDA_EXCLUDEFROMCAPTURE`, so the
 window renders black to screenshots and screen sharing. The clipboard is cleared 45 seconds after an
 address is copied, and only if it still holds exactly what the wallet put there. Auto-lock defaults to
@@ -73,7 +73,7 @@ powered-off disk; it does not help malware already running as you.
 **Mitigation (partial today, stronger next):**
 
 - **H.1 ✅** — Bitcoin **PSBT** export/import so spends can be signed on a hardware wallet or
-  air-gapped machine; Phobia only signs coins its own scan found. Guide:
+  air-gapped machine; Noro only signs coins its own scan found. Guide:
   [docs/HARDWARE_WALLETS.md](docs/HARDWARE_WALLETS.md).
 - **H.2 🏆 next** — USB Ledger / Trezor so the seed never decrypts on this PC for spends.
 - **H.3** — Multisig 2-of-3 for amounts that justify operational complexity.
@@ -134,7 +134,7 @@ given. It cannot make a determined person stop asking.
 
 **Attacker.** Someone who copied the vault file — from a backup, a stolen disk, a synced folder.
 
-**What the wallet does.** Argon2id with 64 MiB of memory per guess, 4 iterations, 2 lanes. Memory-hard
+**What the wallet does.** Argon2id with 128 MiB of memory per guess, 3 iterations, 2 lanes (64 MiB and 4 iterations in a vault created before 4.10). Memory-hard
 by design: GPU and ASIC parallelism buys far less than it does against PBKDF2 or bcrypt. The vault file
 is a fixed-size binary with two slots; its parameters are not read from the file at all, so a tampered
 vault cannot ask for a trivially cheap derivation. (Older JSON vaults are still read, with their
@@ -235,9 +235,9 @@ pending transaction offline and says what it would reveal — chiefly which addr
 always goes to a freshly derived internal address.
 
 **Where the defence ends.** A transparent chain publishes the amount and both addresses permanently.
-A spend that joins two addresses cannot be un-joined. Whoever you paid knows you paid them. Phobia
-has **no CoinJoin, no PayJoin, no Dandelion++ and no Taproot** — these are real gaps, listed in the
-roadmap rather than implied away.
+A spend that joins two addresses cannot be un-joined. Whoever you paid knows you paid them. Noro
+can pay a PayJoin request and a Silent Payments address, which weaken those links, but it cannot receive either,
+and it has **no CoinJoin and no Dandelion++** — real gaps, listed in the roadmap rather than implied away.
 
 **Residual risk: HIGH on transparent chains. Monero is the answer the wallet actually has.**
 
@@ -319,14 +319,15 @@ and is the operating system's job.
 
 ---
 
-## Vector 10 — Swap routes and staking servers
+## Vector 10 — Swap routes and servers that build a transaction
 
 **Attacker.** A swap route (THORChain, NEAR Intents, Exolix) that quotes or settles dishonestly, or a
-server that builds a staking transaction other than the one asked for (TronGrid builds TRON's).
+server that builds a transaction other than the one asked for (TronGrid builds TRON's, for payments and
+staking).
 
 **What they could try.** Quote one figure and pay out less; keep coins paid to a custodial route;
-return a TRON transaction that votes for someone else, freezes more, or sends TRX away, hoping it is
-signed unread.
+return a TRON transaction that pays someone else, pays more, votes for someone else or freezes more,
+hoping it is signed unread.
 
 **What the wallet does.**
 - Swaps go to the user's own receiving address, never an exchange account. The quote is read again at
@@ -334,15 +335,27 @@ signed unread.
   ordinary Send review and password. Routes are tried by trust and the custodial one (Exolix) is used
   only for Monero, Nano and Decred, which nothing decentralised reaches, and is shown in a warning
   colour before anything is paid.
-- TRON staking: the wallet decodes the protobuf TronGrid returned and refuses to sign unless it is
-  exactly one contract of the expected type, from this wallet, for the amount, resource and Super
-  Representative chosen, and the id it signs is the SHA-256 of those bytes.
+- TRON payments and staking: the wallet decodes the protobuf TronGrid returned and refuses to sign unless
+  the id is the SHA-256 of those bytes and they hold exactly one contract of the expected type, from this
+  wallet. A TRX payment must name the reviewed recipient and amount; a token payment must call `transfer` on
+  the reviewed token with that recipient and amount, send no TRX with it, and carry the fee limit the wallet
+  asked for (40 TRX); a stake must match the amount, resource and Super Representative chosen. A note, a
+  permission id, an unknown field or an expiry more than two hours away is refused. The check runs when the
+  review is made and again right before signing.
 - Solana and Cosmos staking transactions are built on this machine; the Cosmos node only simulates one
   for its gas, and the account's sequence is checked again just before signing.
+- NEAR staking calls are built on this machine. Only four pool methods can be expressed, with fixed
+  arguments, and only to a `.poolv1.near` or `.pool.near` account.
+- Cardano staking transactions are built on this machine with one output, the wallet's own address. A wrong answer
+  from Koios can make the network refuse one, or show wrong figures; it cannot send the ADA elsewhere.
+- Polkadot staking can express five nomination-pool calls. Unstaking and withdrawing name the wallet's own account
+  and no other. A call whose shape differs from the one this wallet knows is not signed.
+- TON staking can express two messages, deposit and withdraw, and only to the six Ton Whales pools in the source.
 
 **Where the defence ends.** A custodial route that keeps the coins it was paid cannot be stopped by the
 wallet — which is why it is named and avoided wherever possible. A Cosmos validator that misbehaves can
-be slashed, and delegators lose a small share with it.
+be slashed, and delegators lose a small share with it. The operator of a TON pool can change the contract that holds the
+stake.
 
 **Residual risk: LOW for THORChain, NEAR Intents and staking; MEDIUM for the minutes a custodial swap
 holds the coins.**

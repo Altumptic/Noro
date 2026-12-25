@@ -54,6 +54,7 @@ public static class XrpAddress
         if (string.IsNullOrWhiteSpace(address)) return false;
 
         var trimmed = address.Trim();
+        if (trimmed.Length > 35) return false;   // 25 bytes never take more; a long paste would take seconds to decode
         if (!Base58Decode(trimmed, out var full)) return false;
         if (full.Length != 1 + AccountIdLength + ChecksumLength) return false;
         if (full[0] != AccountVersion) return false;

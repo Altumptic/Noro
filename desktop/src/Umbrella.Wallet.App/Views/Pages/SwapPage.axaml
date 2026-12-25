@@ -12,7 +12,6 @@
   <StackPanel Classes="page" Spacing="14" MaxWidth="620">
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Classes="serif" FontSize="26" VerticalAlignment="Center" Text="{Binding [nav.swap], Source={x:Static app:Loc.Instance}}"/>
-      <lottie:Lottie Path="avares://Umbrella.Wallet.App/Assets/stickers/fear-08.json" Width="42" Height="42" RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}" VerticalAlignment="Center"/>
     </StackPanel>
     <!-- Roadmap H.5: a watch-only wallet has no keys, so nothing on this page can sign for it. -->
     <Border IsVisible="{Binding IsWatchWallet}" Background="{DynamicResource UmCardAlt}" BorderBrush="{DynamicResource UmBorder2}"
@@ -57,7 +56,7 @@
                            HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="230"/>
               </DockPanel>
               <TextBox Grid.Row="1" Classes="bare" Text="{Binding SwapAmount}" Watermark="0.0" BorderThickness="0" Padding="0"
-                       MinHeight="0" Background="Transparent" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                       MinHeight="0" Background="Transparent" FontSize="32" FontFamily="{StaticResource UmSerif}" FontWeight="SemiBold" VerticalAlignment="Center"/>
               <!-- What it holds of this coin (click: use it all). -->
               <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8"
                           IsVisible="{Binding SwapFromBalanceLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -73,8 +72,10 @@
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="net:SwapAsset">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" Margin="0,2">
-                      <Image Width="24" Height="24" VerticalAlignment="Center" Stretch="Uniform"
-                             Source="{Binding Symbol, Converter={StaticResource CoinLogo}}"/>
+                      <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Center" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
+                        <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
+                      </Border>
                       <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding Network}" FontSize="10.5" Foreground="{DynamicResource UmTextDim}"
@@ -110,10 +111,10 @@
               <TextBlock Grid.ColumnSpan="2" Classes="eyebrow" Foreground="{DynamicResource UmTextMuted}"
                          Text="{Binding [swap.to], Source={x:Static app:Loc.Instance}}"/>
               <Panel Grid.Row="1" VerticalAlignment="Center">
-                <TextBlock Text="{Binding SwapExpectedOut}" FontSize="24" FontWeight="SemiBold"
-                           Foreground="{DynamicResource UmTextDim}" Classes="mono" TextTrimming="CharacterEllipsis"
+                <TextBlock Text="{Binding SwapExpectedOut}" FontSize="32" FontFamily="{StaticResource UmSerif}" FontWeight="SemiBold"
+                           Foreground="{DynamicResource UmText}" TextTrimming="CharacterEllipsis"
                            IsVisible="{Binding SwapExpectedOut, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                <TextBlock Text="≈ 0.0" FontSize="24" FontWeight="SemiBold" Classes="mono"
+                <TextBlock Text="≈ 0.0" FontSize="32" FontFamily="{StaticResource UmSerif}" FontWeight="SemiBold"
                            Foreground="{DynamicResource UmTextMuted}"
                            IsVisible="{Binding !HasSwapQuote}"/>
               </Panel>
@@ -123,8 +124,10 @@
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="net:SwapAsset">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" Margin="0,2">
-                      <Image Width="24" Height="24" VerticalAlignment="Center" Stretch="Uniform"
-                             Source="{Binding Symbol, Converter={StaticResource CoinLogo}}"/>
+                      <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Center" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
+                        <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
+                      </Border>
                       <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Symbol}" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding Network}" FontSize="10.5" Foreground="{DynamicResource UmTextDim}"
@@ -159,6 +162,7 @@
           <TextBlock Classes="mono" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource UmPos}" Text="{Binding SwapExpectedOut}"/>
         </StackPanel>
 
+        <controls:RouteLine/>
         <!-- Who carries the swap, and what that means for the coins in between. -->
         <Border CornerRadius="8" Padding="10,8" Background="{DynamicResource UmCardAlt}" BorderThickness="1"
                 BorderBrush="{DynamicResource UmBorder2}" IsVisible="{Binding !SwapRouteCustodial}">

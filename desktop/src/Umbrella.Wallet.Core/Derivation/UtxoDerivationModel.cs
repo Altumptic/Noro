@@ -25,7 +25,7 @@ public enum UtxoScriptKind
 /// An explicit BIP44/84 leaf on a UTXO chain: which chain, which change level (0 = external receive
 /// chain, 1 = internal change chain) and which address index. Making the change level a first-class
 /// field — rather than overloading the address index — is what lets the HD wallet keep receive and
-/// change addresses apart and spend from both. See docs/CLAUDE_IMPLEMENTATION_ROADMAP_UK.md §3.1.
+/// change addresses apart and spend from both.
 /// </summary>
 public readonly record struct UtxoDerivationPath(
     ChainId Chain, uint Change, uint Index, UtxoScriptKind Kind = UtxoScriptKind.Default)

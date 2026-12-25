@@ -41,10 +41,15 @@ public partial class MainViewModel
         string.Format(Loc.Instance["about.byPublisher"], Publisher);
 
     /// <summary>The canonical repository. Every other copy of this source is somebody else's.</summary>
-    public string RepoUrl => "https://github.com/Altumptic/Phobia-Wallet";
+    public string RepoUrl => "https://github.com/Altumptic/Noro";
 
-    public string ReleasesUrl => "https://github.com/Altumptic/Phobia-Wallet/releases";
-    public string LicenseUrl => "https://github.com/Altumptic/Phobia-Wallet/blob/main/LICENSE";
-    public string TrademarkUrl => "https://github.com/Altumptic/Phobia-Wallet/blob/main/TRADEMARK_POLICY.md";
-    public string NoticesUrl => "https://github.com/Altumptic/Phobia-Wallet/blob/main/THIRD_PARTY_NOTICES.md";
+    public string ReleasesUrl => "https://github.com/Altumptic/Noro/releases";
+    public string LicenseUrl => "https://github.com/Altumptic/Noro/blob/main/LICENSE";
+    public string TrademarkUrl => "https://github.com/Altumptic/Noro/blob/main/TRADEMARK_POLICY.md";
+    public string SecurityPolicyUrl => "https://github.com/Altumptic/Noro/blob/main/SECURITY.md";
+    public string SupportUrl => "https://github.com/Altumptic/Noro/blob/main/CONTACT.md";
+    /// <summary>Where to write: general questions, and (apart) reports of a vulnerability.</summary>
+    public string ContactEmail => "contact@altumptic.com";
+    public string SecurityEmail => "security@altumptic.com";
+    public string NoticesUrl => "https://github.com/Altumptic/Noro/blob/main/THIRD_PARTY_NOTICES.md";
 }

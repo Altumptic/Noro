@@ -82,6 +82,37 @@ public static class WatchPsbt
         }
     }
 
+    /// <summary>
+    /// Puts into each input the whole transaction that made its coin. A signer that never sees the chain has no
+    /// other proof of what a coin is worth, and hardware wallets ask for it: a SegWit signature does not cover the
+    /// other inputs' amounts. Returns what is wrong when a transaction is not the one named, or made another coin.
+    /// </summary>
+    public static string? AddPrevious(PSBT psbt, IReadOnlyDictionary<string, byte[]> transactions)
+    {
+        foreach (var input in psbt.Inputs)
+        {
+            var id = input.PrevOut.Hash.ToString();
+            if (!transactions.TryGetValue(id, out var bytes)) return $"The transaction {id} is missing.";
+
+            Transaction previous;
+            try { previous = Transaction.Load(bytes, psbt.Network); }
+            catch (Exception ex) when (ex is FormatException or EndOfStreamException or ArgumentException or InvalidOperationException)
+            {
+                return $"The server's answer for {id} is not a transaction.";
+            }
+
+            if (previous.GetHash() != input.PrevOut.Hash) return $"The server sent another transaction instead of {id}.";
+            if (input.PrevOut.N >= previous.Outputs.Count) return $"{id} has no output {input.PrevOut.N}.";
+
+            var made = previous.Outputs[(int)input.PrevOut.N];
+            if (input.GetTxOut() is { } stated && (stated.Value != made.Value || stated.ScriptPubKey != made.ScriptPubKey))
+                return $"The server gave a different amount for a coin of {id} than the transaction itself.";
+            input.NonWitnessUtxo = previous;
+        }
+
+        return null;
+    }
+
     /// <summary>The master fingerprint and account path the description named, when it named them.</summary>
     public static (HDFingerprint Fingerprint, KeyPath Account)? Origin(WatchXpub watched)
     {

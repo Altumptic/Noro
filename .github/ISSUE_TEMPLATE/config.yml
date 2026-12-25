@@ -1,16 +1,16 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability (private)
-    url: https://github.com/Altumptic/Phobia-Wallet/security/advisories/new
+    url: https://github.com/Altumptic/Noro/security/advisories/new
     about: Report security bugs privately — do not open a public issue
   - name: Documentation hub
-    url: https://github.com/Altumptic/Phobia-Wallet/blob/main/docs/INDEX.md
+    url: https://github.com/Altumptic/Noro/blob/main/docs/INDEX.md
     about: Map of all official docs
   - name: Development workflow
-    url: https://github.com/Altumptic/Phobia-Wallet/blob/main/docs/WORKFLOW.md
+    url: https://github.com/Altumptic/Noro/blob/main/docs/WORKFLOW.md
     about: How we add coins and update the ROADMAP
   - name: Support / community
-    url: https://t.me/PhobiaStat
+    url: https://t.me/NoroStat
     about: Product questions (never share seeds)
   - name: Sponsor the project
     url: https://github.com/sponsors/thefear078

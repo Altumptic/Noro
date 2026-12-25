@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -109,6 +111,31 @@ public partial class MainViewModel
         {
             WatchPsbtError = result.Error ?? Loc.Instance["send.errPrepareFailed"];
             return;
+        }
+
+        // Bitcoin only: a Litecoin transaction may carry MWEB data, which the PSBT library cannot read.
+        if (source.Chain == ChainId.Btc)
+        {
+            string? wrong;
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                var explorer = EsploraUtxoExplorer.For(symbol);
+                var previous = new Dictionary<string, byte[]>();
+                foreach (var id in result.Psbt.Inputs.Select(i => i.PrevOut.Hash.ToString()).Distinct())
+                    previous[id] = await explorer.GetTransactionBytesAsync(id, cts.Token);
+                wrong = WatchPsbt.AddPrevious(result.Psbt, previous);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or FormatException)
+            {
+                wrong = Loc.Instance["watch.psbt.noPrevious"];
+            }
+
+            if (wrong is not null)
+            {
+                WatchPsbtError = wrong;
+                return;
+            }
         }
 
         _watchPsbt = result.Psbt;

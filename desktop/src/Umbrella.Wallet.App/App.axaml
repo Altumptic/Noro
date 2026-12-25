@@ -59,8 +59,8 @@
             </Button>
         </DataTemplate>
 
-        <!-- Altumptic's type: Outfit for the interface, Newsreader for headings, Syne for the maker's
-             name. None of them has Cyrillic or Chinese, so those fall through to the system face. -->
+        <!-- Inter for the interface, Source Serif 4 for headings and sums (both have Cyrillic), Syne for
+             the maker's name. Chinese falls through to the system face. -->
         <FontFamily x:Key="UmSans">avares://Umbrella.Wallet.App/Inter, Segoe UI Variable, Segoe UI, AvaloniaSans</FontFamily>
         <FontFamily x:Key="UmSerif">avares://Umbrella.Wallet.App/Assets/fonts#Source Serif 4, Georgia, Segoe UI, AvaloniaSans</FontFamily>
         <FontFamily x:Key="UmMakerFont">avares://Umbrella.Wallet.App/Assets/fonts#Syne, Segoe UI, AvaloniaSans</FontFamily>
@@ -70,7 +70,7 @@
         <SolidColorBrush x:Key="UmDanger" Color="#A12622"/>
         <SolidColorBrush x:Key="UmDangerEdge" Color="#D9948F"/>
         <SolidColorBrush x:Key="UmDangerBg" Color="#F7DEDB"/>
-        <SolidColorBrush x:Key="UmOk" Color="#1D7347"/>
+        <SolidColorBrush x:Key="UmOk" Color="#1B6E44"/>
         <x:Double x:Key="UmScenery">0</x:Double>
         <x:Boolean x:Key="UmIsHouse">True</x:Boolean>
         <x:Boolean x:Key="UmIsScenic">False</x:Boolean>
@@ -906,7 +906,7 @@
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.chip.active /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource UmAccentBright}" />
+            <Setter Property="Background" Value="{DynamicResource UmPrimaryFill}" />
         </Style>
 
         <!-- Mobile bottom tab: an icon over a tiny label, fixed width, active highlight — the
@@ -1039,6 +1039,12 @@
         <!-- A field that sits inside its own rounded container (Swap's "you pay", the palette search):
              no box of its own in ANY state. The focus style above painted the card colour into the
              template's border, which drew a dark rectangle inside the rounded container. -->
+        <!-- The hint in an empty field: the toolkit draws it at half strength, below 4.5:1 on every light theme.
+             :empty makes this outrank the template's own value. -->
+        <Style Selector="TextBox:empty /template/ TextBlock#PART_Watermark">
+            <Setter Property="Foreground" Value="{DynamicResource UmTextMuted}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
         <Style Selector="TextBox.bare">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />

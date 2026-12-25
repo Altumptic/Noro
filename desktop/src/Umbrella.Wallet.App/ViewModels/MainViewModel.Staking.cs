@@ -4,6 +4,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Umbrella.Wallet.Core.Amounts;
 using Umbrella.Wallet.Core.Chains;
+using Umbrella.Wallet.Core.Derivation;
+using Umbrella.Wallet.Core.Polkadot;
+using Umbrella.Wallet.Core.Seed;
+using Umbrella.Wallet.Core.Ton;
 using Umbrella.Wallet.Infrastructure.Network;
 
 namespace Umbrella.Wallet.App.ViewModels;
@@ -36,9 +40,9 @@ public sealed partial class StakeChainViewModel : ObservableObject
     public string UnstakeParameter => $"{Symbol}|unstake";
     public string WithdrawParameter => $"{Symbol}|withdraw";
 
-    /// <summary>TRON unstakes and withdraws the whole account's stake; Solana and Cosmos do it per position.</summary>
-    public bool ChainUnstake => CanUnstake && Symbol == "TRX";
-    public bool ChainWithdraw => CanWithdraw && Symbol == "TRX";
+    /// <summary>TRON, Cardano and Polkadot unstake the account as a whole; the others do it per position.</summary>
+    public bool ChainUnstake => CanUnstake && Symbol is "TRX" or "ADA" or "DOT";
+    public bool ChainWithdraw => CanWithdraw && Symbol is "TRX" or "DOT";
 
     partial void OnCanUnstakeChanged(bool value) => OnPropertyChanged(nameof(ChainUnstake));
     partial void OnCanWithdrawChanged(bool value) => OnPropertyChanged(nameof(ChainWithdraw));
@@ -79,9 +83,9 @@ public sealed record StakeItemViewModel(
 public sealed record StakeValidatorOption(string Id, string Title, string Detail);
 
 /// <summary>
-/// Staking from this wallet — real transactions, signed here, on the three networks where the wallet
+/// Staking from this wallet — real transactions, signed here, on the networks where the wallet
 /// already signs safely: TRON (Stake 2.0: freeze, vote, claim, unfreeze), Solana (native stake accounts
-/// at seeds of the wallet's own key) and the Cosmos Hub (delegate, claim, undelegate). Every action is
+/// at seeds of the wallet's own key), the Cosmos Hub (delegate, claim, undelegate), NEAR (a validator's pool), Cardano (delegation to a stake pool), Polkadot (a nomination pool) and TON (a nominator pool). Every action is
 /// built, reviewed, confirmed with the password like a send, and shown in Activity. The other networks
 /// stay listed with how staking works there.
 /// </summary>
@@ -91,9 +95,17 @@ public partial class MainViewModel
     private readonly SolanaStakingClient _solStaking = new();
     private readonly CosmosStakingClient _atomStaking = new();
 
+    private readonly NearStakingClient _nearStaking = new();
+    private readonly CardanoStakingClient _adaStaking = new();
+    private readonly PolkadotStakingClient _dotStaking = new();
+    private readonly TonStakingClient _tonStaking = new();
+
     private TronStakePosition? _tronStake;
     private SolStakePosition? _solStake;
     private AtomStakePosition? _atomStake;
+    private NearStakePosition? _nearStake;
+    private DotStakePosition? _dotStake;
+    private TonStakePosition? _tonStake;
     private readonly Dictionary<string, IReadOnlyList<StakeValidatorOption>> _validatorCache = new(StringComparer.Ordinal);
 
     /// <summary>The coins this wallet stakes itself.</summary>
@@ -141,7 +153,7 @@ public partial class MainViewModel
     private string _stakeTarget = string.Empty;
     private StakeQuote? _stakeQuote;
 
-    private static readonly string[] StakeableHere = ["TRX", "SOL", "ATOM"];
+    private static readonly string[] StakeableHere = ["TRX", "SOL", "ATOM", "NEAR", "ADA", "DOT", "TON"];
 
     private WalletAccountViewModel? OwnAccount(string symbol) =>
         Accounts.FirstOrDefault(a => a.Symbol == symbol && a.SupportStatus is "Ready" or "Receive only"
@@ -163,6 +175,10 @@ public partial class MainViewModel
             {
                 "TRX" => LoadTronStakeAsync(chain, account),
                 "SOL" => LoadSolStakeAsync(chain, account),
+                "NEAR" => LoadNearStakeAsync(chain, account),
+                "ADA" => LoadAdaStakeAsync(chain, account),
+                "DOT" => LoadDotStakeAsync(chain, account),
+                "TON" => LoadTonStakeAsync(chain, account),
                 _ => LoadAtomStakeAsync(chain, account),
             });
         }
@@ -190,8 +206,14 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasStakeChains));
         foreach (var chain in StakeChains)
             if (OwnAccount(chain.Symbol) is { } a)
-                chain.Available = $"{a.Amount.ToString("0.######", Fx.Culture)} {chain.Symbol}";
+                chain.Available = Coin(Unstaked(a), chain.Symbol);
     }
+
+    /// <summary>The part of a balance not in a stake. Polkadot counts a pool stake inside the account's own balance; elsewhere it is outside it.</summary>
+    private decimal Unstaked(WalletAccountViewModel account) =>
+        account.Symbol == "DOT" && _dotStake is { } s
+            ? Math.Max(0, (decimal)account.Amount - PolkadotSendRules.ToDot(s.Staked + s.Unbonding + s.Withdrawable))
+            : (decimal)account.Amount;
 
     private string Coin(decimal amount, string symbol) => $"{amount.ToString("0.######", Fx.Culture)} {symbol}";
 
@@ -289,6 +311,141 @@ public partial class MainViewModel
             Coin(d.StakedAtom, "ATOM"), true, false)));
     }
 
+    private async Task LoadNearStakeAsync(StakeChainViewModel chain, WalletAccountViewModel account)
+    {
+        var position = await _nearStaking.PositionAsync(account.Address);
+        chain.Loading = false;
+        if (position is null)
+        {
+            chain.Note = Loc.Instance["stake.unread"];
+            return;
+        }
+
+        _nearStake = position;
+        chain.Note = string.Empty;
+        chain.Staked = WithValue(NearTransactions.ToNear(position.Staked), "NEAR");
+        chain.Rewards = Loc.Instance["stake.solCompounds"];   // the pool adds them each epoch, as Solana does
+        _ = ShowStakeYieldAsync(chain);   // its own read: the position does not wait for it
+        chain.CanClaim = false;
+        chain.CanUnstake = position.Staked > 0;
+        chain.CanWithdraw = position.Withdrawable > 0;
+        chain.Pending = string.Join(" · ", new[]
+        {
+            position.Unstaking > 0 ? string.Format(Loc.Instance["stake.nearUnstaking"], Coin(NearTransactions.ToNear(position.Unstaking), "NEAR")) : null,
+            position.Withdrawable > 0 ? string.Format(Loc.Instance["stake.ready"], Coin(NearTransactions.ToNear(position.Withdrawable), "NEAR")) : null,
+        }.Where(p => p is not null));
+        chain.SetItems(position.Pools.Select(p => new StakeItemViewModel("NEAR", p.Pool, p.Pool,
+            p.Unstaked <= 0 ? string.Empty
+                : string.Format(Loc.Instance[p.Withdrawable ? "stake.ready" : "stake.nearUnstaking"], Coin(NearTransactions.ToNear(p.Unstaked), "NEAR")),
+            Coin(NearTransactions.ToNear(p.Staked), "NEAR"), p.Staked > 0, p.Withdrawable)));
+    }
+
+    private async Task LoadAdaStakeAsync(StakeChainViewModel chain, WalletAccountViewModel account)
+    {
+        var position = await _adaStaking.PositionAsync(account.Address);
+        chain.Loading = false;
+        if (position is null)
+        {
+            chain.Note = Loc.Instance["stake.unread"];
+            return;
+        }
+
+        chain.Note = string.Empty;
+        // Delegated ADA is not moved: the same coins are both "available" and "staked".
+        chain.Staked = WithValue(position.Pool is null ? 0 : position.Balance / 1_000_000m, "ADA");
+        chain.Rewards = WithValue(position.Rewards / 1_000_000m, "ADA");
+        _ = ShowStakeYieldAsync(chain);   // its own read: the position does not wait for it
+        chain.CanClaim = position.Rewards > 0;
+        chain.CanUnstake = position.Registered;
+        chain.CanWithdraw = false;   // everything comes back in the transaction that ends the delegation
+        chain.Pending = string.Empty;
+        if (position.Pool is not { } pool)
+        {
+            chain.SetItems([]);
+            return;
+        }
+
+        var title = (await StakeValidatorsAsync("ADA")).FirstOrDefault(v => v.Id == pool)?.Title ?? Shorten(pool);
+        chain.SetItems([new StakeItemViewModel("ADA", pool, title,
+            string.Format(Loc.Instance["stake.adaDeposit"], Coin(position.Deposit / 1_000_000m, "ADA")),
+            Coin(position.Balance / 1_000_000m, "ADA"), false, false)]);
+    }
+
+    private async Task LoadDotStakeAsync(StakeChainViewModel chain, WalletAccountViewModel account)
+    {
+        var position = await _dotStaking.PositionAsync(account.Address);
+        chain.Loading = false;
+        if (position is null)
+        {
+            chain.Note = Loc.Instance["stake.unread"];
+            return;
+        }
+
+        _dotStake = position;
+        chain.Note = string.Empty;
+        chain.Available = Coin(Unstaked(account), "DOT");
+        chain.Staked = WithValue(PolkadotSendRules.ToDot(position.Staked), "DOT");
+        chain.Rewards = WithValue(decimal.Round(PolkadotSendRules.ToDot(position.Rewards), 6), "DOT");
+        _ = ShowStakeYieldAsync(chain);   // its own read: the position does not wait for it
+        chain.CanClaim = position.Rewards > 0;
+        chain.CanUnstake = position.Staked > 0;
+        chain.CanWithdraw = position.Withdrawable > 0;
+        chain.Pending = string.Join(" · ", new[]
+        {
+            position.Unbonding > 0 ? string.Format(Loc.Instance["stake.dotUnbonding"], Coin(PolkadotSendRules.ToDot(position.Unbonding), "DOT"), position.ErasToNext) : null,
+            position.Withdrawable > 0 ? string.Format(Loc.Instance["stake.ready"], Coin(PolkadotSendRules.ToDot(position.Withdrawable), "DOT")) : null,
+        }.Where(p => p is not null));
+        chain.SetItems(position.PoolId is { } id
+            ? [new StakeItemViewModel("DOT", id.ToString(CultureInfo.InvariantCulture), DotPoolTitle(id, position.PoolName), string.Empty,
+                Coin(PolkadotSendRules.ToDot(position.Staked), "DOT"), false, false)]
+            : []);
+    }
+
+    private static string DotPoolTitle(uint id, string? name) => name is null ? $"#{id}" : $"#{id} {name}";
+
+    /// <summary>The stake as the form shows it, rounded down so it is never more than is staked.</summary>
+    private static decimal ShownDotStake(DotStakePosition position) => Math.Floor(PolkadotSendRules.ToDot(position.Staked) * 1_000_000m) / 1_000_000m;
+
+    private async Task LoadTonStakeAsync(StakeChainViewModel chain, WalletAccountViewModel account)
+    {
+        var position = await _tonStaking.PositionAsync(account.Address);
+        chain.Loading = false;
+        if (position is null)
+        {
+            chain.Note = Loc.Instance["stake.unread"];
+            return;
+        }
+
+        _tonStake = position;
+        chain.Note = string.Empty;
+        chain.Staked = WithValue(TonStakingClient.ToTon(position.Staked), "TON");
+        chain.Rewards = Loc.Instance["stake.tonCompounds"];
+        chain.Apr = "—";   // the pools publish no figure on chain, and none is typed in its place
+        chain.CanClaim = false;
+        chain.CanUnstake = position.Staked > 0;
+        chain.CanWithdraw = position.Pools.Any(p => p.Member.CanCollect);
+        chain.Pending = string.Empty;   // each pool says its own below
+        chain.SetItems(position.Pools.Select(p => new StakeItemViewModel("TON", p.Pool.Address, p.Pool.Name, TonPoolDetail(p.Member),
+            Coin(TonStakingClient.ToTon(p.Member.Staked), "TON"), p.Member.Staked > 0, p.Member.CanCollect)));
+    }
+
+    private string TonPoolDetail(TonPoolMember member) => string.Join(" · ", new[]
+    {
+        member.PendingDeposit > 0 ? string.Format(Loc.Instance["stake.tonQueued"], Coin(TonStakingClient.ToTon(member.PendingDeposit), "TON")) : null,
+        member.PendingWithdraw > 0 ? string.Format(Loc.Instance["stake.tonLeaving"], Coin(TonStakingClient.ToTon(member.PendingWithdraw), "TON")) : null,
+        member.Ready > 0 ? string.Format(Loc.Instance["stake.ready"], Coin(TonStakingClient.ToTon(member.Ready), "TON")) : null,
+    }.Where(p => p is not null));
+
+    private TonPoolStake? TonTargetPool() => _tonStake?.Pools.FirstOrDefault(p => p.Pool.Address == _stakeTarget);
+
+    /// <summary>A pool's stake as the form shows it, rounded down so it is never more than is staked.</summary>
+    private static decimal ShownTonStake(TonPoolStake pool) => Math.Floor(TonStakingClient.ToTon(pool.Member.Staked) * 1_000_000m) / 1_000_000m;
+
+    private NearPoolStake? NearTargetPool() => _nearStake?.Pools.FirstOrDefault(p => p.Pool == _stakeTarget);
+
+    /// <summary>A pool's stake as the form shows it: whole micro-NEAR, rounded down so it is never more than is staked.</summary>
+    private static decimal ShownNearStake(NearPoolStake pool) => Math.Floor(NearTransactions.ToNear(pool.Staked) * 1_000_000m) / 1_000_000m;
+
     private readonly Dictionary<string, decimal> _stakeYield = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -306,6 +463,9 @@ public partial class MainViewModel
                 {
                     "TRX" => await _tronStaking.VoteYieldAsync(),
                     "SOL" => await _solStaking.YieldAsync(await _solStaking.ValidatorsAsync()),
+                    "NEAR" => await _nearStaking.YieldAsync(),
+                    "ADA" => await _adaStaking.YieldAsync(),
+                    "DOT" => await _dotStaking.YieldAsync(),
                     _ => await _atomStaking.YieldAsync(),
                 };
             }
@@ -333,6 +493,24 @@ public partial class MainViewModel
             "SOL" => (await _solStaking.ValidatorsAsync()).Select(v => new StakeValidatorOption(v.VoteAccount,
                 Shorten(v.VoteAccount), string.Format(Loc.Instance["stake.valDetail"], v.Commission,
                     (SolanaRpc.ToSol(v.ActivatedLamports) / 1_000_000m).ToString("0.#", Fx.Culture) + "M SOL"))).ToList(),
+            // A pool whose fee did not answer is left out: its price is unknown.
+            "NEAR" => (await _nearStaking.PoolsAsync()).Where(p => p.FeePercent is <= 10m)
+                .Select(p => new StakeValidatorOption(p.Id, p.Id,
+                    string.Format(Loc.Instance["stake.valDetail"], p.FeePercent!.Value.ToString("0.#", Fx.Culture),
+                        (NearTransactions.ToNear(p.Stake) / 1_000_000m).ToString("0.#", Fx.Culture) + "M NEAR"))).ToList(),
+            "ADA" => (await _adaStaking.PoolsAsync())
+                .Select(p => new StakeValidatorOption(p.Id, p.Ticker ?? Shorten(p.Id),
+                    string.Format(Loc.Instance["stake.adaPoolDetail"], p.MarginPercent.ToString("0.##", Fx.Culture),
+                        Coin(p.FixedCost / 1_000_000m, "ADA"),
+                        (p.Stake / 1_000_000_000_000m).ToString("0.#", Fx.Culture) + "M ADA"))).ToList(),
+            "DOT" => (await _dotStaking.PoolsAsync())
+                .Select(p => new StakeValidatorOption(p.Id.ToString(CultureInfo.InvariantCulture), DotPoolTitle(p.Id, p.Name),
+                    string.Format(Loc.Instance["stake.valDetail"], p.CommissionPercent.ToString("0.##", Fx.Culture),
+                        (PolkadotSendRules.ToDot(p.Stake) / 1_000_000m).ToString("0.##", Fx.Culture) + "M DOT"))).ToList(),
+            "TON" => (await _tonStaking.PoolsAsync())
+                .Select(p => new StakeValidatorOption(p.Contract.Address, p.Contract.Name,
+                    string.Format(Loc.Instance["stake.tonPoolDetail"], p.Terms.FeePercent.ToString("0.##", Fx.Culture),
+                        Coin(TonStakingClient.ToTon(p.Terms.MinStake), "TON")))).ToList(),
             _ => (await _atomStaking.ValidatorsAsync()).Where(v => v.Commission <= 0.10m).Take(40)
                 .Select(v => new StakeValidatorOption(v.Address, v.Moniker,
                     string.Format(Loc.Instance["stake.valDetail"], (v.Commission * 100).ToString("0.#", Fx.Culture),
@@ -365,7 +543,8 @@ public partial class MainViewModel
         StakePassword = string.Empty;
         StakeActionTitle = Loc.Instance[$"stake.title.{_stakeKind}"].Replace("{0}", _stakeSymbol);
         StakeNeedsValidator = _stakeKind == "stake";
-        StakeNeedsAmount = _stakeKind == "stake" || (_stakeKind == "unstake" && _stakeSymbol is "TRX" or "ATOM");
+        // Cardano delegates the whole balance: there is no amount to choose.
+        StakeNeedsAmount = (_stakeKind == "stake" && _stakeSymbol != "ADA") || (_stakeKind == "unstake" && _stakeSymbol is "TRX" or "ATOM" or "NEAR" or "DOT" or "TON");
         StakeActionHint = Loc.Instance[$"stake.hint.{_stakeSymbol}.{_stakeKind}"];
         StakeActionOpen = true;
 
@@ -373,13 +552,23 @@ public partial class MainViewModel
         SelectedStakeValidator = null;
         if (StakeNeedsValidator)
         {
-            foreach (var v in await StakeValidatorsAsync(_stakeSymbol)) StakeValidators.Add(v);
+            // A Polkadot account is in one pool at a time: once in it, the only stake to add is to that pool.
+            if (_stakeSymbol == "DOT" && _dotStake is { PoolId: { } mine } held)
+                StakeValidators.Add(new StakeValidatorOption(mine.ToString(CultureInfo.InvariantCulture), DotPoolTitle(mine, held.PoolName), Loc.Instance["stake.dotCurrentPool"]));
+            else
+                foreach (var v in await StakeValidatorsAsync(_stakeSymbol)) StakeValidators.Add(v);
             SelectedStakeValidator = StakeValidators.FirstOrDefault();
             if (StakeValidators.Count == 0) StakeError = Loc.Instance["stake.noValidators"];
         }
         if (_stakeKind == "unstake" && _stakeSymbol == "ATOM" &&
             _atomStake?.Delegations.FirstOrDefault(d => d.Validator == _stakeTarget) is { } delegation)
             StakeAmount = delegation.StakedAtom.ToString("0.######", CultureInfo.InvariantCulture);
+        if (_stakeKind == "unstake" && _stakeSymbol == "NEAR" && NearTargetPool() is { } pool)
+            StakeAmount = ShownNearStake(pool).ToString("0.######", CultureInfo.InvariantCulture);
+        if (_stakeKind == "unstake" && _stakeSymbol == "DOT" && _dotStake is { } dot)
+            StakeAmount = ShownDotStake(dot).ToString("0.######", CultureInfo.InvariantCulture);
+        if (_stakeKind == "unstake" && _stakeSymbol == "TON" && TonTargetPool() is { } tonPool)
+            StakeAmount = ShownTonStake(tonPool).ToString("0.######", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]
@@ -400,9 +589,24 @@ public partial class MainViewModel
             StakeAmount = (t.FrozenSun / (decimal)TronStaking.SunPerTrx).ToString("0.######", CultureInfo.InvariantCulture);
             return;
         }
+        if (_stakeKind == "unstake" && _stakeSymbol == "NEAR" && NearTargetPool() is { } pool)
+        {
+            StakeAmount = ShownNearStake(pool).ToString("0.######", CultureInfo.InvariantCulture);
+            return;
+        }
+        if (_stakeKind == "unstake" && _stakeSymbol == "DOT" && _dotStake is { } dot)
+        {
+            StakeAmount = ShownDotStake(dot).ToString("0.######", CultureInfo.InvariantCulture);
+            return;
+        }
+        if (_stakeKind == "unstake" && _stakeSymbol == "TON" && TonTargetPool() is { } tonPool)
+        {
+            StakeAmount = ShownTonStake(tonPool).ToString("0.######", CultureInfo.InvariantCulture);
+            return;
+        }
         if (OwnAccount(_stakeSymbol) is not { } a) return;
-        var reserve = _stakeSymbol switch { "SOL" => 0.01m, "TRX" => 2m, _ => 0.05m };
-        var max = Math.Max(0, (decimal)a.Amount - reserve);
+        var reserve = _stakeSymbol switch { "SOL" => 0.01m, "TRX" => 2m, "NEAR" => 0.1m, "TON" => 0.4m, _ => 0.05m };   // TON: the pool's deposit fee, its receipt and gas
+        var max = Math.Max(0, Unstaked(a) - reserve);
         StakeAmount = max.ToString("0.######", CultureInfo.InvariantCulture);
     }
 
@@ -478,6 +682,50 @@ public partial class MainViewModel
                     ? _solStaking.Withdraw(account.Address, toWithdraw)
                     : (null, Loc.Instance["stake.unread"]);
 
+            case ("NEAR", "stake"):
+                return await _nearStaking.PrepareAsync(account.Address, _deriver.DeriveNearPublicKey(_unlockedMnemonic!),
+                    NearStaking.DepositAndStake, validator, amount);
+            case ("NEAR", "unstake"):
+                if (NearTargetPool() is not { } inPool) return (null, Loc.Instance["stake.unread"]);
+                if (amount > ShownNearStake(inPool)) return (null, Loc.Instance["stake.moreThanStaked"]);
+                // Everything shown means everything held: no dust is left below the sixth decimal.
+                return await _nearStaking.PrepareAsync(account.Address, _deriver.DeriveNearPublicKey(_unlockedMnemonic!),
+                    amount == ShownNearStake(inPool) ? NearStaking.UnstakeAll : NearStaking.Unstake, inPool.Pool, amount);
+            case ("NEAR", "withdraw"):
+                return NearTargetPool() is { Withdrawable: true } ready
+                    ? await _nearStaking.PrepareAsync(account.Address, _deriver.DeriveNearPublicKey(_unlockedMnemonic!),
+                        NearStaking.WithdrawAll, ready.Pool, NearTransactions.ToNear(ready.Unstaked))
+                    : (null, Loc.Instance["stake.unread"]);
+
+            case ("ADA", "stake"):
+                return await _adaStaking.DelegateAsync(account.Address, validator);
+            case ("ADA", "claim"):
+                return await _adaStaking.ClaimAsync(account.Address);
+            case ("ADA", "unstake"):
+                return await _adaStaking.StopAsync(account.Address);
+
+            case ("DOT", "stake"):
+                return await _dotStaking.StakeAsync(account.Address, uint.Parse(validator, CultureInfo.InvariantCulture), amount);
+            case ("DOT", "claim"):
+                return await _dotStaking.ClaimAsync(account.Address);
+            case ("DOT", "unstake"):
+                if (_dotStake is not { } inDotPool) return (null, Loc.Instance["stake.unread"]);
+                if (amount > ShownDotStake(inDotPool)) return (null, Loc.Instance["stake.moreThanStaked"]);
+                // Everything shown means everything held: no dust is left below the sixth decimal.
+                return await _dotStaking.UnstakeAsync(account.Address, amount == ShownDotStake(inDotPool) ? null : amount);
+            case ("DOT", "withdraw"):
+                return await _dotStaking.WithdrawAsync(account.Address);
+
+            case ("TON", "stake"):
+                return await _tonStaking.StakeAsync(account.Address, validator, amount);
+            case ("TON", "unstake"):
+                if (TonTargetPool() is not { } inTonPool) return (null, Loc.Instance["stake.unread"]);
+                if (amount > ShownTonStake(inTonPool)) return (null, Loc.Instance["stake.moreThanStaked"]);
+                // Everything shown means everything held: no dust is left below the sixth decimal.
+                return await _tonStaking.UnstakeAsync(account.Address, _stakeTarget, amount == ShownTonStake(inTonPool) ? null : amount);
+            case ("TON", "withdraw"):
+                return await _tonStaking.CollectAsync(account.Address, _stakeTarget);
+
             case ("ATOM", "stake") when (decimal)account.Amount < amount + 0.02m:
                 return (null, Loc.Instance["stake.notEnough"]);
             case ("ATOM", _):
@@ -506,6 +754,25 @@ public partial class MainViewModel
                 ((_tronStake?.FrozenSun ?? 0) / TronStaking.SunPerTrx + (long)Math.Floor(amount)).ToString("N0", Fx.Culture)),
             ("SOL", "stake") => string.Format(Loc.Instance["stake.review.SOL.stake"], Coin(amount, "SOL"), to),
             ("ATOM", "stake") => string.Format(Loc.Instance["stake.review.ATOM.stake"], Coin(amount, "ATOM"), to),
+            ("NEAR", "stake") => string.Format(Loc.Instance["stake.review.ATOM.stake"], Coin(amount, "NEAR"), to),
+            ("ADA", "stake") when quote.Payload is AdaStakePayload ada => ada.Deposit > 0
+                ? string.Format(Loc.Instance["stake.review.ADA.first"], Coin(quote.Amount, "ADA"), to, Coin(ada.Deposit / 1_000_000m, "ADA"), Coin(ada.Fee / 1_000_000m, "ADA"))
+                : string.Format(Loc.Instance["stake.review.ADA.move"], Coin(quote.Amount, "ADA"), to, Coin(ada.Fee / 1_000_000m, "ADA")),
+            ("DOT", "stake") when quote.Payload is DotStakePayload dot =>
+                string.Format(Loc.Instance["stake.review.DOT.stake"], Coin(amount, "DOT"), to, dot.UnbondingEras, Coin(PolkadotSendRules.ToDot(dot.Fee), "DOT")),
+            ("DOT", "unstake") when quote.Payload is DotStakePayload dot =>
+                string.Format(Loc.Instance["stake.review.DOT.unstake"], Coin(quote.Amount, "DOT"), dot.UnbondingEras, Coin(PolkadotSendRules.ToDot(dot.Fee), "DOT")),
+            ("TON", "stake") when quote.Payload is TonStakePayload ton =>
+                string.Format(Loc.Instance["stake.review.TON.stake"], Coin(amount, "TON"), to, Coin(ton.Message.AmountTon, "TON"),
+                    Coin(TonStakingClient.ToTon(ton.Terms.DepositFee), "TON"), Coin(TonStakingClient.ToTon(ton.Terms.ReceiptPrice), "TON")),
+            ("TON", "unstake") when quote.Payload is TonStakePayload ton => ton.CycleEnds is { } ends
+                ? string.Format(Loc.Instance["stake.review.TON.unstake"], Coin(quote.Amount, "TON"),
+                    ends.ToLocalTime().ToString("d MMM HH:mm", Fx.Culture), Coin(ton.Message.AmountTon, "TON"), Coin(TonStakingClient.ToTon(ton.Terms.WithdrawFee), "TON"))
+                : string.Format(Loc.Instance["stake.review.TON.unstakeNow"], Coin(quote.Amount, "TON"),
+                    Coin(ton.Message.AmountTon, "TON"), Coin(TonStakingClient.ToTon(ton.Terms.WithdrawFee), "TON")),
+            ("TON", "withdraw") when quote.Payload is TonStakePayload ton =>
+                string.Format(Loc.Instance["stake.review.TON.withdraw"], Coin(quote.Amount, "TON"),
+                    Coin(ton.Message.AmountTon, "TON"), Coin(TonStakingClient.ToTon(ton.Terms.WithdrawFee), "TON")),
             (_, "unstake") => string.Format(Loc.Instance[$"stake.review.{_stakeSymbol}.unstake"], Coin(quote.Amount, _stakeSymbol)),
             (_, "claim") => string.Format(Loc.Instance["stake.review.claim"], Coin(decimal.Round(quote.Amount, 6), _stakeSymbol)),
             _ => string.Format(Loc.Instance["stake.review.withdraw"], Coin(quote.Amount, _stakeSymbol)),
@@ -555,10 +822,13 @@ public partial class MainViewModel
         try
         {
             var outcome = await SignStakeAsync(quote, account);
-            var explorer = outcome.TxId is null ? null : _stakeSymbol switch
+            var explorer = _stakeSymbol == "TON" ? $"https://tonviewer.com/{account.Address}" : outcome.TxId is null ? null : _stakeSymbol switch
             {
                 "TRX" => $"https://tronscan.org/#/transaction/{outcome.TxId}",
                 "SOL" => $"https://solscan.io/tx/{outcome.TxId}",
+                "NEAR" => $"https://nearblocks.io/txns/{outcome.TxId}",
+                "ADA" => $"https://cardanoscan.io/transaction/{outcome.TxId}",
+                "DOT" => $"https://assethub-polkadot.subscan.io/extrinsic/{outcome.TxId}",
                 _ => $"https://www.mintscan.io/cosmos/tx/{outcome.TxId}",
             };
 
@@ -627,6 +897,42 @@ public partial class MainViewModel
                 {
                     Array.Clear(priv);
                 }
+            case "NEAR":
+                var seed = _deriver.DeriveNearPrivateKey(_unlockedMnemonic!);
+                try
+                {
+                    return await _nearStaking.SignAndBroadcastAsync(quote, seed);
+                }
+                finally
+                {
+                    Array.Clear(seed);
+                }
+            case "ADA":
+                var payment = AdaKeys.PaymentKey(_unlockedMnemonic!);
+                var stake = AdaKeys.StakeKey(_unlockedMnemonic!);
+                try
+                {
+                    return await _adaStaking.SignAndBroadcastAsync(quote, payment, stake);
+                }
+                finally
+                {
+                    Array.Clear(payment);
+                    Array.Clear(stake);
+                }
+            case "TON":
+                // A TON-native wallet signs with the TON-mnemonic seed, a BIP39 wallet with its derived key, as a send does.
+                var tonKey = _isTonWallet ? TonMnemonic.ToSeed(_unlockedMnemonic!) : _deriver.DeriveTonPrivateKey(_unlockedMnemonic!);
+                try
+                {
+                    return await _tonStaking.SignAndBroadcastAsync(quote, tonKey);
+                }
+                finally
+                {
+                    Array.Clear(tonKey);
+                }
+            case "DOT":
+                using (var dotKey = _deriver.DeriveDotKeypair(_unlockedMnemonic!))
+                    return await _dotStaking.SignAndBroadcastAsync(quote, dotKey);
             default:
                 using (var key = _deriver.DeriveCosmosKey(_unlockedMnemonic!))
                     return await _atomStaking.SignAndBroadcastAsync(quote, key);

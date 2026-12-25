@@ -5,7 +5,7 @@ Not used by the app yet. Why it exists, what was measured and what has to be tru
 
 | Crate | What it does |
 |---|---|
-| `phobia-vault` | Opens the wallet's vault file (format 2) |
+| `phobia-vault` | Opens the wallet's vault file (formats 2 and 3) |
 
 ```bash
 cargo test --release     # parity with vault files the C# wallet wrote (core/fixtures)

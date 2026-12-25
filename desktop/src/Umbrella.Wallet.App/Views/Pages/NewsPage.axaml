@@ -13,7 +13,6 @@
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Classes="serif" FontSize="26" VerticalAlignment="Center"
                  Text="{Binding [nav.news], Source={x:Static app:Loc.Instance}}"/>
-      <lottie:Lottie Path="avares://Umbrella.Wallet.App/Assets/stickers/fear-12.json" Width="42" Height="42" RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}" VerticalAlignment="Center"/>
     </StackPanel>
     <TextBlock Foreground="{DynamicResource UmTextDim}" FontSize="12.5"
                Text="{Binding [news.desc], Source={x:Static app:Loc.Instance}}"/>
@@ -22,7 +21,7 @@
     <Border Classes="card" Background="{DynamicResource UmCardAlt}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
         <Border Width="42" Height="42" CornerRadius="12" ClipToBounds="True" VerticalAlignment="Center">
-          <Image Source="avares://Umbrella.Wallet.App/Assets/phobia-channel.png" Stretch="UniformToFill"/>
+          <Image Source="avares://Umbrella.Wallet.App/Assets/phobia-mark.png" Stretch="UniformToFill"/>
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
           <TextBlock Text="{Binding [sec.tgChannel], Source={x:Static app:Loc.Instance}}" FontWeight="SemiBold" FontSize="14"/>
@@ -66,7 +65,7 @@
     <!-- The notes before 4.5 were English only and described a wallet that no longer exists; the whole
          history is the CHANGELOG. -->
     <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding OpenUrlCommand}"
-            CommandParameter="https://github.com/Altumptic/Phobia-Wallet/blob/main/CHANGELOG.md"
+            CommandParameter="https://github.com/Altumptic/Noro/blob/main/CHANGELOG.md"
             Content="{Binding [news.history], Source={x:Static app:Loc.Instance}}"/>
   </StackPanel>
 </UserControl>

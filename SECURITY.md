@@ -1,9 +1,9 @@
 # Security Policy
 
-Phobia is a self-custody wallet. A bug here can cost somebody everything they hold, so this page is
+Noro is a self-custody wallet. A bug here can cost somebody everything they hold, so this page is
 specific rather than reassuring.
 
-- How Phobia meets the Altumptic Product Security Baseline, with the proof for each point and the
+- How Noro meets Strata, the Altumptic Product Security Baseline, with the proof for each point and the
   exceptions that remain: **[docs/PSB.md](docs/PSB.md)**.
 - Threat model, cryptography, what is deliberately not protected: **[docs/security-model.md](docs/security-model.md)**
   and **[THREAT_MODEL.md](THREAT_MODEL.md)**.
@@ -11,14 +11,14 @@ specific rather than reassuring.
 ## Reporting a vulnerability
 
 **Report privately:**
-**[github.com/Altumptic/Phobia-Wallet/security/advisories/new](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new)**
+**[github.com/Altumptic/Noro/security/advisories/new](https://github.com/Altumptic/Noro/security/advisories/new)**
 
 Please do **not** open a public issue for anything that could put funds at risk. A public report on a
 wallet is a race between the fix and whoever reads it first.
 
-If GitHub advisories are not available to you, contact [t.me/PhobiaStat](https://t.me/PhobiaStat)
+If GitHub advisories are not available to you, contact [t.me/NoroStat](https://t.me/NoroStat)
 and ask for a private channel. Do not put details in a public chat. The same contacts are in
-[`.well-known/security.txt`](.well-known/security.txt). By email: [altumptic@gmail.com](mailto:altumptic@gmail.com); encrypt anything sensitive with the
+[`.well-known/security.txt`](.well-known/security.txt). By email: [security@altumptic.com](mailto:security@altumptic.com); encrypt anything sensitive with the
 [Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt), fingerprint `117B A978 F332 80B5 12EE  84B5 D278 3C4F DE43 0CA6`.
 
 ### What to include
@@ -95,9 +95,8 @@ There is **no funded bounty programme**, and none is implied:
 
 | Line | Gets | For how long |
 |---|---|---|
-| 4.10.0 betas (Phobia **Beta**) | fixes in the next Beta | the newest Beta only; no backports |
-| 4.9.x, the latest stable | every fix | until 4.10.0 ships |
-| 4.9.x, after 4.10.0 ships | security and data-loss fixes | 90 days from that day |
+| 4.10.x, the latest stable | every fix, in the next release | until the next minor version ships |
+| 4.9.x | security and data-loss fixes | 90 days from the day 4.10.0 ships |
 | 4.8.x and older | nothing: update | ended |
 
 A support period with a fixed end date, as the EU Cyber Resilience Act will ask, is not set yet. It will be
@@ -146,7 +145,7 @@ CA-issued one replaces it, so Windows still shows an unknown publisher; the thum
 | Signed checksum list `SHA256SUMS-<label>.txt.sig` | 4.10.0-beta.7, 2026-12-10 |
 
 ```bash
-gh attestation verify PhobiaWallet-Setup-4.10.0-beta.10.exe --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-Setup-4.10.4.exe --repo Altumptic/Noro
 ```
 
 That checks, against a public transparency log rather than against anything we say, that those exact
@@ -186,7 +185,10 @@ Process: **[SECURITY/COORDINATED_DISCLOSURE.md](SECURITY/COORDINATED_DISCLOSURE.
 
 | Date | ID | Severity | Fixed in |
 |---|---|---|---|
-| 2026-12-23 | PHB-2026-14: the Monero service kept its old route after Tor or a proxy was switched on, exposing the IP address to the Monero node | Medium | 4.10.0-beta.11 |
+| 2026-12-25 | PHB-2026-17: a lock during a password change could leave a wallet without its key file or on the old password | Low | 4.10.4 |
+| 2026-12-25 | PHB-2026-16: a Dogecoin server could understate a coin and have the difference paid as the fee (**update before sending DOGE**) | Medium | 4.10.4 |
+| 2026-12-25 | PHB-2026-15: a TRON payment was signed as the server built it, without checking it against the one reviewed (**update before sending on TRON**) | Medium | 4.10.3 |
+| 2026-12-23 | PHB-2026-14: the Monero service kept its old route after Tor or a proxy was switched on, exposing the IP address to the Monero node | Medium | 4.10.0 |
 | 2026-12-20 | PHB-2026-13: an older signed beta could be offered as a newer one (reported by Mohamad Pahrulroji; affects beta.7 and beta.8, **update them by hand**) | Medium | 4.10.0-beta.9 |
 | 2026-12-10 | PHB-2026-12: the Android app never locked itself | **High** | 4.10.0-beta.7 |
 | 2026-10-30 | PHB-2026-11: the duress password's decoy listed the real wallet's history | **High** | 4.10.0-beta.7 |
@@ -208,7 +210,7 @@ These are the things that would make everything else on this page untrue, so the
 
 - Your seed and keys never leave your device. There is no server that could receive them.
 - No telemetry, no analytics, no crash reporting, no advertising. Ever.
-- Phobia takes **no cut** of your transfers.
+- Noro takes **no cut** of your transfers.
 - We cannot freeze, seize, or recover your funds, and neither can anyone else holding this software.
 - If we ever find that one of these was broken, we will say so publicly, including how long it was
   broken and what we know about the impact.

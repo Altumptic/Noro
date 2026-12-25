@@ -89,6 +89,14 @@ public static class PsbtReviewer
                 if (pin.NonWitnessUtxo is { } prev && prev.GetHash() != outpoint.Hash)
                     problems.Add($"Input #{i + 1} carries a previous transaction that is not the one it spends.");
 
+                // Anything but "all" leaves part of the transaction open to change after signing.
+                if (pin.SighashType is { } asked && asked != SigHash.All ||
+                    pin.TaprootSighashType is { } taproot && taproot is not (TaprootSigHash.Default or TaprootSigHash.All))
+                {
+                    problems.Add($"Input #{i + 1} asks for a signature that does not cover the whole transaction, " +
+                                 "so it could be changed after you sign.");
+                }
+
                 oursIn += mine.ValueSat;
                 if (!alreadySigned) signable++;
                 if (mine.Path.IsTaproot) anyOurTaproot = true;

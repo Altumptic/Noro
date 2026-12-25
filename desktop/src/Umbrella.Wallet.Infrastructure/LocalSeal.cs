@@ -16,17 +16,19 @@ public interface IDeviceSeal
 /// <summary>
 /// For what the wallet has to read before any password is typed, so no password can protect it: wallet
 /// names in the wallet list, and the private fields of the settings. Sealed with the system's own key —
-/// DPAPI on Windows, the Android Keystore on a phone — so a copied data folder does not show them.
+/// DPAPI on Windows, the Android Keystore on a phone, the desktop's keyring on Linux — so a copied data
+/// folder does not show them.
 ///
-/// It does not hide them from a program already running as the same user. Linux has no such key that is
-/// always there, so there the fields stay plain, readable by the owner only.
+/// It does not hide them from a program already running as the same user. A Linux system without a keyring
+/// has no such key; there the fields stay plain, readable by the owner only.
 ///
 /// Nothing that money depends on goes through here: when the key is gone (a data folder moved to another
 /// computer, a reinstalled system), names and preferences are lost, never a wallet.
 /// </summary>
 public static class LocalSeal
 {
-    /// <summary>The platform's seal, or null where there is none. The Android app sets its own at start.</summary>
+    /// <summary>The platform's seal, or null where there is none. The Android app and the Linux one
+    /// (<see cref="SecretServiceSeal"/>) set theirs at start.</summary>
     public static IDeviceSeal? Device { get; set; } =
         OperatingSystem.IsWindows() ? new WindowsDataProtection() : null;
 

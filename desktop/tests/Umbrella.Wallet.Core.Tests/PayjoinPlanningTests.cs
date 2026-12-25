@@ -107,7 +107,7 @@ public sealed class PayjoinPlanningTests
         // nothing happened: the receiver can still broadcast what it holds, and a second send pays twice.
         var proxyBefore = PublicHttp.ActiveProxy;
         PublicHttp.SetProxy("socks5://127.0.0.1:1");
-        var storePath = Path.Combine(Path.GetTempPath(), $"umbrella-pj-{Guid.NewGuid():N}.json");
+        var storePath = Path.Combine(Path.GetTempPath(), $"umbrella-pj-{Guid.NewGuid():N}");
         try
         {
             var acct = Deriver.DeriveBitcoinLikeAt(Phrase, ChainId.Btc, 0, 0);
@@ -116,7 +116,7 @@ public sealed class PayjoinPlanningTests
             var (plan, _) = Spender.PlanSpend(ChainId.Btc, utxos, request);
 
             var outcome = await new BitcoinTransactionSender(Deriver).SignAndBroadcastPayjoinAsync(
-                Phrase, "w1", new AddressIndexStore(storePath), "BTC", plan!, request,
+                Phrase, WalletDataKey.For("w1", Phrase), new AddressIndexStore(storePath), "BTC", plan!, request,
                 new Uri("https://pay.example.invalid/pj"));
 
             Assert.False(outcome.UsedPayjoin);
@@ -127,7 +127,7 @@ public sealed class PayjoinPlanningTests
         finally
         {
             PublicHttp.SetProxy(proxyBefore);
-            try { File.Delete(storePath); } catch { /* best effort */ }
+            try { Directory.Delete(storePath, recursive: true); } catch { /* best effort */ }
         }
     }
 
@@ -138,7 +138,7 @@ public sealed class PayjoinPlanningTests
         // really is safe to retry.
         var proxyBefore = PublicHttp.ActiveProxy;
         PublicHttp.SetProxy("socks5://127.0.0.1:1");
-        var storePath = Path.Combine(Path.GetTempPath(), $"umbrella-pj-{Guid.NewGuid():N}.json");
+        var storePath = Path.Combine(Path.GetTempPath(), $"umbrella-pj-{Guid.NewGuid():N}");
         try
         {
             var acct = Deriver.DeriveBitcoinLikeAt(Phrase, ChainId.Ltc, 0, 0);
@@ -147,10 +147,10 @@ public sealed class PayjoinPlanningTests
             var request = new UtxoSpendRequest(ChainId.Ltc, to, 1_000_000, FeeRateSatPerVByte: 5);
             var (plan, _) = Spender.PlanSpend(ChainId.Ltc, utxos, request);
 
-            Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("LTC", plan!));
+            Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("LTC", plan!, request));
 
             var outcome = await new BitcoinTransactionSender(Deriver).SignAndBroadcastPayjoinAsync(
-                Phrase, "w1", new AddressIndexStore(storePath), "LTC", plan!, request,
+                Phrase, WalletDataKey.For("w1", Phrase), new AddressIndexStore(storePath), "LTC", plan!, request,
                 new Uri("https://pay.example.invalid/pj"));
 
             Assert.False(outcome.OriginalLeftDevice);
@@ -159,7 +159,7 @@ public sealed class PayjoinPlanningTests
         finally
         {
             PublicHttp.SetProxy(proxyBefore);
-            try { File.Delete(storePath); } catch { /* best effort */ }
+            try { Directory.Delete(storePath, recursive: true); } catch { /* best effort */ }
         }
     }
 
@@ -177,6 +177,6 @@ public sealed class PayjoinPlanningTests
         var (plan, _) = Spender.PlanSpend(ChainId.Btc, utxos, request);
 
         Assert.Equal(2, plan!.Inputs.Count);
-        Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("BTC", plan));
+        Assert.False(BitcoinTransactionSender.CanAttemptPayjoin("BTC", plan, request));
     }
 }

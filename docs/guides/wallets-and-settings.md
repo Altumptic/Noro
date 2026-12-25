@@ -15,15 +15,15 @@
 
 ## The home screen
 
-- **Total balance** — the whole wallet, always. Picking a network above the asset list (All, Bitcoin,
-  Ethereum, Solana) narrows the list, never the total. **Hide** turns every figure into dots.
-- **The chart beside it** shows what the coins you hold now were worth across the window (1D, 1W, 1M,
-  1Y). Move the pointer over it: each point shows its value, when it was, and the change since the start
-  of the window. The last point is the live balance. It is not a record of past balances — the wallet
-  keeps none — and the note under the chart says so.
-- **Your assets** — biggest first; coins at zero fold behind one button, and unsolicited airdrop tokens
-  (a common scam) behind another, with a warning.
-- The right column holds the market, the theme swatches and what the balance is made of.
+<p align="center"><img src="../assets/noro-desktop-wallet.png" width="80%" alt="The home screen, with a demonstration wallet"/></p>
+
+- **The balance** is the whole wallet, with its move over a day. The eye beside it turns every figure into dots.
+- **Receive, Send, Swap, Buy** sit next to it.
+- **Tokens** — biggest first, one card each; press one for its page. Coins at zero fold behind one button, and
+  unsolicited airdrop tokens (a common scam) behind another, with a warning.
+- **Market**, on a wide window: prices of the main coins; press one for its chart.
+- **The menu** on the left has the account switcher at the top, and the connection chip (TOR, PROXY or DIRECT)
+  and the lock at the bottom. **Ctrl+K** searches the wallet, **Ctrl+L** locks it.
 
 ## Several wallets
 
@@ -58,11 +58,11 @@ Pick a result: its tab opens and the page scrolls to the card, which lights up f
 Settings → **Appearance**:
 
 - **Language** (English, Українська, Русский, 中文, Español, Deutsch) and **display currency**.
-- **Theme** — Paper by default, plus Snow, Sand, Sage, Ink, Graphite and Midnight, and five accent colours; it switches at once.
+- **Theme** — Noro by default, plus Paper, Snow, Sand, Sage, Ink, Graphite and Midnight, and five accent colours; it switches at once.
 - **Interface:**
   - **"Back to top" button** — a round button that fades in at the bottom right once a page is scrolled
     far down; one click glides back up. Turn it off here.
-  - **Closed notes** — the explanations on Swap, Buy crypto, Activity, Staking and Connect close with ✕.
+  - **Closed notes** — the explanations on Swap, Buy crypto, History, Staking and Connect close with ✕.
     *Show again* brings every closed note back.
 - **Motion** — animations, stickers and light effects, each on its own switch.
 - **Lock screen**, **profile** and **sidebar** look.
@@ -103,6 +103,8 @@ Settings → **Privacy**:
 - Settings → **Backup** → **Check the phrase you wrote down**: type the words from your paper and the
   wallet says whether they restore this wallet, or which word positions are wrong — without ever
   showing the phrase.
+- Settings → **Backup** → **Practise a recovery**: a practice wallet with nothing in it, twelve words to write
+  down, and a try at bringing it back from paper. Your own wallet is not touched and no network is needed.
 - Settings → Appearance → **Updates**: the wallet looks for a new release by itself and downloads it
   only if the release's checksum list carries the project's signature; it keeps the file only if it
   matches that list and GitHub's own digest (and, on Windows, carries the project's code signature).

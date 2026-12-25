@@ -169,7 +169,7 @@
                       AutomationProperties.Name="{Binding [settings.tabWallets], Source={x:Static app:Loc.Instance}}">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                   <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource UmPrimaryFill}" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ActiveWalletInitial}" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF"
+                    <TextBlock Text="{Binding ActiveWalletInitial}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource UmAccentText}"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
@@ -583,7 +583,7 @@
               <!-- NFTs — real: ERC-721/1155 collections at the Ethereum address (names + counts, no images). -->
               <controls:LazyPage Page="{x:Type pages:NftsPage}" IsVisible="{Binding IsNfts}"/>
 
-              <!-- Staking — real staking from this wallet on TRON, Solana and the Cosmos Hub (built, checked and
+              <!-- Staking — real staking from this wallet on TRON, Solana, the Cosmos Hub, NEAR, Cardano, Polkadot and TON (built, checked and
                    signed here, confirmed like a send); the other networks described. -->
               <controls:LazyPage Page="{x:Type pages:StakingPage}" IsVisible="{Binding IsStaking}"/>
 

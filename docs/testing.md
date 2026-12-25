@@ -42,13 +42,14 @@ flowchart TB
 | **Supply chain** | `ci.yml` → `supply-chain` | A Tor or Monero binary that does not match its project's signed hash list |
 | **Static analysis** | `codeql.yml`, `semgrep.yml`, `security.yml` | A known vulnerability pattern, a leaked secret, a vulnerable dependency, an unsafe workflow |
 | **Release gates** | `release.yml` | A release with a missing or misnamed file, a sums file that does not match, a signature by any other key |
+| **Keyring tests** (`Category=Keyring`) | CI, through `scripts/test-linux-keyring.sh` | Losing the Linux device key when the keyring is locked, or asking for a password at the first start |
 | **Live tests** (`Category=Live`) | by hand | A public service changing its answers under the wallet |
 
 ## Running them
 
 ```bash
 # the default: fully offline and deterministic — what CI runs
-dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
+dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live&Category!=Keyring"
 
 # one area
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "FullyQualifiedName~Decred"
@@ -56,9 +57,12 @@ dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "FullyQualifiedName~
 # the live tests, against real explorers and nodes (one at a time, a few minutes)
 dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category=Live"
 
+# the Linux device key, against a GNOME Keyring the script starts in a throwaway home
+scripts/test-linux-keyring.sh
+
 # with coverage (coverlet), then a summary table. Debug and an empty PathMap: the reproducible
 # Release settings leave coverlet no symbols and no source paths to map lines to
-dotnet test desktop/Umbrella.Wallet.sln -c Debug -p:PathMap= --filter "Category!=Live" --collect:"XPlat Code Coverage" --results-directory coverage
+dotnet test desktop/Umbrella.Wallet.sln -c Debug -p:PathMap= --filter "Category!=Live&Category!=Keyring" --collect:"XPlat Code Coverage" --results-directory coverage
 python3 scripts/coverage-summary.py coverage
 ```
 
@@ -98,6 +102,7 @@ passed; the one left was an explorer rate-limiting this machine after a day of t
 | Rendered screens | Every section drawn with the real styles, desktop and phone |
 | Localization parity | No language is missing a key another has; no translation drops a `{0}` |
 | Theme contrast | Every theme clears WCAG AA for body, muted and button text |
+| Accessibility | On nine screens: every text reads at 4.5:1 (large at 3:1) in every theme, and Tab reaches every control |
 | Documentation | The README and roadmap coin tables match what the code can send; versions agree everywhere |
 
 ## Coverage
@@ -161,7 +166,7 @@ wait for it (`BackgroundRefresh.SettleAsync(vm)`) before reading `Accounts` or `
 
 ## Gaps — being honest
 
-- **No fuzzing** of the address parsers and transaction decoders yet.
+- **No coverage-guided fuzzing.** Parsers get seeded random and damaged input (`ParserFuzzTests`, `OutsideDataFuzzTests`).
 - **Monero on a real phone** is not checked by CI: Monero publishes no x86_64 Android build, and Google's ARM
   translation on the emulator stops the .NET runtime itself.
 - **No external audit.** The suite is evidence, not a substitute.

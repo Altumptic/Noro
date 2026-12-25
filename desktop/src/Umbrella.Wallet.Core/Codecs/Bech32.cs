@@ -16,6 +16,9 @@ public static class Bech32
 {
     public const string Charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 
+    /// <summary>What the checksum comes out as: 1 for bech32, this for bech32m (BIP-350).</summary>
+    public const int ConstantM = 0x2bc830a3;
+
     /// <summary>BIP-173's overall limit. Cardano addresses exceed it and pass a larger one explicitly.</summary>
     public const int DefaultMaxLength = 90;
 
@@ -45,17 +48,17 @@ public static class Bech32
 
         if (!TryDecodeWords(text, out var h, out var words, maxLength)) return false;
 
-        var bytes = ConvertBits(words, 5, 8, pad: false);
+        var bytes = ToBytes(words);
         if (bytes is null) return false;
 
         hrp = h;
-        data = bytes.Select(b => (byte)b).ToArray();
+        data = bytes;
         return true;
     }
 
     /// <summary>The checksum-verified 5-bit words, before regrouping. BIP-173's test strings are
     /// checked at this level: several of them carry data that is not whole bytes.</summary>
-    public static bool TryDecodeWords(string? text, out string hrp, out int[] words, int maxLength = DefaultMaxLength)
+    public static bool TryDecodeWords(string? text, out string hrp, out int[] words, int maxLength = DefaultMaxLength, int constant = 1)
     {
         hrp = string.Empty;
         words = [];
@@ -85,12 +88,16 @@ public static class Bech32
             values[i] = v;
         }
 
-        if (Polymod(HrpExpand(h).Concat(values).ToArray()) != 1) return false;
+        if (Polymod(HrpExpand(h).Concat(values).ToArray()) != constant) return false;
 
         hrp = h;
         words = values[..^6];
         return true;
     }
+
+    /// <summary>5-bit words as whole bytes, or null when they do not make whole bytes with zero padding.</summary>
+    public static byte[]? ToBytes(int[] words) =>
+        ConvertBits(words, 5, 8, pad: false)?.Select(b => (byte)b).ToArray();
 
     private static int[] CreateChecksum(string hrp, int[] words)
     {

@@ -1,10 +1,8 @@
 # Noro — roadmap
 
-*Formerly Phobia Wallet. Where this file says Phobia, read Noro.*
-
-**Product version:** 4.10.0-beta.10, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.0-beta.10](https://github.com/Altumptic/Phobia-Wallet/releases/tag/v4.10.0-beta.10), 2026-12-23.  
-**Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
+**Product version:** 4.10.4, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.4](https://github.com/Altumptic/Noro/releases/tag/v4.10.4), 2026-12-25.  
+**Status date:** 2026-12-25. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
 
@@ -20,19 +18,19 @@ In order. Each item says why it is here and what finishes it.
 
 | ID | Item | Why now | Next step | Status |
 |---|---|---|---|---|
-| **N.0** | Zcash after NU7 | Beta 6 and older cannot send ZEC. | None. | ✅ released in 4.10.0-beta.7 (v5, ZIP-244) |
+| **N.0** | Zcash after NU7 and NU8 | Betas 7 to 10 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0 |
 | **N.1** | Merge the open work into `main` | #167 and #169, then #187, #189 and #190. | None. | ✅ merged |
 | **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
-| **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. | Next: make the portfolio page cheaper to lay out, then re-measure on a typical desktop. | 🟡 faster; page layout open |
+| **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. On 2026-12-23 a profile showed that what held the window after the password was deriving addresses, not page layout; the Bitcoin-family scans and the history read now derive off the UI thread. Longest freeze at the first unlock, headless: 1.15 s → 0.3–0.65 s; later ones about 0.2 s (`PageSpeedTests.Unlocking_does_not_freeze_the_window`). | On 2026-12-25 (Release, headless, i5-12450H) an unlock took about 0.4 s. Next: the same with a visible window. | 🟡 faster; desktop measurement open |
 | **N.5** | Three review findings on #169 (one High) | Fixed with a test each. | None. | ✅ released |
-| **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0-beta.11. | ✅ fixed, `MoneroRouteChangeTests` |
-| **N.7** | Vault key derivation: 64 MiB Argon2id against Sparrow's 256 MiB | One offline guess costs about 5.5 times less than against Sparrow ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure unlock time at 128 and 256 MiB on a low-end Android phone, then decide; new vaults only, old ones re-sealed on the next password change. | 📅 maintainer's decision |
+| **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0. | ✅ fixed, `MoneroRouteChangeTests` |
+| **N.7** | Vault key derivation against Sparrow's | One offline guess cost about 5 times less than against Sparrow, and now costs about 3 times less ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure 256 MiB on a low-end Android phone before going further. | ✅ new vaults use 128 MiB from 4.10.0; older ones keep 64 MiB until re-created |
 
 ---
 
 ## 2. Principles
 
-Phobia follows the Altumptic PSB principles (PSB §0). For this product they mean:
+Noro follows the Altumptic PSB principles (PSB §0). For this product they mean:
 
 - **Fund safety first.** A wrong balance on screen, a send that can pay twice, or a key in a log is a bug of the highest class.
 - **The user verifies; the user does not have to trust.** Every claim points to a proof: a test, a signature, an attestation or a command.
@@ -72,22 +70,22 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 
 | ID | Item | Status and next step |
 |---|---|---|
-| P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The network half is done and pinned to three mainnet transactions. The screen, the copy and a real-funds check remain. |
-| P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 📅 In that order. Each ships after a real-funds check. ETH only through a pool the user picks. |
-| P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | 🟡 Paid as quoted and followed to the end is done. The remaining parts are the refund detail and the retry. |
-| P1.4 | Load older history where a source has a cursor (N.13) | 📅 |
-| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | 📅 |
-| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | 🟡 Wallet names and private settings sealed on Windows and Android (4.10.0-beta.8). Open: the address counters, and Linux. Review by 2027-04-30. |
+| P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The screen is in 4.10.1. The calls are pinned to three mainnet transactions (`NearStakingTests`). Left: one small stake and withdrawal on mainnet from a wallet with funds. |
+| P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 🟡 In 4.10.1: Cardano's transactions match cardano-serialization-lib byte for byte (`AdaStakingTests`), Polkadot's calls match polkadot.js on Asset Hub's metadata (`PolkadotPoolsTests`), TON's Ton Whales pool messages match @ton/core (`TonWhalesPoolsTests`). Left for all three: the live reads (`PoolStakingLiveTests`), then one stake, claim and exit on mainnet. Each ships after a real-funds check. ETH only through a pool the user picks. |
+| P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
+| P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |
+| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in 4.10.1: `ElectrumServerTests`; a public Electrum server and an Esplora one agreed on coins and newest history on 2026-12-25 (`ElectrumLiveTests`). [guides/own-server.md](guides/own-server.md). |
+| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | ✅ in 4.10.1: address counters sealed per wallet (`AddressRotationTests`); names and private settings sealed on Linux through the desktop's keyring (`KeyringTests`), on Windows and Android since 4.10.0-beta.8. What stays plain, and why: E-1. |
 
 ### P2 — privacy and hardware
 
 | ID | Item | Status and next step |
 |---|---|---|
 | P2.1 | Ledger and Trezor: signing on the device (H.2) | 📅 Design in [HARDWARE_WALLETS.md](HARDWARE_WALLETS.md). Needs the devices to test on; nothing ships on emulator evidence alone. Order: Bitcoin, Ethereum family, then the other coins as each device's app allows. |
-| P2.6 | Cold signing with a phone: the computer builds a PSBT, the phone reviews and signs it through QR | 📅 Design direction in [PRODUCT-QUALITY.md §3.2](PRODUCT-QUALITY.md#32-cold-signing-with-a-phone-new). Threat model first; no code before it. |
+| P2.6 | Cold signing with a phone: the computer builds a PSBT, the phone reviews and signs it through QR | 📅 Design direction in [PRODUCT-QUALITY.md §3.2](PRODUCT-QUALITY.md#32-cold-signing-with-a-phone-new). Threat model written: [COLD_SIGNING_THREAT_MODEL.md](COLD_SIGNING_THREAT_MODEL.md), with twelve requirements and the order of work. The exported Bitcoin PSBT carries the previous transactions, and an offline reviewer checks them, and a QR sequence carries them (no screen yet). Next: the picture decoder and the two screens. |
 | P2.2 | Receiving a PayJoin (BIP-78) | 📅 Needs an always-reachable endpoint. Sending is done (P2.2 in §5). |
 | P2.3 | CoinJoin (P2.3) | 📅 |
-| P2.4 | Silent Payments for BTC (P2.5) | 📅 |
+| P2.4 | Silent Payments for BTC (P2.5) | 🟡 Sending is in 4.10.0, checked against BIP-352's vectors (`SilentPaymentTests`); a payment on mainnet remains. Receiving is 📅: it needs an index of every block's Taproot outputs. |
 | P2.5 | Zcash shielded: receive, balance, send (P2.6) | 📅 Needs ZIP-32 derivation, a light-wallet server or full node for scanning, the note-commitment tree, and proofs built on the device. Plan: bundle the Zcash project's Rust library per platform, fetched and verified like Tor and Monero. Until then the wallet says “transparent only” wherever a ZEC address is shown. |
 
 ### P3 — platforms and maintainability
@@ -98,12 +96,12 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | H.4 | Android | 🟡 Beta APK with Tor and Monero, signed with one stable key. Not yet on Play or F-Droid. |
 | H.6 | macOS, Apple silicon and Intel | 📅 Needs a Developer ID (US$99 a year), notarisation, Tor and Monero fetched and verified for macOS, and a Mac to test on. Not offered for download until it is signed, notarised and has passed the isolation check (P0.8 pattern) on that platform. |
 | H.7 | iOS | 📅 After macOS and after Android leaves beta. Tor and Monero must be linked in as libraries, because iOS cannot run bundled programs. |
-| M.1 | Split `MainViewModel` into feature views | 🟡 Partial classes exist. This file keeps growing, so the split should follow the next large feature. |
-| M.2 | Design system and WCAG AA on the critical screens | ⏳ |
-| M.3 | Price alerts | 📅 |
+| M.1 | Split `MainViewModel` into feature views | 🟡 In 4.10.1: fifteen features moved to files of their own, and `MainViewModel.cs` went from 7,067 lines to 3,771. It is still one class: views of their own per feature are left. |
+| M.2 | Design system and WCAG AA on the critical screens | 🟡 In 4.10.1: contrast of every text on nine screens in all eight themes, computer and phone layout, and keyboard reach (`AccessibilityTests`). Left: a pass with a real screen reader (Narrator, TalkBack). No conformance claim before it. |
+| M.3 | Price alerts | ✅ 4.10.0: checked on the device while the wallet is open (`PriceAlertTests`). |
 | M.4 | Read-only exchange connectors, on request | 📅 |
 | M.5 | NFT or staking in the main navigation | ❌ Not before a full model and a spam policy exist. |
-| M.6 | Documentation review | ⏳ Monthly. The standard is in [STANDARDS.md](STANDARDS.md). |
+| M.6 | Documentation review | ⏳ Monthly; last 2026-12-25. The standard is in [STANDARDS.md](STANDARDS.md). |
 
 ### R — release trust and compliance
 
@@ -112,10 +110,10 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | R.1 | Windows certificate from a certificate authority (SmartScreen) | 📅 The current certificate is self-signed, so Windows shows an unknown publisher. The pipeline already signs with it. A CA certificate for an individual developer is the next step; the maintainer applies. |
 | R.2 | EV signing and Microsoft Store (R.6, R.7) | 📅 Optional. Without EV, GitHub side-loading stays the main channel. |
 | R.3 | External security audit | 📅 AUDIT:NONE. Scope written 2026-12-02 ([AUDIT_SCOPE.md](AUDIT_SCOPE.md)): three tiers, about 4,300 lines of key and storage code first. Next: send it to two firms by 2026-12-31. Until a review is done, nothing is described as audited. |
-| R.4 | Reproducible installers (R.1 in the old numbering) | 📅 Managed assemblies are byte-identical (CI). Installers, the apphost and the APK are not yet. |
+| R.4 | Reproducible installers (R.1 in the old numbering) | 🟡 Managed assemblies and, since 4.10.1, the whole Linux download are byte-identical (CI). The Windows installer and the APK are not: they are signed. |
 | R.5 | Linux package signing with PGP (L.6) | ⏳ Needed for Flatpak, Snap and distribution repositories. |
 | R.6 | Store compliance (L.4, L.5, L.7) | 📅 L.4 at store submission. L.5 and L.7 after legal review. See §10. |
-| R.7 | Security email address (PSB E-2) | ✅ altumptic@gmail.com with a PGP key, closed 2026-12-10. |
+| R.7 | Security email address (PSB E-2) | ✅ security@altumptic.com with a PGP key (first altumptic@gmail.com, closed 2026-12-10; moved to the domain address 2026-12-24). |
 | R.8 | `security.txt` on a website (PSB E-3) | ✅ [altumptic.com/.well-known/security.txt](https://altumptic.com/.well-known/security.txt), closed 2026-12-10. |
 | R.9 | MD5 in the Monero daemon's login (PSB E-4) | Upstream behaviour. Review 2027-04-30. |
 
@@ -127,7 +125,7 @@ Each line names what is proved and where. Dates are when the work landed in a me
 
 | Area | What | Proved by | Since |
 |---|---|---|---|
-| Vault | Argon2id 64 MiB, AES-256-GCM, two-slot deniable file for every wallet | `EncryptedFileSeedVault`, `DuressWalletScenarioTests` | 4.x |
+| Vault | Argon2id 128 MiB, AES-256-GCM, two-slot deniable file for every wallet | `EncryptedFileSeedVault`, `DuressWalletScenarioTests` | 4.x |
 | Restore | Restore from the phrase alone, funds found on address 15 and spent (P0.0) | `RestoreFromSeedProofTests` | 2026-09 |
 | History | Each transaction judged against the wallet's whole address set (P0.1) | history tests for BTC, LTC, BCH | 2026-10-02 |
 | Fail-closed | Balances read as unknown, never zero (P0.6); send gate at review and confirm (P0.7); isolation CI (P0.8) | `SendTransportGate`, `NetworkIsolationTests`, `KillSwitchTests` | 2026-09 to 2026-10-07 |
@@ -174,10 +172,10 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | AVAX | ✅ | ✅ | ✅ | ✅ | |
 | BNB / MATIC | ✅ | ✅ | ✅ | ✅ | history while the wallet holds the coin |
 | FTM / CRO | ✅ | ✅ | ✅ | ❌ | no keyless history source; the explorer key covers it |
-| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; Beta 6 and older cannot send after NU7, fixed in 4.10.0-beta.7 |
+| ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0 since the NU8 upgrade |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
-| ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |
+| ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance; history holds recent transfers only, unless your own server keeps older ones |
 | NEAR | ✅ | ✅ | ✅ | ✅ | implicit accounts |
 | DOT | ✅ | ✅ | ✅ | ✅ | send from Asset Hub |
 | XNO | ✅ | ✅ | ✅ | ✅ | |
@@ -206,7 +204,7 @@ Each exception has an end date and a compensating control. An exception past its
 
 | ID | Deviation | Ends | Owner | Status |
 |---|---|---|---|---|
-| E-1 | Address counters and non-private settings are plain text; on Linux names and private settings too | 2027-04-30 | maintainer | Narrowed 2026-12-10 |
+| E-1 | Non-private settings are plain text; names and private settings too on Linux without a keyring | 2027-04-30 | maintainer | Narrowed 2026-12-23 |
 | E-4 | Monero daemon's HTTP Digest login uses MD5 | 2027-04-30 | upstream | Review |
 
 ---
@@ -226,6 +224,11 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-10-30 | Records sealed per wallet and secret (PHB-2026-11); build installed on the maintainer's PC |
 | 2026-11-08 | Zcash NU7 active on mainnet; this roadmap and the standard rewritten; N.0–N.4 opened |
 | 2026-12-10 | 4.10.0-beta.7 released: new look, key file second factor, sync between devices, Android locking, Zcash v5 |
+| 2026-12-21 | The repository renamed to Altumptic/Noro; the old address redirects |
+| 2026-12-23 | 4.10.0-beta.10 released: the Noro name and look. 4.10.0 prepared: 128 MiB vaults, Silent Payments sending, price alerts, older history, THORChain swaps followed |
+| 2026-12-24 | 4.10.1 and 4.10.2: staking on NEAR, Cardano, Polkadot and TON, own Electrum server, new contact addresses |
+| 2026-12-25 | 4.10.3: TRON payments checked before signing (PHB-2026-15), Nano explorer links |
+| 2026-12-25 | 4.10.4: Dogecoin coins proven before signing (PHB-2026-16), password change survives a lock (PHB-2026-17), balances kept when a server is silent |
 
 ---
 
@@ -280,7 +283,6 @@ Rules that apply to every store, and to this README and the site:
 | [PRE_BETA_CHECKLIST.md](PRE_BETA_CHECKLIST.md) | The public-beta gate, as it stands |
 | [INDEX.md](INDEX.md) | The documentation hub |
 | [`../MANIFESTO.md`](../MANIFESTO.md) | The rules the backlog must follow |
-| [`CLAUDE_IMPLEMENTATION_ROADMAP_UK.md`](CLAUDE_IMPLEMENTATION_ROADMAP_UK.md), [`SECURE_ANON_ROADMAP.md`](SECURE_ANON_ROADMAP.md) | Earlier planning notes. Kept as history; this file is newer where they differ. |
 
 ---
 

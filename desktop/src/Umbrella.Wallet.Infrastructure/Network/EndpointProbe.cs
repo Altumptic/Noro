@@ -6,8 +6,10 @@ using System.Text.Json;
 namespace Umbrella.Wallet.Infrastructure.Network;
 
 /// <summary>What asking a server found: whether it answered, how long it took, and the newest block it
-/// knows when the chain has a cheap way to say.</summary>
-public sealed record EndpointCheck(bool Ok, int Milliseconds, long? BlockHeight, string Problem);
+/// knows when the chain has a cheap way to say. <paramref name="CertificateSha256"/> is set when the only
+/// trouble was a certificate this device does not trust, so the user can compare it with their own.</summary>
+public sealed record EndpointCheck(
+    bool Ok, int Milliseconds, long? BlockHeight, string Problem, string? CertificateSha256 = null, bool OtherNetwork = false);
 
 /// <summary>
 /// "Does the server I typed actually work?" — one small request, sent the way the wallet's own chain
@@ -32,6 +34,16 @@ public static class EndpointProbe
                 {
                     using var res = await Http.GetAsync($"{root}/blocks/tip/height", deadline.Token);
                     var text = await res.Content.ReadAsStringAsync(deadline.Token);
+
+                    // A server of another network answers just as readily, and every address on it is empty.
+                    using var first = await Http.GetAsync($"{root}/block-height/0", deadline.Token);
+                    var genesis = symbol.Equals("LTC", StringComparison.OrdinalIgnoreCase)
+                        ? NBitcoin.Altcoins.Litecoin.Instance.Mainnet.GenesisHash
+                        : NBitcoin.Network.Main.GenesisHash;
+                    if (first.IsSuccessStatusCode &&
+                        NBitcoin.uint256.TryParse((await first.Content.ReadAsStringAsync(deadline.Token)).Trim(), out var held) && held != genesis)
+                        return new EndpointCheck(false, Elapsed(clock), null, "another network", OtherNetwork: true);
+
                     return res.IsSuccessStatusCode && long.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var height)
                         ? new EndpointCheck(true, Elapsed(clock), height, string.Empty)
                         : new EndpointCheck(false, Elapsed(clock), null, $"HTTP {(int)res.StatusCode}");
@@ -62,6 +74,10 @@ public static class EndpointProbe
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return new EndpointCheck(false, Elapsed(clock), null, "timeout");
+        }
+        catch (ElectrumCertificateException ex)
+        {
+            return new EndpointCheck(false, Elapsed(clock), null, ex.Message, ex.Sha256);
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or UriFormatException)
         {

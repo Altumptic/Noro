@@ -1,8 +1,8 @@
-# Phobia documentation
+# Noro documentation
 
 This is the **central index** for all official Noro documents.
 
-Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linux**, with an
+Noro is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Linux**, with an
 **Android** app in beta. There is no web app and no backend that knows who you are.
 
 ---
@@ -36,7 +36,8 @@ Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Li
 | [Getting started](getting-started.md) | Download, verify, first wallet, Tor, first send |
 | [Android](guides/android.md) | The phone app: installing the APK, the layout, what it does not do yet |
 | [Swap](guides/swap.md) | Any coin for any coin: routes, review, paying, following a swap |
-| [Staking](guides/staking.md) | Stake TRX, SOL and ATOM from the wallet; claim, unstake, withdraw |
+| [Staking](guides/staking.md) | Stake TRX, SOL, ATOM, NEAR, ADA, DOT and TON from the wallet; claim, unstake, withdraw |
+| [Your own server](guides/own-server.md) | Read Bitcoin and Litecoin from your own Electrum or Esplora server |
 | [Connect](guides/connect.md) | Watched addresses and read-only exchange keys |
 | [Wallets and settings](guides/wallets-and-settings.md) | Several wallets, restore a removed one, Settings search, interface |
 | [Посібник українською](guides/user-guide-uk.md) | The whole wallet, step by step, in Ukrainian |
@@ -77,6 +78,7 @@ Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Li
 | [PRODUCT-QUALITY.md](PRODUCT-QUALITY.md) | What people notice, what makes the wallet worth choosing, the quality bar and the 30/60/90-day plan |
 | [STANDARDS.md](STANDARDS.md) | How every document is written, labelled, dated and kept current |
 | [THREAT_MODEL.md](../THREAT_MODEL.md) | Attack vectors, residual risk |
+| [COLD_SIGNING_THREAT_MODEL.md](COLD_SIGNING_THREAT_MODEL.md) | Signing with a phone (P2.6): attacks, requirements and tests, written before the code |
 | [security-model.md](security-model.md) | Crypto choices and explicit non-goals |
 | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Self-review: secrets in logs, memory wiping, file permissions, local services |
 | [SECURITY.md](../SECURITY.md) | Private reporting process |
@@ -106,7 +108,7 @@ Phobia is a non-custodial crypto wallet (.NET 8 + Avalonia) for **Windows and Li
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | Community standards |
 | [GEO_BLOCKING.md](../GEO_BLOCKING.md) | Restricted jurisdictions (store policy) |
 | [APP_STORE_NOTES.md](../APP_STORE_NOTES.md) | Approved store wording |
-| [CONTACT.md](../CONTACT.md) | GitHub, Telegram, TikTok, Reddit |
+| [CONTACT.md](../CONTACT.md) | GitHub, Telegram, email |
 | [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | Tor, Monero, and other components |
 
 ## Machine-readable map
@@ -116,7 +118,7 @@ See [`_index.yml`](_index.yml) for a structured index used by tooling and humans
 ## Repository layout (docs-related)
 
 ```
-Phobia-Wallet/
+Noro/
 ├── README.md                 ← product overview (start here)
 ├── MANIFESTO.md              ← core philosophy
 ├── SECURITY.md · PRIVACY.md · THREAT_MODEL.md
@@ -126,12 +128,11 @@ Phobia-Wallet/
 │   ├── getting-started.md
 │   ├── ROADMAP.md
 │   ├── architecture.md · building.md · …
-│   └── archive/              ← discontinued web product (history only)
 └── .github/SUPPORT.md
 ```
 
 ---
 
-*Last updated: 2026-12-23 · Wallet version [4.10.0-beta.10](../VERSION)*
+*Last updated: 2026-12-25 · Wallet version [4.10.4](../VERSION)*
 
 📖 This page is the documentation hub. The look of the product: [NORO-DESIGN.md](NORO-DESIGN.md). Product overview: [README.md](../README.md).

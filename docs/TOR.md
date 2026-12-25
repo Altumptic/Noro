@@ -81,7 +81,7 @@ Two differences, both from Android:
 
 [Orbot](https://orbot.app) still works instead: set the custom proxy to `127.0.0.1:9050` and turn on
 Tor-only; the kill-switch stays armed across restarts while the proxy is set. Step by step:
-[Phobia on Android](guides/android.md#tor-on-the-phone).
+[Noro on Android](guides/android.md#tor-on-the-phone).
 
 ## Monero
 
@@ -108,7 +108,7 @@ Monero's balance and sends go through the local `monero-wallet-rpc`, which talks
   one wallet, though not whose.
 - Timing and volume are observable. A clearnet server over Tor still has an exit in front of it; a
   `.onion` server does not.
-- Every Phobia request carries the same User-Agent, so a server can tell it is talking to this wallet.
+- Every Noro request carries the same User-Agent, so a server can tell it is talking to this wallet.
 - Without Tor or a proxy, every server sees your IP address — the Security Center says so plainly.
 
 ---

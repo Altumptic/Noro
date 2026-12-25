@@ -1,15 +1,166 @@
 # Changelog
 
-All notable releases of **Phobia Wallet** (called Umbrella Wallet until 4.10.0).
+All notable releases of **Noro** (Phobia Wallet until 4.10.0-beta.10, Umbrella Wallet until 4.10.0).
 
 Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-For the next beta (4.10.0-beta.11).
+### Fixed
+
+- **ZEC can be sent when Blockchair refuses.** Sending needed Blockchair's list of coins, and Blockchair blacklists
+  busy IP addresses (Tor exits too), so a balance could be on screen and not be spendable. The coins now come from
+  ZecBlock then, and a payment Blockchair gives no clear answer to is relayed there as well: the same signed
+  transaction, so it cannot be paid twice. ZecBlock is also asked for the ZEC balance and history when neither
+  Blockchair nor 3xpl answers. It learns the address it is asked about, and is listed in Settings → Privacy.
+
+## [4.10.4] — 25 December 2026
+
+A security release. **If you hold Dogecoin, or use a key file, update before the next payment or password change.**
 
 ### Security
 
+- **A Dogecoin server can no longer turn your change into the miner's fee.** A Dogecoin signature does not cover
+  what a coin is worth, so before signing the wallet now reads the transaction that made each coin and refuses
+  when the value differs (`DogeCoinProofTests`). PHB-2026-16; versions 4.5.0 to 4.10.3 are affected. No exploitation
+  known.
+- **A lock during a password change no longer splits the wallets.** With a key file on, locking (idle, minimised,
+  Ctrl+L) while the wallets were being rewritten could leave one without the key file and others on the old password.
+  The passwords and the key file are now taken before the first wallet, and the form is emptied at lock
+  (`KeyFileTests`). PHB-2026-17; versions 4.10.0-beta.7 to 4.10.3 are affected.
+
+### Fixed
+
+- **A balance no longer shrinks or disappears when a public server does not answer.** A scan that reached only some
+  addresses never lowers a figure, and token and exchange rows stay, marked as last known.
+- **Large hex balances read correctly.** One ETH could read as a negative amount.
+- **The main Ethereum tokens no longer depend on one indexer:** they are read from the token contracts.
+- **History on Optimism and zkSync Era reads again.** The explorers used before began answering programs with a
+  bot check. Optimism (ETH and tokens) is now read from 3xpl, zkSync Era (ETH) from the network's own explorer API.
+
+## [4.10.3] — 25 December 2026
+
+A security release. **If you send TRX, USDT or another token on TRON, update before the next payment.**
+
+### Security
+
+- **A TRON server can no longer have the wallet sign a different payment.** TronGrid builds TRX and TRC-20 (USDT)
+  transfers, and the wallet signed the id it returned without reading the transaction. It now decodes the transaction
+  when it is prepared and again right before signing, and refuses unless it is one transfer from this wallet, to the
+  recipient, for the amount and token in the review, with an id that is its own hash (`TronTransactionCheckTests`).
+  PHB-2026-15; every version with TRON sends up to 4.10.2 is affected. No exploitation known.
+
+### Fixed
+
+- **Nano explorer links open again.** They point at Nanexplorer; the site used before stopped answering
+  ([#226](https://github.com/Altumptic/Noro/issues/226)).
+
+## [4.10.2] — 24 December 2026
+
+### Changed
+
+- **Where to write.** Security reports go to **security@altumptic.com** (with the PGP key) and everything else to
+  **contact@altumptic.com**. They are in `security.txt`, SECURITY.md, CONTACT.md and the docs, in Settings → Guide (as text you
+  can select and copy), and in the installer's publisher, support and contact fields. The wallet still opens only `https://`
+  links, so an address is shown, not clicked.
+
+## [4.10.1] — 24 December 2026
+
+A point release: staking on NEAR, Cardano, Polkadot and TON, your own Electrum server, a number pad on the send form,
+sealed address counters and (on Linux) sealed wallet names, easier-to-read themes, and a recovery practice. None of the
+staking calls has been sent on mainnet from this wallet yet; each section says so.
+
+### Added
+
+- **A number pad on the send form** on a phone (Android, and the phone layout on a desktop). It only edits the
+  amount box; the text it builds is read by `AmountInput` like a typed amount, and it refuses a second separator,
+  a leading zero, more than 18 decimals and anything that is not a digit (`AmountKeypadTests`).
+
+### Added
+
+- **NEAR staking.** Stake with a validator's pool, unstake part or all, and withdraw about 30 hours later, on the
+  Staking page next to TRX, SOL and ATOM. The calls are checked against three real mainnet transactions; no stake has
+  been made from this wallet on mainnet yet.
+- **Cardano staking.** Delegate the whole balance to a stake pool, claim the rewards, stop at any time; nothing is
+  locked. The first delegation takes a refundable 2 ADA deposit and sets your governance vote to "abstain", without
+  which Cardano does not pay rewards out. The transactions match Emurgo's cardano-serialization-lib byte for byte; none
+  has been sent on mainnet from this wallet yet.
+- **Polkadot staking** through nomination pools: join, add, claim, unstake, withdraw. The network sets how long
+  unstaking takes (2 or 28 days), and the review shows it before you sign. The calls match polkadot.js; none has been
+  sent on mainnet from this wallet yet.
+- **TON staking** in the Ton Whales nominator pools: stake, unstake part or all, withdraw when the validation cycle
+  ends. The pool's fees and smallest stake are read from its contract and shown before you sign. The pool's operator can
+  change that contract; the guide says what this means. The messages match @ton/core; none has been sent on mainnet
+  from this wallet yet.
+- **Your own Electrum server for Bitcoin and Litecoin** (Fulcrum, electrs, ElectrumX), next to the Esplora option.
+  A self-signed certificate is accepted only by its SHA-256. Setup: [guides/own-server.md](docs/guides/own-server.md).
+  Tested against a server written for the tests; not yet run against a real one.
+
+- **Practise a recovery** (Settings → Backup): the wallet makes an empty practice wallet, you write its 12 words down,
+  it is thrown away, and the words on your paper have to bring it back. Works without a network; your wallet is not touched.
+
+### Changed
+
+- **The window answers sooner after the password.** Bitcoin-family scans and the history read worked out their addresses
+  on the window's own thread. In the headless test the longest freeze at the first unlock went from 1.15 s to 0.3–0.65 s.
+
+- **The connection line stands under every action that signs**: the send and swap reviews and staking, as well as Send
+  and Receive. When a payment would be refused because Tor or the proxy you chose is not in use, it says so before you
+  press Confirm. It is worked out from the same state as the refusal.
+  The send review also names the server that is handed the payment first, or says that a random node of the network is.
+- **Text is easier to read in every theme.** Hints inside fields, green amounts on the light themes and labels on
+  blue buttons were below the 4.5:1 contrast that WCAG 2.2 AA asks for. A test now measures every text on nine screens
+  in all eight themes, and checks that Tab reaches every control.
+
+- **A Bitcoin PSBT made from a watch-only wallet carries the transactions its coins came from.** The signer can check
+  every amount without a network, and old-style (1…) accounts can now be signed for at all. The wallet checks them
+  against its own reading first and makes no PSBT when they disagree. Not yet tried with a real hardware wallet.
+
+### Security
+
+- **A Polkadot server can no longer crash the wallet** with a made-up description of its data. A false length asked
+  for gigabytes of memory, and a type that contains itself was followed without end. Both are now refused.
+- **The Linux download can be rebuilt bit for bit** from its tag, Tor and Monero included, so its checksum can be checked
+  against the source and not only against the release page. CI packs every change twice and compares.
+  How: [BUILD_VERIFY.md](docs/BUILD_VERIFY.md).
+- **How many addresses a wallet has used is sealed with that wallet's own key**, on every system. It was one plain
+  file for all wallets. That file is still read, and left in place: it can be what finds money on a far address.
+- **Linux: wallet names, the watchlist, your servers and proxy are sealed** with a key in the desktop's keyring, as they
+  already are on Windows and Android. Without a keyring they stay plain, readable by your account only.
+
+### Fixed
+
+- **A PSBT that asks for a signature over only part of the transaction is refused at the review**, with the reason. Signing
+  it already failed, but the review offered the button.
+- **Settings no longer says that Noro cannot show a Monero balance or send XMR.** It does both; the note
+  beside the Monero keys was never updated.
+- **Switching the theme recolours everything at once.** Statuses, the Market and Receive lists kept the old theme's
+  colours until they were next refreshed, and could be hard to read.
+- **"Tor is off" on the review no longer appears when your own proxy carries the payment.**
+- **A long text pasted as an address no longer freezes the window.** The XRP check took nine seconds on 200,000 characters.
+- **TON's price follows the coin's new name.** Toncoin was renamed Gram (GRAM) in mid-2026, and exchanges closed the old
+  pair the wallet asked first. It now asks for GRAM, and POL for Polygon. A closed pair is no longer taken as a price.
+  The coin is shown as Gram (Toncoin); its ticker here stays TON, the network's name.
+- **TON: sending and history now use the server you chose for TON**, not only the balance. They went to toncenter
+  whatever the setting said.
+- **Cardano: a send whose connection breaks is no longer reported as failed.** The transaction may already be on its
+  way, so the wallet now looks for it and says so when it cannot tell, instead of inviting a second payment.
+- **Cardano: coins that also carry tokens are left alone.** A send that picked one was refused by the network.
+- **Cardano: sends use the server you chose**, as the balance already did. They always went to Koios.
+- **A server on this computer works with Tor on.** Its address was sent to Tor, which refuses such addresses.
+- **"Test server" says when a Bitcoin or Litecoin server is on another network**, instead of reporting that it works.
+
+## [4.10.0] — 23 December 2026
+
+The first full release since 4.9.0: everything in the 4.10.0 betas below, and this since beta 10.
+
+### Security
+
+- **A new wallet's vault costs more to guess.** Its key is derived with 128 MiB of memory and 3 passes of Argon2id
+  instead of 64 MiB and 4: about 1.6 times the time per guess on one test machine, and half as many guesses at once in
+  the same memory (`scripts/bench-vault-kdf.py`). A wallet created earlier keeps its old setting until you set or remove a key
+  file: the file cannot say whether its second slot holds a wallet, so it is never rewritten on unlock.
+  **Noro before 4.10.0 cannot open a vault or a backup made by this version.**
 - **PHB-2026-14 (Medium): the Monero service now follows a route change.** `monero-wallet-rpc` takes its route
   once, when it starts. Switching Tor on, arming Tor-only or setting a custom proxy while it ran left it talking to
   its Monero node from your real IP address, while the rest of the wallet had moved to Tor. It is now stopped when the
@@ -19,30 +170,49 @@ For the next beta (4.10.0-beta.11).
   build details to Avalonia's servers on every compile, including in this project's release pipeline. It is
   replaced with an empty step in `desktop/Directory.Build.targets`; no shipped program was affected.
 
-### Fixed
+### Added
 
-- **Zcash sends work again.** Since the NU8 upgrade at block 3,685,000 the network refused every ZEC
-  transfer this wallet made (nothing was spent): it still signed with NU7's branch id. Transfers now carry NU8's
-  (0x42E13092), checked against a Zebra node. Reported by Yonkoo11 (#203).
-- **ZEC can be sent when Blockchair refuses.** Sending needed Blockchair's list of coins, and Blockchair blacklists
-  busy IP addresses (Tor exits too), so a balance could be on screen and not be spendable. The coins now come from
-  ZecBlock then, and a payment Blockchair gives no clear answer to is relayed there as well: the same signed
-  transaction, so it cannot be paid twice. ZecBlock is also asked for the ZEC balance and history when neither
-  Blockchair nor 3xpl answers. It learns the address it is asked about, and is listed in Settings → Privacy.
-- **With Tor-only on and Tor down, opening or switching a wallet no longer stalls for about ten seconds.** Every
-  request is refused on the device, but Litecoin and Dogecoin lookups still waited their turn for BlockCypher's
-  rate limit (and 3xpl's for some balances) before being refused. Switching now takes under a second there.
-- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
-  `Split` calls were ambiguous to the older compiler.
-- `scripts/verify-published-release.sh` and [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) name `Altumptic/Noro`
-  for attestations of this release on, and list the repository name to use for older ones.
+- **Bitcoin: pay a Silent Payments address** (`sp1…`, BIP-352). Each payment goes to a new address that only the
+  recipient can link to them. Checked against the BIP's own vectors; no payment has been made on mainnet yet.
+  Receiving Silent Payments is not supported.
+- **Price alerts.** Open a coin in Market and type a price; the wallet says when it is reached and keeps the alert
+  marked until you dismiss it. Checked once a minute while Noro is open, on this device only.
+- **Older transactions.** History can go back a page at a time for Bitcoin, Litecoin on your own server, Ethereum and
+  TRON. Nothing is asked until you press the button.
+- **A THORChain swap is followed in the wallet** until it is paid out or refunded, with the amounts. Before, its row said
+  "confirmed" the moment the payment was sent.
 
-### Documentation
+### Changed
 
+- **With Tor-only on and Tor down, a refresh ends at once** instead of waiting in each server's queue (31 s → 3 s in
+  the test that measures it).
+- **Swap and Market** show each coin's ticker monogram and serif amounts; the stickers are gone.
+- Libraries updated: Avalonia 11.3.24, NBitcoin 10.0.26, Nethereum 7.1.0, QRCoder 1.10.0.
+- **Links name the repository's new address**, `Altumptic/Noro`. The updater keeps reading the old one, which GitHub
+  redirects, as installed copies do. Build attestations carry the name the repository had when each release was
+  built; [docs/BUILD_VERIFY.md](docs/BUILD_VERIFY.md) says which name fits which release.
+- **The guides show the wallet as it is now**: every screenshot is drawn by the app, with a demonstration wallet.
 - [docs/COMPARISON.md](docs/COMPARISON.md): Noro next to Cake Wallet, Feather, Exodus, Trust Wallet, Electrum
   and Sparrow, with a measured cost of one offline password guess for each (`scripts/bench-vault-kdf.py`).
 - [docs/COMPLIANCE.md](docs/COMPLIANCE.md): Ukrainian law, the EU travel rule and the European Accessibility Act.
 
+### Fixed
+
+- **Zcash sends work again.** Since the NU8 upgrade the network refused every ZEC transfer this wallet made
+  (nothing was spent). Transfers now carry NU8's branch id. Reported by Yonkoo11 (#203).
+- **The phone shows Receive in one column**, with every coin's name and network whole. It was laid out for a wide
+  window and cut them to "…".
+- **The phone's Market cards** are one under another, so prices are no longer cut in half.
+- **The phone's quick actions have their icons back.**
+- **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
+
+- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
+  `Split` calls were ambiguous to the older compiler.
+
+### Removed
+
+- Images, animations and fonts no screen uses (about 5 MB unpacked), the old brand kit, the archive of the
+  discontinued web product and two superseded plans.
 
 ## [4.10.0-beta.10] — 23 December 2026 (a GitHub pre-release) — Noro: a new name and a new look
 

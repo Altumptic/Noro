@@ -1,6 +1,6 @@
-# Contributing to Phobia Wallet
+# Contributing to Noro
 
-Thank you. Phobia is MIT-licensed source for a non-custodial wallet by **the fear** (thefear078).
+Thank you. Noro is MIT-licensed source for a non-custodial wallet by **the fear** (thefear078).
 Contributions that improve fund safety, privacy, honesty and auditability are welcome — and so are
 translations, documentation and small fixes. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -8,8 +8,8 @@ translations, documentation and small fixes. Please follow the [Code of Conduct]
 
 | Label | Means |
 |---|---|
-| [`good first issue`](https://github.com/Altumptic/Phobia-Wallet/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) | Small, well described, no wallet internals needed — a good way in |
-| [`help wanted`](https://github.com/Altumptic/Phobia-Wallet/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) | Larger work the maintainer would welcome help with |
+| [`good first issue`](https://github.com/Altumptic/Noro/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) | Small, well described, no wallet internals needed — a good way in |
+| [`help wanted`](https://github.com/Altumptic/Noro/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) | Larger work the maintainer would welcome help with |
 | `area: coins` · `area: ui` · `area: privacy` · `area: security` · `area: android` · `area: docs` · `translations` | Where the change lands |
 
 Not sure where to start? Translations ([docs/localization.md](docs/localization.md)), a theme
@@ -22,11 +22,11 @@ You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (the
 [`global.json`](global.json)). Nothing else for the desktop app.
 
 ```bash
-git clone https://github.com/Altumptic/Phobia-Wallet.git
-cd Phobia-Wallet
+git clone https://github.com/Altumptic/Noro.git
+cd Noro
 dotnet build desktop/Umbrella.Wallet.sln -c Release
 dotnet run --project desktop/src/Umbrella.Wallet.App
-dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live"
+dotnet test desktop/Umbrella.Wallet.sln -c Release --filter "Category!=Live&Category!=Keyring"
 ```
 
 **Never point a development build at your real wallet.** Give it a throwaway data folder:
@@ -64,20 +64,20 @@ every NuGet package by hash, so a dependency change shows up in review.
 
 ## Reporting
 
-- **Bugs** — [GitHub Issues](https://github.com/Altumptic/Phobia-Wallet/issues/new/choose), with version, OS and steps.
-- **Security** — privately, through a [GitHub Security Advisory](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new). Never in a public issue. See [SECURITY.md](SECURITY.md).
+- **Bugs** — [GitHub Issues](https://github.com/Altumptic/Noro/issues/new/choose), with version, OS and steps.
+- **Security** — privately, through a [GitHub Security Advisory](https://github.com/Altumptic/Noro/security/advisories/new). Never in a public issue. See [SECURITY.md](SECURITY.md).
 - **A new coin** — the "Add a new coin" issue template; the path is in [docs/adding-a-chain.md](docs/adding-a-chain.md).
 - **Never** paste a seed phrase, private key or vault file anywhere — nobody here will ever ask for one.
 
 ## Licence and brand
 
 - **Code:** [MIT](LICENSE) — fork, patch and redistribute under its terms.
-- **Brand:** [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md) — do not ship a look-alike named "Phobia Wallet" or
+- **Brand:** [TRADEMARK_POLICY.md](TRADEMARK_POLICY.md) — do not ship a look-alike named "Noro" or
   "the fear"; rebrand derivatives ([docs/forking.md](docs/forking.md)).
 
 ## Questions
 
-[t.me/PhobiaStat](https://t.me/PhobiaStat) · [CONTACT.md](CONTACT.md) · [Sponsor](https://github.com/sponsors/thefear078)
+[t.me/NoroStat](https://t.me/NoroStat) · [CONTACT.md](CONTACT.md) · [Sponsor](https://github.com/sponsors/thefear078)
 
 ---
 

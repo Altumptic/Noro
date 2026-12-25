@@ -1,13 +1,13 @@
 # External security review: scope
 
-**Status date:** 2026-12-02 · **Roadmap:** R.3 · **State:** `AUDIT:NONE` — this is the scope to send to
+**Status date:** 2026-12-25 · **Roadmap:** R.3 · **State:** `AUDIT:NONE` — this is the scope to send to
 reviewers, not a review that has happened.  
 **Related:** [AUDIT_STATUS.md](../AUDIT_STATUS.md) · [PSB.md](PSB.md) · [THREAT_MODEL.md](../THREAT_MODEL.md) ·
 [SECURITY_REVIEW.md](SECURITY_REVIEW.md) · [PRODUCT-QUALITY.md](PRODUCT-QUALITY.md)
 
 This page says what an independent firm is asked to review, what it is given, and what the project
 publishes afterwards. It is written so that two firms can quote the same work. Line counts are for the
-C# sources on branch `claude/roadmap-p2` on 2026-12-02 and will be refreshed against the tag that is
+C# sources at tag `v4.10.4`, comments and blank lines included, and will be refreshed against the tag that is
 reviewed.
 
 ---
@@ -34,15 +34,15 @@ accepted.
 
 | Area | Files | Lines |
 |---|---|---|
-| Vault: Argon2id, AES-256-GCM, the two-slot deniable file | `Infrastructure/EncryptedFileSeedVault.cs`, `Core/Seed/DeniableVaultFormat.cs` | 645 |
+| Vault: Argon2id, AES-256-GCM, the two-slot deniable file | `Infrastructure/EncryptedFileSeedVault.cs`, `Core/Seed/DeniableVaultFormat.cs` | 687 |
 | Sealed records per wallet and secret (HKDF), atomic owner-only writes | `Infrastructure/SealedFile.cs`, `WalletDataKey.cs`, `AtomicFile.cs`, `LegacyRecords.cs` | 408 |
 | Panic password, unlock throttle | `Infrastructure/PanicGuard.cs`, `Core/Safety/UnlockThrottle.cs` | 203 |
-| Backups (export, verify, restore) and watch-only descriptions | `Infrastructure/VaultBackup.cs`, `WatchWalletFile.cs` | 476 |
-| Phrases: BIP-39, Monero, TON | `Core/Seed/` | 769 |
-| Derivation: BIP-32/44/49/84/86, SLIP-10, Cardano, Monero, TON | `Core/Derivation/` | 1,549 |
-| Codecs: Bech32/Bech32m, BLAKE-256 | `Core/Codecs/` | 292 |
+| Backups (export, verify, restore) and watch-only descriptions | `Infrastructure/VaultBackup.cs`, `WatchWalletFile.cs` | 587 |
+| Phrases: BIP-39, Monero, TON | `Core/Seed/` | 841 |
+| Derivation: BIP-32/44/49/84/86, SLIP-10, Cardano, Monero, TON | `Core/Derivation/` | 1,557 |
+| Codecs: Bech32/Bech32m, BLAKE-256 | `Core/Codecs/` | 299 |
 
-About 4,300 lines. Questions for this tier: key and nonce handling, zeroing of secrets, the deniability claim
+About 4,600 lines. Questions for this tier: key and nonce handling, zeroing of secrets, the deniability claim
 of the vault file (can its size, timing or any other file show that a second slot is in use?), the record
 separation between the real wallet and the decoy, and what remains readable on disk (PSB exception E-1).
 
@@ -50,19 +50,22 @@ separation between the real wallet and the decoy, and what remains readable on d
 
 | Area | Files | Lines |
 |---|---|---|
-| UTXO: PSBT, coin selection, change, Taproot, PayJoin sender | `Core/Utxo/`, `Core/Psbt/`, `Core/Payjoin/` | 2,031 |
-| Account chains: Ethereum and EVM networks, Solana and SPL/Token-2022, TRON, XRP, Stellar, NEAR, Cosmos, Decred, Nano, Zcash (v5 / ZIP-244) | `Core/Chains/` | 6,913 |
-| Polkadot (sr25519, Merlin, metadata) | `Core/Polkadot/` | 1,419 |
-| Send safety: destination checks, amount parsing, the transport gate | `Core/Safety/`, `Core/Amounts/` | 1,972 |
+| UTXO: PSBT, coin selection, change, Taproot, PayJoin sender | `Core/Utxo/`, `Core/Psbt/`, `Core/Payjoin/` | 2,397 |
+| Account chains: Ethereum and EVM networks, Solana and SPL/Token-2022, TRON, XRP, Stellar, NEAR, Cosmos, Decred, Nano, Zcash (v5 / ZIP-244) | `Core/Chains/` | 7,037 |
+| Polkadot (sr25519, Merlin, metadata) | `Core/Polkadot/` | 1,701 |
+| Send safety: destination checks, amount parsing, the transport gate | `Core/Safety/`, `Core/Amounts/` | 2,125 |
+| Senders and staking: every `*TransactionSender`, `NanoSender`, `SplTokenSender`, the staking clients and `EthMessageSigner`. They take server answers and build what is signed | `Infrastructure/Network/` | 6,767 |
+| Swaps: the address, memo and amount a provider returns become the payment | `Infrastructure/Network/*SwapClient.cs`, `SwapCatalog.cs` | 952 |
 
-About 12,300 lines. Priority inside this tier: Bitcoin, Ethereum, Zcash, Solana and TRON, which carry most of
+About 21,000 lines. Priority inside this tier: Bitcoin, Ethereum, Zcash, Solana and TRON, which carry most of
 the value in use. The question for each: can the signed bytes differ from what the review screen showed?
+The two latest payment findings (PHB-2026-15 on TRON, PHB-2026-16 on Dogecoin) were both in the senders.
 
 ### Tier 3: updates and the network (should be reviewed)
 
 | Area | Files |
 |---|---|
-| Updates: signed checksum list (RSA-4096), pinned Authenticode certificate, install and roll-back | `Infrastructure/UpdateService.cs`, `ReleaseSignature.cs` (837 lines) |
+| Updates: signed checksum list (RSA-4096), pinned Authenticode certificate, install and roll-back | `Infrastructure/UpdateService.cs`, `ReleaseSignature.cs` (847 lines) |
 | Shared HTTP client, Tor and proxy, the kill-switch, per-purpose circuits | `Infrastructure/Network/` (the `PublicHttp` class and `EmbeddedTorService.cs`) |
 | Release pipeline: signing jobs, attestations, pinned helper downloads | `.github/workflows/release.yml`, `desktop/scripts/fetch-*.{ps1,sh}`, `publish-linux.sh` |
 
@@ -80,7 +83,7 @@ the value in use. The question for each: can the signed bytes differ from what t
 
 ## 4. What the reviewer is given
 
-- The tagged source and its build steps ([BUILD_VERIFY.md](BUILD_VERIFY.md)); the offline test suite (about 2,200
+- The tagged source and its build steps ([BUILD_VERIFY.md](BUILD_VERIFY.md)); the offline test suite (about 2,600
   tests) and the live checks, with how to run each ([WORKFLOW.md](WORKFLOW.md)).
 - The threat model, the PSB self-assessment with its four dated exceptions, and every internal finding to date
   ([SECURITY/VULNERABILITY_HISTORY.md](../SECURITY/VULNERABILITY_HISTORY.md)).

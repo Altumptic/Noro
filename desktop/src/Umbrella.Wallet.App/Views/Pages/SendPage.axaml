@@ -12,7 +12,6 @@
   <StackPanel Classes="page" Spacing="14" MaxWidth="620">
     <StackPanel Orientation="Horizontal" Spacing="10">
       <TextBlock Classes="serif" FontSize="26" VerticalAlignment="Center" Text="{Binding [send.title], Source={x:Static app:Loc.Instance}}"/>
-      <lottie:Lottie Path="avares://Umbrella.Wallet.App/Assets/stickers/fear-08.json" Width="42" Height="42" RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}" VerticalAlignment="Center"/>
     </StackPanel>
     <TextBlock Foreground="{DynamicResource UmTextDim}" TextWrapping="Wrap" FontSize="12.5"
                Text="{Binding [sec.sendDesc], Source={x:Static app:Loc.Instance}}"/>
@@ -224,7 +223,7 @@
             <Border Grid.Column="1" VerticalAlignment="Center" CornerRadius="8" Padding="10,5"
                     Background="{DynamicResource UmAccentWash}">
               <TextBlock Text="{Binding SendAmountUnit}" FontSize="14" FontWeight="Bold"
-                         Foreground="{DynamicResource UmAccentText}"/>
+                         Foreground="{DynamicResource UmAccentBright}"/>
             </Border>
           </Grid>
         </Border>
@@ -258,6 +257,46 @@
           <Button Classes="ghost" MinHeight="0" Padding="16,7"
                   Content="{Binding [send.max], Source={x:Static app:Loc.Instance}}" Command="{Binding SetMaxAmountCommand}"/>
         </StackPanel>
+
+        <!-- The number pad: phone only. It edits the amount box above; the text still goes through AmountInput. -->
+        <Grid IsVisible="{Binding ShowAmountKeypad}" RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+          <Button Grid.Row="0" Grid.Column="0" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="1" Command="{Binding PressAmountKeyCommand}" CommandParameter="1"
+                  AutomationProperties.Name="1"/>
+          <Button Grid.Row="0" Grid.Column="1" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="2" Command="{Binding PressAmountKeyCommand}" CommandParameter="2"
+                  AutomationProperties.Name="2"/>
+          <Button Grid.Row="0" Grid.Column="2" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="3" Command="{Binding PressAmountKeyCommand}" CommandParameter="3"
+                  AutomationProperties.Name="3"/>
+          <Button Grid.Row="1" Grid.Column="0" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="4" Command="{Binding PressAmountKeyCommand}" CommandParameter="4"
+                  AutomationProperties.Name="4"/>
+          <Button Grid.Row="1" Grid.Column="1" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="5" Command="{Binding PressAmountKeyCommand}" CommandParameter="5"
+                  AutomationProperties.Name="5"/>
+          <Button Grid.Row="1" Grid.Column="2" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="6" Command="{Binding PressAmountKeyCommand}" CommandParameter="6"
+                  AutomationProperties.Name="6"/>
+          <Button Grid.Row="2" Grid.Column="0" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="7" Command="{Binding PressAmountKeyCommand}" CommandParameter="7"
+                  AutomationProperties.Name="7"/>
+          <Button Grid.Row="2" Grid.Column="1" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="8" Command="{Binding PressAmountKeyCommand}" CommandParameter="8"
+                  AutomationProperties.Name="8"/>
+          <Button Grid.Row="2" Grid.Column="2" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="9" Command="{Binding PressAmountKeyCommand}" CommandParameter="9"
+                  AutomationProperties.Name="9"/>
+          <Button Grid.Row="3" Grid.Column="0" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="." Command="{Binding PressAmountKeyCommand}" CommandParameter="."
+                  AutomationProperties.Name="."/>
+          <Button Grid.Row="3" Grid.Column="1" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="0" Command="{Binding PressAmountKeyCommand}" CommandParameter="0"
+                  AutomationProperties.Name="0"/>
+          <Button Grid.Row="3" Grid.Column="2" Classes="ghost" MinHeight="48" Margin="3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  FontSize="20" FontFamily="{StaticResource UmSerif}" Content="⌫" Command="{Binding PressAmountKeyCommand}" CommandParameter="⌫"
+                  AutomationProperties.Name="Backspace"/>
+        </Grid>
 
         <!-- A note for yourself: kept encrypted on this device against the transaction, never sent. -->
         <StackPanel Spacing="5">
@@ -333,7 +372,7 @@
                                 <TextBlock Text="{Binding Amount}" FontWeight="SemiBold" FontSize="12.5" Classes="mono"/>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                   <Border Background="{DynamicResource UmAccentWash}" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Kind, Converter={StaticResource ActivityLabel}}" FontSize="9.5" Foreground="{DynamicResource UmAccentText}"/>
+                                    <TextBlock Text="{Binding Kind, Converter={StaticResource ActivityLabel}}" FontSize="9.5" Foreground="{DynamicResource UmAccentBright}"/>
                                   </Border>
                                   <TextBlock Text="{Binding AddressShort}" FontSize="10.5" Classes="mono"
                                              Foreground="{DynamicResource UmTextDim}" VerticalAlignment="Center"/>

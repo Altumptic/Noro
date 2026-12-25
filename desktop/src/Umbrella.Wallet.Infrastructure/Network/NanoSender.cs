@@ -37,7 +37,7 @@ public sealed class NanoSender
     /// <summary>When no first payment names one: a long-running public representative.</summary>
     public const string FallbackRepresentative = "nano_1natrium1o3z5519ifou7xii8crpxpk8y65qmkih8e8bpsjri651oza8imdd";
 
-    private static string Root => ChainEndpoints.Resolve("XNO", "https://rpc.nano.to");
+    public static string Root => ChainEndpoints.Resolve("XNO", "https://rpc.nano.to");
 
     private static readonly BigInteger RawPerXno = BigInteger.Pow(10, 30);
 

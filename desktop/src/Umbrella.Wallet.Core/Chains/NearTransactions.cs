@@ -221,7 +221,7 @@ public static class NearTransactions
 /// <summary>
 /// Staking on NEAR (roadmap N.16): delegation to a validator's staking-pool contract. The four calls a
 /// wallet needs, and nothing else: stake (deposit_and_stake, with the NEAR attached), unstake an amount
-/// or all of it, and withdraw what has finished unstaking (about four epochs, roughly two days, later).
+/// or all of it, and withdraw what has finished unstaking (four epochs later, about 30 hours).
 /// Rewards are added to the stake by the pool every epoch; there is nothing to claim.
 /// </summary>
 public static class NearStaking
@@ -231,8 +231,14 @@ public static class NearStaking
     public const string UnstakeAll = "unstake_all";
     public const string WithdrawAll = "withdraw_all";
 
-    /// <summary>Gas attached to a pool call. A pool call uses 30–50 TGas; what is not used is refunded.</summary>
-    public const ulong DefaultGas = 125_000_000_000_000UL;
+    /// <summary>Gas attached to a pool call. Pool calls on mainnet run with 28–50 TGas attached; what is not used is refunded.</summary>
+    public const ulong DefaultGas = 60_000_000_000_000UL;
+
+    /// <summary>
+    /// What must stay liquid for one pool call: since protocol 85 attached gas is bought up front at no less
+    /// than 10^9 yoctoNEAR per unit, ten times the usual price, and the rest is refunded. 60 TGas is 0.06 NEAR.
+    /// </summary>
+    public static readonly BigInteger GasReserveYocto = BigInteger.Pow(10, 22) * 7;   // 0.07 NEAR
 
     /// <summary>The validator pools NEAR's own staking-pool factories create: <c>…​.poolv1.near</c>, <c>…​.pool.near</c>.</summary>
     public static bool IsPoolId(string? id) =>

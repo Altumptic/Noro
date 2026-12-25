@@ -13,11 +13,10 @@
       <StackPanel Orientation="Horizontal" Spacing="10">
         <TextBlock Classes="serif" FontSize="26" VerticalAlignment="Center"
                    Text="{Binding [receive.title], Source={x:Static app:Loc.Instance}}"/>
-        <lottie:Lottie Path="avares://Umbrella.Wallet.App/Assets/stickers/Recieve.json" Width="46" Height="46" RepeatCount="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LottieRepeat}" VerticalAlignment="Center"/>
       </StackPanel>
       <TextBlock Foreground="{DynamicResource UmTextDim}" TextWrapping="Wrap" FontSize="12.5"
                  Text="{Binding [sec.receiveDesc], Source={x:Static app:Loc.Instance}}"/>
-      <controls:RouteLine MaxWidth="620" HorizontalAlignment="Left"/>
+      <controls:RouteLine ForSend="False" MaxWidth="620" HorizontalAlignment="Left"/>
       <ItemsControl ItemsSource="{Binding Accounts}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -34,13 +33,9 @@
               <Grid ColumnDefinitions="Auto,56,*,Auto">
                 <Ellipse Width="8" Height="8" VerticalAlignment="Center"
                          Fill="{Binding StatusColor}"/>
-                <Border Grid.Column="1" Width="44" Height="44" CornerRadius="22" Background="{Binding BadgeBg}" Margin="12,0,0,0" ClipToBounds="True">
-                  <Panel>
-                    <TextBlock FontFamily="Segoe UI Symbol, Segoe UI Variable, Segoe UI" FontSize="20" FontWeight="Bold"
-                               Foreground="#FFFFFF" Text="{Binding BadgeGlyph}" IsVisible="{Binding !HasBadgeLogo}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <Image Source="{Binding BadgeLogo}" IsVisible="{Binding HasBadgeLogo}" Stretch="Uniform"/>
-                  </Panel>
+                <Border Grid.Column="1" Width="44" Height="44" CornerRadius="22" Margin="12,0,0,0" Background="{Binding Symbol, Converter={x:Static app:TokenMonogram.Background}}">
+                  <TextBlock Text="{Binding Symbol, Converter={x:Static app:TokenMonogram.Text}}" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Foreground="{Binding Symbol, Converter={x:Static app:TokenMonogram.Foreground}}"/>
                 </Border>
                 <StackPanel Grid.Column="2" Margin="12,0" VerticalAlignment="Center"
                             MinWidth="0" ClipToBounds="True">

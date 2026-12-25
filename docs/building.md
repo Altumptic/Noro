@@ -1,4 +1,4 @@
-# Building Phobia
+# Building Noro
 
 Everything from "clone it" to "produce the same installer we publish".
 
@@ -82,7 +82,7 @@ No Node, no Python, no Docker. The UI is Avalonia, not a web view.
 ## Clone, build, run
 
 ```bash
-git clone https://github.com/Altumptic/Phobia-Wallet.git
+git clone https://github.com/Altumptic/Noro.git
 cd UmbrellaWallet
 dotnet build desktop/Umbrella.Wallet.sln -c Release
 ```
@@ -206,7 +206,7 @@ Finally, compile the installer:
 ```bash
 dotnet publish desktop/src/Umbrella.Wallet.App/Umbrella.Wallet.App.csproj \
   -c Release -r linux-x64 --self-contained true -o dist/linux
-tar -czf PhobiaWallet-4.10.0-linux-x64.tar.gz -C dist/linux .
+tar -czf PhobiaWallet-4.10.4-linux-x64.tar.gz -C dist/linux .
 ```
 
 ## Android
@@ -233,11 +233,11 @@ it in step with `VERSION`.
 Publish a `SHA256SUMS-<version>.txt` next to the artifacts so people can verify what they downloaded:
 
 ```powershell
-Get-FileHash .\PhobiaWallet-Setup-4.10.0.exe -Algorithm SHA256
+Get-FileHash .\PhobiaWallet-Setup-4.10.4.exe -Algorithm SHA256
 ```
 
 ```bash
-sha256sum PhobiaWallet-Setup-4.10.0.exe PhobiaWallet-4.10.0-win-x64-portable.exe \
+sha256sum PhobiaWallet-Setup-4.10.4.exe PhobiaWallet-4.10.4-win-x64-portable.exe \
   > SHA256SUMS-4.6.0.txt
 ```
 
@@ -253,7 +253,7 @@ Reproducible builds are on the roadmap, not done. Today you can get close:
 3. Compare the *payload* — DLLs, assets — rather than the installer, which embeds a timestamp.
 
 If you find a discrepancy you cannot explain, please
-[report it privately](https://github.com/Altumptic/Phobia-Wallet/security/advisories/new) rather than
+[report it privately](https://github.com/Altumptic/Noro/security/advisories/new) rather than
 opening a public issue. See [BUILD_VERIFY.md](BUILD_VERIFY.md) for the current verification notes.
 
 ## Common build problems

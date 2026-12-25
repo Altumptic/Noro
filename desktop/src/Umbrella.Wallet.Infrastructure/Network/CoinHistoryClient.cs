@@ -61,7 +61,7 @@ public sealed class CoinHistoryClient
             var seconds = Long(block, "local_timestamp");
             list.Add(new ChainTx(
                 type == "receive" ? "Received" : "Sent", "XNO", amount, Str(block, "account"),
-                seconds * 1000, $"https://nanolooker.com/block/{hash}", hash));
+                seconds * 1000, $"https://nanexplorer.com/nano/blocks/{hash}", hash));
         }
 
         return list;

@@ -1,12 +1,13 @@
-//! The Phobia Wallet vault file, format 2, read in Rust.
+//! The Phobia Wallet vault file, formats 2 and 3, read in Rust.
 //!
 //! This is the first piece of a shared Rust core (`docs/adr/0001-rust-core.md`). It is **not** used by the
 //! app yet. It exists to prove, against files the current C# code wrote, that a Rust implementation opens
 //! exactly the same vaults, and to measure what that would buy.
 //!
-//! Layout (608 bytes, fixed): `"UMBV" | version 2 | 3 zero bytes | slot 0 | slot 1`, each slot
-//! `salt(16) | nonce(12) | tag(16) | ciphertext(256)`. The key is Argon2id (64 MiB, 4 passes, 2 lanes)
-//! of the NFKC-normalised password; the cipher is AES-256-GCM with `"UMBV" | 2 | slot` as associated
+//! Layout (608 bytes, fixed): `"UMBV" | version | 3 zero bytes | slot 0 | slot 1`, each slot
+//! `salt(16) | nonce(12) | tag(16) | ciphertext(256)`. The key is Argon2id of the NFKC-normalised
+//! password, 2 lanes: 64 MiB and 4 passes in version 2, 128 MiB and 3 passes in version 3. The cipher is
+//! AES-256-GCM with `"UMBV" | version | slot` as associated
 //! data; the plaintext is a big-endian length, the secret, then random filler.
 //!
 //! One slot may hold a duress decoy, and nothing says which, so both slots are always tried.
@@ -18,7 +19,6 @@ use unicode_normalization::UnicodeNormalization;
 use zeroize::Zeroizing;
 
 const MAGIC: &[u8; 4] = b"UMBV";
-const FORMAT_VERSION: u8 = 2;
 const HEADER: usize = 8;
 const SALT: usize = 16;
 const NONCE: usize = 12;
@@ -30,14 +30,12 @@ const SLOTS: usize = 2;
 /// The exact size of a vault file.
 pub const FILE_SIZE: usize = HEADER + SLOTS * SLOT;
 
-const MEMORY_KIB: u32 = 64 * 1024;
-const PASSES: u32 = 4;
 const LANES: u32 = 2;
 
 /// Why a vault did not open. A wrong password and an empty slot are deliberately the same answer.
 #[derive(Debug, PartialEq, Eq)]
 pub enum VaultError {
-    /// Not a format 2 vault file.
+    /// Not a vault file of a known version.
     NotAVault,
     /// The password opens neither slot.
     NotOpened,
@@ -62,9 +60,10 @@ impl std::error::Error for VaultError {}
 /// Both slots are derived and tried whatever happens, in parallel, so the time taken does not say which
 /// slot matched or whether any did.
 pub fn open(file: &[u8], password: &str) -> Result<Zeroizing<String>, VaultError> {
-    if file.len() != FILE_SIZE || &file[..4] != MAGIC || file[4] != FORMAT_VERSION {
+    if file.len() != FILE_SIZE || &file[..4] != MAGIC {
         return Err(VaultError::NotAVault);
     }
+    cost(file[4])?;
 
     let password: Zeroizing<String> = Zeroizing::new(password.nfkc().collect());
 
@@ -90,10 +89,24 @@ pub fn open(file: &[u8], password: &str) -> Result<Zeroizing<String>, VaultError
     opened.ok_or(VaultError::NotOpened)
 }
 
+/// Memory (KiB) and passes of a file version.
+fn cost(version: u8) -> Result<(u32, u32), VaultError> {
+    match version {
+        2 => Ok((64 * 1024, 4)),
+        3 => Ok((128 * 1024, 3)),
+        _ => Err(VaultError::NotAVault),
+    }
+}
+
 /// The wallet's key derivation, exposed so it can be benchmarked on its own.
-pub fn derive_key(password: &[u8], salt: &[u8]) -> Result<Zeroizing<[u8; 32]>, VaultError> {
+pub fn derive_key(
+    version: u8,
+    password: &[u8],
+    salt: &[u8],
+) -> Result<Zeroizing<[u8; 32]>, VaultError> {
+    let (memory_kib, passes) = cost(version)?;
     let params =
-        Params::new(MEMORY_KIB, PASSES, LANES, Some(32)).map_err(|_| VaultError::KeyDerivation)?;
+        Params::new(memory_kib, passes, LANES, Some(32)).map_err(|_| VaultError::KeyDerivation)?;
     let mut key = Zeroizing::new([0u8; 32]);
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
         .hash_password_into(password, salt, key.as_mut())
@@ -111,16 +124,9 @@ fn open_slot(
     let (nonce, rest) = rest.split_at(NONCE);
     let (tag, ciphertext) = rest.split_at(TAG);
 
-    let key = derive_key(password, salt)?;
+    let key = derive_key(file[4], password, salt)?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key.as_ref()));
-    let aad = [
-        MAGIC[0],
-        MAGIC[1],
-        MAGIC[2],
-        MAGIC[3],
-        FORMAT_VERSION,
-        slot as u8,
-    ];
+    let aad = [MAGIC[0], MAGIC[1], MAGIC[2], MAGIC[3], file[4], slot as u8];
 
     let mut buffer = Zeroizing::new(ciphertext.to_vec());
     if cipher

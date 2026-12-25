@@ -35,7 +35,7 @@ public sealed class ChainEndpointTests : IDisposable
     [InlineData("http://abcdefghij.onion/api", "http://abcdefghij.onion/api")]    // Tor encrypts it anyway
     public void An_acceptable_endpoint_is_normalised_not_rewritten(string input, string expected)
     {
-        Assert.Equal(EndpointRejection.None, ChainEndpoints.Validate(input, out var normalised));
+        Assert.Equal(EndpointRejection.None, ChainEndpoints.Validate("BTC", input, out var normalised));
         Assert.Equal(expected, normalised);
     }
 
@@ -46,7 +46,7 @@ public sealed class ChainEndpointTests : IDisposable
         // handing every address they own to whatever sits between them and that host.
         Assert.Equal(
             EndpointRejection.InsecureScheme,
-            ChainEndpoints.Validate("http://esplora.example.org/api", out _));
+            ChainEndpoints.Validate("BTC", "http://esplora.example.org/api", out _));
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public sealed class ChainEndpointTests : IDisposable
     [InlineData("https://example.org/api?key=abc", EndpointRejection.HasQuery)]
     public void A_bad_endpoint_is_refused_with_a_reason(string input, EndpointRejection expected)
     {
-        Assert.Equal(expected, ChainEndpoints.Validate(input, out _));
+        Assert.Equal(expected, ChainEndpoints.Validate("BTC", input, out _));
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class ChainEndpointTests : IDisposable
         foreach (var (symbol, options) in ChainEndpoints.Known)
         foreach (var option in options)
         {
-            Assert.Equal(EndpointRejection.None, ChainEndpoints.Validate(option.BaseUrl, out var normalised));
+            Assert.Equal(EndpointRejection.None, ChainEndpoints.Validate(symbol, option.BaseUrl, out var normalised));
             Assert.Equal(option.BaseUrl, normalised);
             Assert.False(string.IsNullOrWhiteSpace(option.Label), $"{symbol} {option.BaseUrl}");
         }

@@ -86,7 +86,7 @@ rm -f "${OUT}/tor/tor.exe" "${OUT}/monero/monero-wallet-rpc.exe"
 cp src/Umbrella.Wallet.App/Assets/phobia-appicon.png "${OUT}/phobia.png"
 cat > "${OUT}/install-desktop-entry.sh" <<'ENTRY'
 #!/usr/bin/env sh
-# Adds Phobia Wallet to your application menu, pointing at this folder.
+# Adds Noro to your application menu, pointing at this folder.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
@@ -94,7 +94,7 @@ mkdir -p "$dir"
 cat > "$dir/phobia-wallet.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Phobia Wallet
+Name=Noro
 Comment=Self-custody crypto wallet
 Exec="$here/phobia-wallet"
 Icon=$here/phobia.png
@@ -113,8 +113,12 @@ mv -f "${OUT}/Umbrella.Wallet.App" "${OUT}/phobia-wallet"
 chmod +x "${OUT}/phobia-wallet" 2>/dev/null || true
 chmod +x "${OUT}/tor/tor" "${OUT}/monero/monero-wallet-rpc" 2>/dev/null || true
 
+# The same commit packs to the same bytes: files in name order, dated by the commit, owned by nobody in
+# particular, and no time in the gzip header. scripts/verify-reproducible-build.sh builds it twice and compares.
 echo "Packing…"
-tar -czf "dist/linux/phobia-wallet-${VERSION}-linux-x64.tar.gz" -C dist/linux \
-    "phobia-wallet-${VERSION}-linux-x64"
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}"
+tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' \
+    --format=gnu -C dist/linux -cf - "phobia-wallet-${VERSION}-linux-x64" \
+    | gzip -9n > "dist/linux/phobia-wallet-${VERSION}-linux-x64.tar.gz"
 echo "Done: dist/linux/phobia-wallet-${VERSION}-linux-x64.tar.gz"
 echo "Run with: ./phobia-wallet  (./install-desktop-entry.sh adds it to the app menu)"
