@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Fixed
+
+- **ZEC can be sent when Blockchair refuses.** Sending needed Blockchair's list of coins, and Blockchair blacklists
+  busy IP addresses (Tor exits too), so a balance could be on screen and not be spendable. The coins now come from
+  ZecBlock then, and a payment Blockchair gives no clear answer to is relayed there as well: the same signed
+  transaction, so it cannot be paid twice. ZecBlock is also asked for the ZEC balance and history when neither
+  Blockchair nor 3xpl answers. It learns the address it is asked about, and is listed in Settings → Privacy.
+
 ## [4.10.4] — 25 December 2026
 
 A security release. **If you hold Dogecoin, or use a key file, update before the next payment or password change.**
@@ -197,7 +205,8 @@ The first full release since 4.9.0: everything in the 4.10.0 betas below, and th
 - **The phone's Market cards** are one under another, so prices are no longer cut in half.
 - **The phone's quick actions have their icons back.**
 - **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
-- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
+
+- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
   `Split` calls were ambiguous to the older compiler.
 
 ### Removed

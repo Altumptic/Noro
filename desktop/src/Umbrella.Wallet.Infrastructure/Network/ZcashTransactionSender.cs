@@ -74,10 +74,17 @@ public sealed class ZcashTransactionSender
         if (!ZcashTransactions.TryToZatoshi(amount, out var amountZat))
             return (null, "Enter a positive ZEC amount with at most 8 decimal places.");
 
+        // Blockchair blacklists busy IPs, and then the coins could not be read at all: ZecBlock answers the
+        // same question. When neither does, the first refusal is the one worth telling the user about.
+        long? height = null;
         var (utxos, utxoError) = await FetchUtxosAsync(fromAddress.Trim(), ct);
-        if (utxos is null) return (null, utxoError);
+        if (utxos is null)
+        {
+            if (await FetchZecBlockUtxosAsync(fromAddress.Trim(), ct) is not { } fallback) return (null, utxoError);
+            (utxos, height) = (fallback.Utxos, fallback.TipHeight);
+        }
 
-        var height = await FetchHeightAsync(ct);
+        height ??= await FetchHeightAsync(ct);
         if (height is not { } tip)
             return (null, "Could not read the Zcash chain tip, and a transaction cannot be dated without it.");
 
@@ -145,14 +152,14 @@ public sealed class ZcashTransactionSender
         catch (Exception ex)
         {
             // The request left this device and the answer did not come back. That is not a failure.
-            return await SettleAsync(txId, $"Zcash did not answer: {ex.Message}", ct);
+            return await RelayAsync(hex, txId, $"Zcash did not answer: {ex.Message}", ct);
         }
 
         return UtxoBroadcast.Classify(httpOk, body) switch
         {
             UtxoBroadcastAnswer.Accepted => new ZecSendResult(true, txId, null),
             UtxoBroadcastAnswer.Rejected => new ZecSendResult(false, null, Explain(body)),
-            _ => await SettleAsync(txId, Explain(body), ct),
+            _ => await RelayAsync(hex, txId, Explain(body), ct),
         };
     }
 
@@ -187,6 +194,25 @@ public sealed class ZcashTransactionSender
     }
 
     /// <summary>
+    /// Blockchair gave no clear answer, so the same signed bytes go to ZecBlock. This cannot pay twice:
+    /// they spend the same coins and hash to the same id, so the network has room for one of them. A
+    /// REFUSAL never comes here — asking a second server to overrule it would only blur the reason.
+    /// </summary>
+    private static async Task<ZecSendResult> RelayAsync(string hex, string txId, string? reason, CancellationToken ct)
+    {
+        try
+        {
+            if (await ZecBlock.BroadcastAsync(Http, hex, txId, ct)) return new ZecSendResult(true, txId, null);
+        }
+        catch (Exception)
+        {
+            // No answer here either: only the chain can settle it.
+        }
+
+        return await SettleAsync(txId, reason, ct);
+    }
+
+    /// <summary>
     /// Asks the chain whether the transaction is there after an answer that settled nothing. Found
     /// means sent; not found means unclear — never failed, because it may still be in a mempool.
     /// </summary>
@@ -208,6 +234,15 @@ public sealed class ZcashTransactionSender
                     return new ZecSendResult(true, txId, null);
                 }
             }
+        }
+        catch (Exception)
+        {
+            // Still unclear — the other explorer below.
+        }
+
+        try
+        {
+            if (await ZecBlock.HasTransactionAsync(Http, txId, ct)) return new ZecSendResult(true, txId, null);
         }
         catch (Exception)
         {
@@ -239,6 +274,20 @@ public sealed class ZcashTransactionSender
         catch (Exception ex)
         {
             return (null, $"Could not reach the Zcash explorer: {ex.Message}");
+        }
+    }
+
+    /// <summary>The same coins from ZecBlock, with the tip they were read at; null when it gave no full answer.</summary>
+    private static async Task<(IReadOnlyList<ZcashUtxo> Utxos, long TipHeight)?> FetchZecBlockUtxosAsync(
+        string address, CancellationToken ct)
+    {
+        try
+        {
+            return await ZecBlock.GetUtxosAsync((url, c) => ZecBlock.GetAsync(Http, url, c), address, ct);
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 

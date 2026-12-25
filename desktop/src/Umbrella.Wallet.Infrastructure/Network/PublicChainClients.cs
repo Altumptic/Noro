@@ -880,12 +880,14 @@ public sealed class PublicChainBalanceClient
             return cached.Balance;
 
         // Blockchair blacklists a busy IP (430) — and Tor exits, which many people share, are busy IPs:
-        // a Tor-only wallet could not read ZEC at all. 3xpl answers the same question as a fallback.
+        // a Tor-only wallet could not read ZEC at all. 3xpl answers the same question as a fallback,
+        // and ZecBlock when 3xpl does not.
         ChainBalance? fresh = null;
         try { fresh = await GetBlockchairAsync("zcash", ChainId.Zec, "ZEC", address, address, ct); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch { /* try the fallback */ }
         fresh ??= await Get3xplZecAsync(address, ct);
+        fresh ??= await GetZecBlockZecAsync(address, ct);
         if (fresh is not null) SlowSourceCache[key] = (DateTimeOffset.UtcNow, fresh);
         return fresh;
     }
@@ -901,6 +903,24 @@ public sealed class PublicChainBalanceClient
             if (json is null) return null;
             using var doc = JsonDocument.Parse(json);
             return Parse3xplZec(doc.RootElement, address);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A transparent ZEC balance from ZecBlock's keyless API; null when it gave no answer.</summary>
+    private static async Task<ChainBalance?> GetZecBlockZecAsync(string address, CancellationToken ct)
+    {
+        try
+        {
+            var json = await ZecBlock.GetAsync(
+                Http, $"{ZecBlock.Root}/addresses/{Uri.EscapeDataString(address)}?limit=1", ct);
+            return json is not null && ZecBlock.ParseBalanceZat(json, address) is { } zatoshi
+                ? new ChainBalance(ChainId.Zec, address, zatoshi / 100_000_000m, "ZEC")
+                : null;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch
