@@ -106,7 +106,7 @@ build → sign locally → verify → broadcast signed bytes only.**
 | `BitcoinTransactionSender` | Esplora UTXOs + NBitcoin; fee from `/fee-estimates` (~6-block target, Bitcore's `/fee/6` as BTC's backup); LTC and DOGE fee and broadcast through BlockCypher unless a server is chosen; a BTC broadcast tries each Esplora instance, then Bitcore; `builder.Verify()` must pass |
 | `EthTransactionSender` | `eth_gasPrice` × 1.05, 21000 gas, EIP-155 chainId 1, `eth_sendRawTransaction` |
 | `SolanaTransactionSender` | Hand-serialized legacy message, ed25519 sign, `sendTransaction` |
-| `TronTransactionSender` | TronGrid builds the unsigned tx; we sign its txID with secp256k1; TRX and **USDT (TRC-20 contract call)** |
+| `TronTransactionSender` | TronGrid builds the unsigned tx; `TronTransactions` decodes it, and it must be exactly the reviewed payment (recipient, amount, token, fee limit) with its txID the hash of those bytes; only then is the txID signed with secp256k1; TRX and **USDT (TRC-20 contract call)** |
 | `MoneroRpcService` | `transfer` RPC to the local daemon (RingCT handled by Monero itself) |
 
 A test proves each signing key belongs to the exact address the wallet displays — so a send can
@@ -128,7 +128,7 @@ prefilled, for the normal review and password; the swap is then followed until d
 
 | Network | Core | Infrastructure | What is signed |
 |---|---|---|---|
-| TRON | `TronStaking` — reads the protobuf TronGrid returns: one contract, its type, owner, amount, resource, Super Representative; txID = SHA-256 of the raw bytes | `TronStakingClient` — freezebalancev2, votewitnessaccount, withdrawbalance, unfreezebalancev2, withdrawexpireunfreeze; rate-limit retry | The checked txID, with the TRON key |
+| TRON | `TronStaking` over `TronTransactions` — reads the protobuf TronGrid returns: one contract and nothing around it, its type, owner, amount, resource, Super Representative; txID = SHA-256 of the raw bytes | `TronStakingClient` — freezebalancev2, votewitnessaccount, withdrawbalance, unfreezebalancev2, withdrawexpireunfreeze; rate-limit retry | The checked txID, with the TRON key |
 | Solana | `SolanaStake` — CreateAccountWithSeed / Initialize / DelegateStake / Deactivate / Withdraw; seed accounts `phobia-stake-N` of the wallet key; jsonParsed stake accounts against the epoch | `SolanaStakingClient` — positions (seed accounts + getProgramAccounts), validators (getVoteAccounts), rent reserve | A legacy message via `SolanaMessage`, one signer |
 | Cosmos Hub | `CosmosStaking` — MsgDelegate / MsgUndelegate / MsgWithdrawDelegatorReward; body and auth info byte-identical to the send path's | `CosmosStakingClient` — delegations, rewards, unbonding, bonded validators; simulate for gas; sequence re-checked before signing | SIGN_MODE_DIRECT, the Cosmos key |
 | NEAR | `NearStaking` — deposit_and_stake, unstake, unstake_all, withdraw_all to a `.poolv1.near` / `.pool.near` pool, nothing else | `NearStakingClient` — pools from the validator set with their fees, positions from the pools' view methods (which pools: FastNEAR's index), yield from inflation and stake | One function call, the NEAR key |

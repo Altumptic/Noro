@@ -6,6 +6,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+## [4.10.3] — 25 December 2026
+
+A security release. **If you send TRX, USDT or another token on TRON, update before the next payment.**
+
+### Security
+
+- **A TRON server can no longer have the wallet sign a different payment.** TronGrid builds TRX and TRC-20 (USDT)
+  transfers, and the wallet signed the id it returned without reading the transaction. It now decodes the transaction
+  when it is prepared and again right before signing, and refuses unless it is one transfer from this wallet, to the
+  recipient, for the amount and token in the review, with an id that is its own hash (`TronTransactionCheckTests`).
+  PHB-2026-15; every version with TRON sends up to 4.10.2 is affected. No exploitation known.
+
+### Fixed
+
+- **Nano explorer links open again.** They point at Nanexplorer; the site used before stopped answering
+  ([#226](https://github.com/Altumptic/Noro/issues/226)).
+
 ## [4.10.2] — 24 December 2026
 
 ### Changed

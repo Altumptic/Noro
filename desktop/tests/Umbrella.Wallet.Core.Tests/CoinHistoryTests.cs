@@ -29,7 +29,7 @@ public sealed class CoinHistoryTests
         Assert.Equal(2, rows.Count);   // the unconfirmed block is not money that moved yet
         Assert.Equal(("Received", "XNO", "0.01"), (rows[0].Kind, rows[0].Asset, rows[0].Amount));
         Assert.Equal(1789466566000, rows[0].UnixMs);
-        Assert.Equal("https://nanolooker.com/block/6D7FC58CAC10E970E71FE266D6648B4DF563040037B4EB6BA45C28596CF515E1", rows[0].Explorer);
+        Assert.Equal("https://nanexplorer.com/nano/blocks/6D7FC58CAC10E970E71FE266D6648B4DF563040037B4EB6BA45C28596CF515E1", rows[0].Explorer);
         Assert.Equal(("Sent", "50"), (rows[1].Kind, rows[1].Amount));
         Assert.StartsWith("nano_1uw3", rows[1].Counterparty);
     }
