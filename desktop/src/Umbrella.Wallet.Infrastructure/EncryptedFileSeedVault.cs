@@ -75,6 +75,33 @@ public sealed class EncryptedFileSeedVault
     public async Task SetKeyFileAsync(string password, byte[]? newFactor, CancellationToken cancellationToken = default)
     {
         var mnemonic = await UnlockAsync(password, cancellationToken);
+        await RewriteAsync(mnemonic, password, newFactor, cancellationToken);
+    }
+
+    /// <summary>
+    /// The same with the loaded key file passed in. A caller rewriting several vaults takes it before the
+    /// first one: a lock in between forgets the loaded file.
+    /// </summary>
+    public async Task SetKeyFileAsync(
+        string password, byte[]? newFactor, byte[]? currentFactor, CancellationToken cancellationToken = default)
+    {
+        var mnemonic = await UnlockWithAsync(password, currentFactor, cancellationToken);
+        await RewriteAsync(mnemonic, password, newFactor, cancellationToken);
+    }
+
+    /// <summary>Puts this vault under a new password. <paramref name="factor"/> is the loaded key file, taken
+    /// by the caller before the first vault, for the same reason.</summary>
+    public async Task ChangePasswordAsync(
+        string current, string next, byte[]? factor, CancellationToken cancellationToken = default)
+    {
+        ValidatePassword(next);
+        var mnemonic = await UnlockWithAsync(current, factor, cancellationToken);
+        await RewriteAsync(mnemonic, next, factor, cancellationToken);
+    }
+
+    private async Task RewriteAsync(
+        string mnemonic, string password, byte[]? newFactor, CancellationToken cancellationToken)
+    {
         var file = await Task.Run(
             () => DeniableVaultFormat.Create(mnemonic, password, Kdf(newFactor)), cancellationToken);
         var check = await Task.Run(
@@ -93,9 +120,8 @@ public sealed class EncryptedFileSeedVault
     /// that does not use the key file still opens while one is loaded. Says which derivation worked.
     /// </summary>
     private static async Task<(string Secret, VaultKeyDerivation Kdf)?> OpenAsync(
-        byte[] file, string password, CancellationToken cancellationToken)
+        byte[] file, string password, byte[]? factor, CancellationToken cancellationToken)
     {
-        var factor = KeyFileFactor.Current();
         return await Task.Run<(string, VaultKeyDerivation)?>(
             () =>
             {
@@ -153,7 +179,10 @@ public sealed class EncryptedFileSeedVault
         await WriteAtomicAsync(updated, cancellationToken);
     }
 
-    public async Task<string> UnlockAsync(string password, CancellationToken cancellationToken = default)
+    public Task<string> UnlockAsync(string password, CancellationToken cancellationToken = default) =>
+        UnlockWithAsync(password, KeyFileFactor.Current(), cancellationToken);
+
+    private async Task<string> UnlockWithAsync(string password, byte[]? factor, CancellationToken cancellationToken)
     {
         ValidatePassword(password);
         if (!Exists)
@@ -164,7 +193,7 @@ public sealed class EncryptedFileSeedVault
         var raw = await File.ReadAllBytesAsync(_vaultPath, cancellationToken);
         if (DeniableVaultFormat.IsWellFormed(raw))
         {
-            var opened = await OpenAsync(raw, password, cancellationToken);
+            var opened = await OpenAsync(raw, password, factor, cancellationToken);
             return opened?.Secret
                 ?? throw new UnauthorizedAccessException("Incorrect password or damaged vault.");
         }
@@ -268,7 +297,7 @@ public sealed class EncryptedFileSeedVault
     private async Task<string> VerifyOpensAsync(
         byte[] file, string password, CancellationToken cancellationToken)
     {
-        var opened = await OpenAsync(file, password, cancellationToken);
+        var opened = await OpenAsync(file, password, KeyFileFactor.Current(), cancellationToken);
         return opened?.Secret ?? throw new InvalidOperationException(
             "The rewritten vault did not open with the password it was written for — refusing to replace the existing one.");
     }
@@ -285,7 +314,7 @@ public sealed class EncryptedFileSeedVault
         {
             // A wrong password here is the user's mistake, not a broken invariant — it has to arrive
             // as "incorrect password", the same answer every other wrong password gets.
-            var opened = await OpenAsync(raw, password, cancellationToken)
+            var opened = await OpenAsync(raw, password, KeyFileFactor.Current(), cancellationToken)
                 ?? throw new UnauthorizedAccessException("Incorrect password or damaged vault.");
             return (raw, opened.Kdf);
         }

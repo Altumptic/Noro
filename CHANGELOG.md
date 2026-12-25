@@ -91,6 +91,11 @@ staking calls has been sent on mainnet from this wallet yet; each section says s
 
 ### Security
 
+- **A lock during a password change no longer splits the wallets.** Locking while the wallets were being rewritten
+  could leave some on the old password or without the key file. The form is now emptied at lock.
+- **A Dogecoin server can no longer turn your change into the miner's fee.** A Dogecoin signature does not cover
+  what a coin is worth, so before signing the wallet now reads the transaction that made each coin and refuses
+  when the value differs.
 - **A Polkadot server can no longer crash the wallet** with a made-up description of its data. A false length asked
   for gigabytes of memory, and a type that contains itself was followed without end. Both are now refused.
 - **The Linux download can be rebuilt bit for bit** from its tag, Tor and Monero included, so its checksum can be checked

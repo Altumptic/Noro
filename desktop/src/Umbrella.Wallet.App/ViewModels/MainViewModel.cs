@@ -2972,6 +2972,7 @@ public partial class MainViewModel : ViewModelBase
         // next one may be a decoy opened in front of somebody.
         ClearDuressFields();
         ClearPanicFields();
+        ChangePwCurrent = ChangePwNew = ChangePwConfirm = string.Empty;
         _watchSpec = null;
         _watchSources.Clear();
         _watchScans.Clear();
