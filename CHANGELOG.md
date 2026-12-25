@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Fixed
+
+- **History on Optimism and zkSync Era reads again.** The explorers used before began answering programs with a
+  bot check. Optimism (ETH and tokens) is now read from 3xpl, zkSync Era (ETH) from the network's own explorer API.
+
 ## [4.10.3] — 25 December 2026
 
 A security release. **If you send TRX, USDT or another token on TRON, update before the next payment.**

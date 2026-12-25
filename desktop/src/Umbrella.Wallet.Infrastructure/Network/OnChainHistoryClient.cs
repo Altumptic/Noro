@@ -265,10 +265,9 @@ public sealed partial class OnChainHistoryClient
     /// </summary>
     public static readonly IReadOnlyList<(string Network, string Api, string Asset, string Explorer)> EvmSideHistory =
     [
-        // optimism.blockscout.com answers 301 to explorer.optimism.io since October 2026: asked directly,
-        // so the request is not made twice and the privacy page names the host that really answers.
-        ("Optimism", "https://explorer.optimism.io/api", "ETH", "https://optimistic.etherscan.io/tx/"),
-        ("zkSync Era", "https://zksync.blockscout.com/api", "ETH", "https://explorer.zksync.io/tx/"),
+        // zkSync's own block explorer API. Blockscout's zkSync instance, used before, answers programs
+        // with a Cloudflare challenge (403, checked 2026-12-25).
+        ("zkSync Era", "https://block-explorer-api.mainnet.zksync.io/api", "ETH", "https://explorer.zksync.io/tx/"),
         ("Avalanche", "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api", "AVAX", "https://snowtrace.io/tx/"),
     ];
 
@@ -301,6 +300,8 @@ public sealed partial class OnChainHistoryClient
     /// </summary>
     public static readonly IReadOnlyList<(string Network, string Chain, string Asset, string Explorer)> EvmSideEvents =
     [
+        // Optimism was Blockscout's until it started answering with a challenge as well (2026-12-25).
+        ("Optimism", "optimism", "ETH", "https://optimistic.etherscan.io/tx/"),
         ("Base", "base", "ETH", "https://basescan.org/tx/"),
         ("Arbitrum", "arbitrum-one", "ETH", "https://arbiscan.io/tx/"),
         ("Linea", "linea", "ETH", "https://lineascan.build/tx/"),
@@ -486,7 +487,7 @@ public sealed partial class OnChainHistoryClient
     public static readonly IReadOnlyList<(string Network, string? Api, string? Chain, string Explorer)> EvmTokenHistory =
     [
         ("Ethereum", "https://eth.blockscout.com/api", "ethereum", "https://etherscan.io/tx/"),
-        ("Optimism", "https://explorer.optimism.io/api", null, "https://optimistic.etherscan.io/tx/"),
+        ("Optimism", null, "optimism", "https://optimistic.etherscan.io/tx/"),
         ("Avalanche", "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api", null, "https://snowtrace.io/tx/"),
         ("Arbitrum One", null, "arbitrum-one", "https://arbiscan.io/tx/"),
         ("Base", null, "base", "https://basescan.org/tx/"),
