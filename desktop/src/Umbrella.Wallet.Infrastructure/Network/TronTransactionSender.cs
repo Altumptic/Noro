@@ -11,25 +11,32 @@ using Umbrella.Wallet.Core.Chains;
 
 namespace Umbrella.Wallet.Infrastructure.Network;
 
+/// <param name="Check">Whether a transaction's raw bytes are exactly what was reviewed: null when they are, else
+/// what is wrong. A quote without one cannot be signed, so no path can sign a transaction nobody compared.</param>
 public sealed record TronSendQuote(
     string Symbol,
     string From,
     string To,
     decimal Amount,
     bool IsToken,
-    string? RawTransactionJson);
+    string? RawTransactionJson,
+    Func<byte[], string?>? Check = null);
 
 /// <summary>
 /// TRON sending: native TRX and USDT (TRC-20).
 ///
-/// TronGrid builds the unsigned transaction (so we don't have to serialise protobuf by hand),
-/// we sign its txID locally with the secp256k1 key derived from the vault, and broadcast the
-/// signed result. The private key never leaves the process.
+/// TronGrid builds the unsigned transaction, and <see cref="TronTransactions"/> reads it back: the bytes must be
+/// one transfer from this wallet, to the reviewed recipient, for the reviewed amount, and the id must be their
+/// hash. That is checked when the quote is made and again right before signing. Only then is the id signed
+/// locally, with the secp256k1 key derived from the vault, and the signed result broadcast. The private key
+/// never leaves the process.
 ///
 /// USDT-TRC20 is a contract call — <c>transfer(address,uint256)</c> on the Tether contract —
 /// not a plain transfer, which is why it needs its own path.
 /// </summary>
-public sealed class TronTransactionSender
+/// <param name="http">The client to use instead of the shared one — for tests; the app passes none.</param>
+/// <param name="time">The clock and the waits between lookups — for tests; the app passes none.</param>
+public sealed class TronTransactionSender(HttpClient? http = null, TimeProvider? time = null)
 {
     public const string ApiBase = "https://api.trongrid.io";
 
@@ -37,12 +44,13 @@ public sealed class TronTransactionSender
     private const string UsdtContract = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 
     private const int UsdtDecimals = 6;
-    private const long TrxSun = 1_000_000;
 
-    /// <summary>Energy budget for a USDT transfer, in SUN. Unused fee is not charged.</summary>
-    private const long FeeLimitSun = 40_000_000;
+    /// <summary>The most TRX a token transfer may burn in energy, in SUN — the ceiling the review names
+    /// ("send.trc20Fee"). Unused fee is not charged.</summary>
+    public const long FeeLimitSun = 40_000_000;
 
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private HttpClient Http => http ?? PublicHttp.For(PublicHttp.NetworkPurpose.Broadcast);
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
 
     public async Task<(TronSendQuote? Quote, string? Error)> PrepareAsync(
         string symbol, string from, string to, decimal amount, CancellationToken ct = default)
@@ -59,14 +67,18 @@ public sealed class TronTransactionSender
 
         try
         {
-            var raw = await BuildTrxTransferAsync(from, to, amount, ct);
+            // TRX has six decimals; what is finer than one sun cannot be paid and is left out.
+            var sun = decimal.ToInt64(decimal.Truncate(amount * TronStaking.SunPerTrx));
+            if (sun <= 0) return (null, "Enter a positive amount with at most 6 decimal places.");
 
-            if (raw is null)
-            {
-                return (null, "TRON API did not return a transaction — try again in a moment.");
-            }
+            var raw = await BuildTrxTransferAsync(from, to, sun, ct);
+            if (raw is null) return (null, NoTransaction);
 
-            return (new TronSendQuote("TRX", from, to, amount, false, raw), null);
+            byte[] owner = TronStakingClient.Address21(from), recipient = TronStakingClient.Address21(to);
+            string? Check(byte[] bytes) => TronTransactions.CheckTransfer(bytes, owner, recipient, sun, _time.GetUtcNow());
+            return Verify(raw, Check) is { Error: { } wrong }
+                ? (null, wrong)
+                : (new TronSendQuote("TRX", from, to, amount, false, raw, Check), null);
         }
         catch (Exception ex)
         {
@@ -118,9 +130,15 @@ public sealed class TronTransactionSender
             }
 
             var raw = await BuildTokenTransferAsync(from, contract, to, units, ct);
-            if (raw is null) return (null, "TRON API did not return a transaction — try again in a moment.");
+            if (raw is null) return (null, NoTransaction);
 
-            return (new TronSendQuote(symbol, from, to, amount, true, raw), null);
+            byte[] owner = TronStakingClient.Address21(from), token = TronStakingClient.Address21(contract),
+                recipient = TronStakingClient.Address21(to);
+            string? Check(byte[] bytes) =>
+                TronTransactions.CheckTokenTransfer(bytes, owner, token, recipient, units, FeeLimitSun, _time.GetUtcNow());
+            return Verify(raw, Check) is { Error: { } wrong }
+                ? (null, wrong)
+                : (new TronSendQuote(symbol, from, to, amount, true, raw, Check), null);
         }
         catch (Exception ex)
         {
@@ -133,7 +151,7 @@ public sealed class TronTransactionSender
     /// Null means "unknown", never "zero": a balance nobody could read must not be reported as empty,
     /// and must not block a send that is otherwise fine.
     /// </summary>
-    private static async Task<decimal?> GetTokenBalanceAsync(
+    private async Task<decimal?> GetTokenBalanceAsync(
         string owner, string contract, int decimals, CancellationToken ct)
     {
         try
@@ -169,7 +187,55 @@ public sealed class TronTransactionSender
         }
     }
 
-    /// <summary>Signs the prepared transaction's txID and broadcasts it.</summary>
+    private const string NoTransaction = "TRON API did not return a transaction — try again in a moment.";
+
+    /// <summary>
+    /// The id of a server's unsigned transaction, once its bytes have passed <paramref name="check"/> and the id
+    /// is the hash of those bytes — or why nothing may be signed. Every TRON transaction this wallet signs comes
+    /// through here, sends and stakes alike: the id is what gets signed, so an id that is not the hash of the
+    /// checked bytes would authorise something nobody has seen.
+    /// </summary>
+    internal static (string? TxId, string? Error) Verify(string json, Func<byte[], string?> check)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return (null, NoTransaction);
+            if (root.TryGetProperty("Error", out var refused))
+            {
+                var words = refused.ToString();
+                return (null, words.Contains("balance is not sufficient", StringComparison.OrdinalIgnoreCase)
+                    ? "Not enough TRX for this payment and its fee. Nothing was sent."
+                    : $"TRON refused to build this: {words}");
+            }
+
+            if (!root.TryGetProperty("raw_data_hex", out var hexEl) || hexEl.GetString() is not { } hex ||
+                !root.TryGetProperty("txID", out var idEl) || idEl.GetString() is not { } id)
+                return (null, NoTransaction);
+
+            var raw = Convert.FromHexString(hex);
+            var hash = TronTransactions.TxId(raw);
+            if (!string.Equals(hash, id, StringComparison.OrdinalIgnoreCase))
+                return (null, Different("its id does not match its contents"));
+            return check(raw) is { } why ? (null, Different(why)) : (hash, null);
+        }
+        catch (JsonException)
+        {
+            return (null, NoTransaction);
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidOperationException)
+        {
+            return (null, Different("it could not be read"));
+        }
+    }
+
+    private static string Different(string why) => why == TronTransactions.WrongExpiry
+        ? "TRON's transaction does not expire when it should. Check this device's date and time, then try again. Nothing was signed or sent."
+        : $"TRON's server answered with a different transaction than the one you asked for ({why.TrimEnd('.')}). Nothing was signed or sent.";
+
+    /// <summary>Checks the prepared transaction once more against what was reviewed, signs its txID and
+    /// broadcasts it.</summary>
     public async Task<(bool Ok, string? TxId, string? Error, bool Unclear)> SignAndBroadcastAsync(
         TronSendQuote quote, Key privateKey, CancellationToken ct = default)
     {
@@ -177,20 +243,16 @@ public sealed class TronTransactionSender
         string? txId = null;
         try
         {
-            if (quote.RawTransactionJson is null) return (false, null, "Nothing to sign.", false);
+            if (quote.RawTransactionJson is null || quote.Check is null) return (false, null, "Nothing to sign.", false);
+
+            var (id, wrong) = Verify(quote.RawTransactionJson, quote.Check);
+            if (id is null) return (false, null, wrong, false);
 
             using var doc = JsonDocument.Parse(quote.RawTransactionJson);
             var root = doc.RootElement;
-            if (!root.TryGetProperty("txID", out var txIdEl) || txIdEl.GetString() is not { } id)
-            {
-                var apiError = root.TryGetProperty("Error", out var e) ? e.GetString() : null;
-                return (false, null, apiError ?? "TRON API returned no txID.", false);
-            }
-
-            txId = id;
 
             // TRON signs the raw 32-byte txID directly (no extra hashing/prefix).
-            var signature = SignTxId(Convert.FromHexString(txId), privateKey);
+            var signature = SignTxId(Convert.FromHexString(id), privateKey);
 
             // Re-emit the transaction with the signature array attached.
             using var stream = new MemoryStream();
@@ -210,14 +272,18 @@ public sealed class TronTransactionSender
             }
 
             var signedJson = Encoding.UTF8.GetString(stream.ToArray());
+            txId = id;   // from here on the transaction may have left this device
             using var content = new StringContent(signedJson, Encoding.UTF8, "application/json");
             using var res = await Http.PostAsync($"{ApiBase}/wallet/broadcasttransaction", content, ct);
             var body = await res.Content.ReadAsStringAsync(ct);
 
             using var result = JsonDocument.Parse(body);
-            if (result.RootElement.TryGetProperty("result", out var okEl) && okEl.GetBoolean())
+            if (result.RootElement.TryGetProperty("result", out var okEl) && okEl.ValueKind == JsonValueKind.True)
             {
-                return (true, txId, null, false);
+                // TRON names the transaction it took. One that names another, or none, is looked up instead.
+                return Names(result.RootElement, "txid", txId)
+                    ? (true, txId, null, false)
+                    : await SettleAsync(txId, "TRON's answer did not name the transaction.", ct);
             }
 
             var code = result.RootElement.TryGetProperty("code", out var c) ? c.GetString() : null;
@@ -258,7 +324,7 @@ public sealed class TronTransactionSender
     {
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), ct);
+            await Task.Delay(TimeSpan.FromSeconds(attempt == 0 ? 2 : 5), _time, ct);
             try
             {
                 using var content = new StringContent($"{{\"value\":\"{txId}\"}}", Encoding.UTF8, "application/json");
@@ -266,7 +332,7 @@ public sealed class TronTransactionSender
                 if (!res.IsSuccessStatusCode) continue;
                 var body = await res.Content.ReadAsStringAsync(ct);
                 using var doc = JsonDocument.Parse(body);
-                if (doc.RootElement.TryGetProperty("txID", out _)) return (true, txId, null, false);
+                if (Names(doc.RootElement, "txID", txId)) return (true, txId, null, false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -284,21 +350,24 @@ public sealed class TronTransactionSender
             true);
     }
 
-    private static async Task<string?> BuildTrxTransferAsync(
-        string from, string to, decimal amount, CancellationToken ct)
+    private static bool Names(JsonElement answer, string property, string txId) =>
+        answer.ValueKind == JsonValueKind.Object && answer.TryGetProperty(property, out var id) &&
+        id.ValueKind == JsonValueKind.String && string.Equals(id.GetString(), txId, StringComparison.OrdinalIgnoreCase);
+
+    private async Task<string?> BuildTrxTransferAsync(string from, string to, long sun, CancellationToken ct)
     {
         var payload = new
         {
             owner_address = from,
             to_address = to,
-            amount = (long)(amount * TrxSun),
+            amount = sun,
             visible = true,
         };
         using var res = await Http.PostAsJsonAsync($"{ApiBase}/wallet/createtransaction", payload, ct);
         return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(ct) : null;
     }
 
-    private static async Task<string?> BuildTokenTransferAsync(
+    private async Task<string?> BuildTokenTransferAsync(
         string from, string contract, string to, BigInteger units, CancellationToken ct)
     {
         // transfer(address,uint256) — ABI-encoded: 32-byte padded address, then 32-byte amount.

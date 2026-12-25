@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Security
+
+- **A TRON server can no longer have the wallet sign a different payment.** TronGrid builds TRX and TRC-20 (USDT)
+  transfers, and the wallet signed the id it returned without reading the transaction. It now decodes the transaction
+  when it is prepared and again right before signing, and refuses unless it is one transfer from this wallet, to the
+  recipient, for the amount and token in the review, with an id that is its own hash (`TronTransactionCheckTests`).
+
 ## [4.10.2] — 24 December 2026
 
 ### Changed

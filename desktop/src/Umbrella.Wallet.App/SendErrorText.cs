@@ -134,6 +134,8 @@ public static class SendErrorText
         "senderr.xlmUnclear",
         "senderr.tonUnclear",
         "senderr.trxUnclear",
+        "senderr.trxDifferent",
+        "senderr.trxClock",
         "senderr.xrpUnclear",
         "senderr.zecUnclear"
     ];
