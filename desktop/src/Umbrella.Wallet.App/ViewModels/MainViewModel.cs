@@ -2975,6 +2975,7 @@ public partial class MainViewModel : ViewModelBase
         _watchSpec = null;
         _watchSources.Clear();
         _watchScans.Clear();
+        _watchFloors.Clear();
         WatchPsbtAccounts.Clear();
         ClearWatchPsbt();
         ForgetExplorerKey();
@@ -3069,6 +3070,9 @@ public partial class MainViewModel : ViewModelBase
             ? HoldingsSorter.Default : sort;
         RefreshHoldings();
     }
+
+    private static bool IsRowOf(WalletAccountViewModel row, ExchangeCredential credential) =>
+        row.SupportStatus == "Exchange" && row.Derivation == credential.Exchange && row.Address == credential.Label;
 
     [RelayCommand]
     private async Task CopyPrimaryAddressAsync()
