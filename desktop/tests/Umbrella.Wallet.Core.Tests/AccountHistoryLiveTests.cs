@@ -50,14 +50,31 @@ public sealed class AccountHistoryLiveTests
     }
 
     [Fact]
-    public async Task Cosmos_history_reads_the_whole_index_of_an_archive_node()
+    public async Task Cosmos_history_falls_back_to_a_server_that_still_searches()
     {
         Online();
-        // An account with seven known sends going back to 2022 (height 12930884). A pruned server answered
-        // with none of them — or four — depending on which machine behind its address took the request.
-        var rows = await new AccountHistoryClient().GetCosmosAsync("cosmos19rl4cm2hmr8afy4kldpxz3fka4jguq0auqdal4");
-        Assert.Contains(rows, r => r.Kind == "Sent" && r.Hash.StartsWith("5CC770CE67", StringComparison.Ordinal) && r.UnixMs < new DateTimeOffset(2023, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds());
-        Assert.Contains(rows, r => r.Kind == "Received");
+        // The archive node refuses to search (403, December 2026) and the other servers keep only recent
+        // blocks, so no fixed account stays readable: take the sender of a transfer in a recent block.
+        const string node = "https://cosmos-rest.publicnode.com/cosmos";
+        async Task<System.Text.Json.JsonElement> Read(string path) =>
+            System.Text.Json.JsonDocument.Parse(await PublicHttp.Shared.GetStringAsync(node + path)).RootElement;
+
+        var tip = long.Parse((await Read("/base/tendermint/v1beta1/blocks/latest"))
+            .GetProperty("block").GetProperty("header").GetProperty("height").GetString()!);
+        string? sender = null;
+        for (var height = tip - 2; sender is null && height > tip - 22; height--)
+        {
+            sender = (await Read($"/tx/v1beta1/txs/block/{height}")).GetProperty("txs").EnumerateArray()
+                .SelectMany(t => t.GetProperty("body").GetProperty("messages").EnumerateArray())
+                .Where(m => m.GetProperty("@type").GetString() == "/cosmos.bank.v1beta1.MsgSend")
+                .Select(m => m.GetProperty("from_address").GetString())
+                .FirstOrDefault();
+        }
+
+        Assert.NotNull(sender);
+        var rows = await new AccountHistoryClient().GetCosmosAsync(sender);
+
+        Assert.NotEmpty(rows);
         Assert.All(rows, r => Assert.Equal("ATOM", r.Asset));
         Assert.All(rows, r => Assert.StartsWith("https://www.mintscan.io/cosmos/tx/", r.Explorer));
     }

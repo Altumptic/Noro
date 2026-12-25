@@ -74,7 +74,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 🟡 In 4.10.1: Cardano's transactions match cardano-serialization-lib byte for byte (`AdaStakingTests`), Polkadot's calls match polkadot.js on Asset Hub's metadata (`PolkadotPoolsTests`), TON's Ton Whales pool messages match @ton/core (`TonWhalesPoolsTests`). Left for all three: the live reads (`PoolStakingLiveTests`), then one stake, claim and exit on mainnet. Each ships after a real-funds check. ETH only through a pool the user picks. |
 | P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
 | P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |
-| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in 4.10.1: `ElectrumServerTests`; a run against a real server (`ElectrumLiveTests`) remains. [guides/own-server.md](guides/own-server.md). |
+| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in 4.10.1: `ElectrumServerTests`; a public Electrum server and an Esplora one agreed on coins and newest history on 2026-12-25 (`ElectrumLiveTests`). [guides/own-server.md](guides/own-server.md). |
 | P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | ✅ in 4.10.1: address counters sealed per wallet (`AddressRotationTests`); names and private settings sealed on Linux through the desktop's keyring (`KeyringTests`), on Windows and Android since 4.10.0-beta.8. What stays plain, and why: E-1. |
 
 ### P2 — privacy and hardware
@@ -175,7 +175,7 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0 since the NU8 upgrade |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
-| ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |
+| ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance; history holds recent transfers only, unless your own server keeps older ones |
 | NEAR | ✅ | ✅ | ✅ | ✅ | implicit accounts |
 | DOT | ✅ | ✅ | ✅ | ✅ | send from Asset Hub |
 | XNO | ✅ | ✅ | ✅ | ✅ | |
