@@ -121,7 +121,7 @@ jobs:
         run: ./desktop/scripts/sign-windows.ps1 -Files "dist/PhobiaWallet-Setup-${{ steps.v.outputs.label }}.exe"
 
       - name: Upload to release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: ${{ contains(steps.v.outputs.version, '-') }}
           files: |
@@ -164,7 +164,7 @@ jobs:
           cp "desktop/dist/linux/phobia-wallet-${V}-linux-x64.tar.gz" "PhobiaWallet-${{ steps.v.outputs.label }}-linux-x64.tar.gz"
 
       - name: Upload to release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: ${{ contains(steps.v.outputs.version, '-') }}
           files: |
@@ -265,7 +265,7 @@ jobs:
           fi
 
       - name: Upload to release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: ${{ contains(steps.v.outputs.version, '-') }}
           files: |
@@ -362,7 +362,7 @@ jobs:
           ( cd assets && sha256sum -c "../SHA256SUMS-${L}.txt" )
 
       - name: Attach checksums and the SBOM to release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: ${{ contains(steps.v.outputs.version, '-') }}
           files: |
@@ -390,7 +390,7 @@ jobs:
 
       - name: Attach the numbered copies
         if: steps.v.outputs.compat != ''
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: true
           files: compat/*
@@ -417,7 +417,7 @@ jobs:
       - name: Keep the provenance on the release page
         run: cp "${{ steps.attest.outputs.bundle-path }}" "provenance-${{ steps.v.outputs.label }}.sigstore.json"
       - name: Attach the provenance
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: ${{ contains(steps.v.outputs.version, '-') }}
           files: provenance-${{ steps.v.outputs.label }}.sigstore.json
@@ -481,7 +481,7 @@ jobs:
           }
 
       - name: Attach the signatures
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           prerelease: ${{ contains(steps.v.outputs.version, '-') }}
           fail_on_unmatched_files: true
