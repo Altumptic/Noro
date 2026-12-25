@@ -68,6 +68,8 @@ public static class SendErrorText
         "senderr.nanoCannotRead",
         "senderr.nanoUnreadable",
         "senderr.nanoNoAnswerDetail",
+        "senderr.coinUnread",
+        "senderr.coinMisstated",
         "senderr.xlmUnfunded",
         "senderr.xrpInactive",
         "senderr.nearNoAccount",

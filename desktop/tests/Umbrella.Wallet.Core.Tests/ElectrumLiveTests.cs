@@ -34,8 +34,11 @@ public sealed class ElectrumLiveTests(ITestOutputHelper output)
         var client = new OnChainHistoryClient();
         var x = await client.GetEsploraAsync(Electrum, Address, own, "BTC", "", default);
         var y = await client.GetEsploraAsync(Esplora, Address, own, "BTC", "", default);
-        Assert.NotEmpty(x);
-        Assert.Equal(y.Select(t => (t.Hash, t.Kind, t.Amount)).Order(), x.Select(t => (t.Hash, t.Kind, t.Amount)).Order());
+        // The newest page of each. An Electrum server is paged by 25 (ElectrumHandler); mempool.space
+        // gives more on its first page, so the Electrum rows must all be among them, not equal them.
+        Assert.Equal(25, x.Count);
+        var theirs = y.Select(t => (t.Hash, t.Kind, t.Amount)).ToHashSet();
+        Assert.All(x, t => Assert.Contains((t.Hash, t.Kind, t.Amount), theirs));
         output.WriteLine($"{a.Count} coins, {x.Count} transactions agree");
     }
 }

@@ -1,7 +1,7 @@
 # Noro — roadmap
 
-**Product version:** 4.10.3, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.3](https://github.com/Altumptic/Noro/releases/tag/v4.10.3), 2026-12-25.  
+**Product version:** 4.10.4, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.4](https://github.com/Altumptic/Noro/releases/tag/v4.10.4), 2026-12-25.  
 **Status date:** 2026-12-25. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
@@ -21,7 +21,7 @@ In order. Each item says why it is here and what finishes it.
 | **N.0** | Zcash after NU7 and NU8 | Betas 7 to 10 cannot send ZEC since NU8 ([#203](https://github.com/Altumptic/Noro/issues/203)); Beta 6 and older cannot since NU7. | A live send on mainnet. | ✅ v5 in 4.10.0-beta.7; the NU8 branch id in 4.10.0 |
 | **N.1** | Merge the open work into `main` | #167 and #169, then #187, #189 and #190. | None. | ✅ merged |
 | **N.2** | First real run of the `sign-checksums` release job | It had only run locally. | None. | ✅ ran on the tag; `verify-published-release.sh` passed on the published files; Beta 6's updater found, downloaded and accepted the new installer (2026-12-10) |
-| **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. On 2026-12-23 a profile showed that what held the window after the password was deriving addresses, not page layout; the Bitcoin-family scans and the history read now derive off the UI thread. Longest freeze at the first unlock, headless: 1.15 s → 0.3–0.65 s; later ones about 0.2 s (`PageSpeedTests.Unlocking_does_not_freeze_the_window`). | Next: re-measure on a typical desktop. | 🟡 faster; desktop measurement open |
+| **N.3** | Unlock speed | A freeze was fixed before release (`SealedFileUiThreadTests`). On 2026-12-10 the vault is opened while the panic password is checked: about 1.85 s → 1.5 s, headless, Release. On 2026-12-23 a profile showed that what held the window after the password was deriving addresses, not page layout; the Bitcoin-family scans and the history read now derive off the UI thread. Longest freeze at the first unlock, headless: 1.15 s → 0.3–0.65 s; later ones about 0.2 s (`PageSpeedTests.Unlocking_does_not_freeze_the_window`). | On 2026-12-25 (Release, headless, i5-12450H) an unlock took about 0.4 s. Next: the same with a visible window. | 🟡 faster; desktop measurement open |
 | **N.5** | Three review findings on #169 (one High) | Fixed with a test each. | None. | ✅ released |
 | **N.6** | Monero kept its old route after a Tor or proxy change (PHB-2026-14) | The daemon could reach its node from the real IP while the wallet showed Tor. | Ships in 4.10.0. | ✅ fixed, `MoneroRouteChangeTests` |
 | **N.7** | Vault key derivation against Sparrow's | One offline guess cost about 5 times less than against Sparrow, and now costs about 3 times less ([COMPARISON.md §1](COMPARISON.md#1-measured-what-one-password-guess-costs-an-attacker)). | Measure 256 MiB on a low-end Android phone before going further. | ✅ new vaults use 128 MiB from 4.10.0; older ones keep 64 MiB until re-created |
@@ -74,7 +74,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 🟡 In 4.10.1: Cardano's transactions match cardano-serialization-lib byte for byte (`AdaStakingTests`), Polkadot's calls match polkadot.js on Asset Hub's metadata (`PolkadotPoolsTests`), TON's Ton Whales pool messages match @ton/core (`TonWhalesPoolsTests`). Left for all three: the live reads (`PoolStakingLiveTests`), then one stake, claim and exit on mainnet. Each ships after a real-funds check. ETH only through a pool the user picks. |
 | P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
 | P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |
-| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in 4.10.1: `ElectrumServerTests`; a run against a real server (`ElectrumLiveTests`) remains. [guides/own-server.md](guides/own-server.md). |
+| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in 4.10.1: `ElectrumServerTests`; a public Electrum server and an Esplora one agreed on coins and newest history on 2026-12-25 (`ElectrumLiveTests`). [guides/own-server.md](guides/own-server.md). |
 | P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | ✅ in 4.10.1: address counters sealed per wallet (`AddressRotationTests`); names and private settings sealed on Linux through the desktop's keyring (`KeyringTests`), on Windows and Android since 4.10.0-beta.8. What stays plain, and why: E-1. |
 
 ### P2 — privacy and hardware
@@ -101,7 +101,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | M.3 | Price alerts | ✅ 4.10.0: checked on the device while the wallet is open (`PriceAlertTests`). |
 | M.4 | Read-only exchange connectors, on request | 📅 |
 | M.5 | NFT or staking in the main navigation | ❌ Not before a full model and a spam policy exist. |
-| M.6 | Documentation review | ⏳ Monthly. The standard is in [STANDARDS.md](STANDARDS.md). |
+| M.6 | Documentation review | ⏳ Monthly; last 2026-12-25. The standard is in [STANDARDS.md](STANDARDS.md). |
 
 ### R — release trust and compliance
 
@@ -175,7 +175,7 @@ This table is checked by `CapabilityMatrixTests`: a ✅ in Send must match a sen
 | ZEC | ✅ | ✅ | ✅ | ✅ | transparent only; sending needs 4.10.0 since the NU8 upgrade |
 | XRP | ✅ | ✅ | ✅ | ✅ | history shows the amount delivered |
 | XLM | ✅ | ✅ | ✅ | ✅ | |
-| ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance |
+| ATOM | ✅ | ✅ | ✅ | ✅ | staked ATOM is not in the balance; history holds recent transfers only, unless your own server keeps older ones |
 | NEAR | ✅ | ✅ | ✅ | ✅ | implicit accounts |
 | DOT | ✅ | ✅ | ✅ | ✅ | send from Asset Hub |
 | XNO | ✅ | ✅ | ✅ | ✅ | |
@@ -228,6 +228,7 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-12-23 | 4.10.0-beta.10 released: the Noro name and look. 4.10.0 prepared: 128 MiB vaults, Silent Payments sending, price alerts, older history, THORChain swaps followed |
 | 2026-12-24 | 4.10.1 and 4.10.2: staking on NEAR, Cardano, Polkadot and TON, own Electrum server, new contact addresses |
 | 2026-12-25 | 4.10.3: TRON payments checked before signing (PHB-2026-15), Nano explorer links |
+| 2026-12-25 | 4.10.4: Dogecoin coins proven before signing (PHB-2026-16), password change survives a lock (PHB-2026-17), balances kept when a server is silent |
 
 ---
 

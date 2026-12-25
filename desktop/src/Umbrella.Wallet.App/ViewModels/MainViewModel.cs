@@ -2972,9 +2972,11 @@ public partial class MainViewModel : ViewModelBase
         // next one may be a decoy opened in front of somebody.
         ClearDuressFields();
         ClearPanicFields();
+        ChangePwCurrent = ChangePwNew = ChangePwConfirm = string.Empty;
         _watchSpec = null;
         _watchSources.Clear();
         _watchScans.Clear();
+        _watchFloors.Clear();
         WatchPsbtAccounts.Clear();
         ClearWatchPsbt();
         ForgetExplorerKey();
@@ -3069,6 +3071,9 @@ public partial class MainViewModel : ViewModelBase
             ? HoldingsSorter.Default : sort;
         RefreshHoldings();
     }
+
+    private static bool IsRowOf(WalletAccountViewModel row, ExchangeCredential credential) =>
+        row.SupportStatus == "Exchange" && row.Derivation == credential.Exchange && row.Address == credential.Label;
 
     [RelayCommand]
     private async Task CopyPrimaryAddressAsync()

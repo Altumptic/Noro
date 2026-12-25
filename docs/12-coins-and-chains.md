@@ -254,7 +254,9 @@ Click the transaction hash to open the block explorer and see confirmation statu
 When you link a wallet address (ETH, TRX, SOL, or TON), the wallet automatically finds all your tokens:
 
 **Ethereum address:**
-- Checks Blockscout for all ERC-20 tokens
+- Reads USDT, USDC, DAI, WETH, WBTC, LINK and UNI straight from the chain, through the Ethereum server
+- Checks Blockscout for all other ERC-20 tokens, and Routescan when Blockscout does not answer
+  (Routescan is not asked when you have chosen your own Ethereum server)
 - Shows: USDT, USDC, DAI, SHIB, LINK, UNI, AAVE, and any other token you hold
 
 **Tron address:**

@@ -979,25 +979,33 @@ public partial class MainViewModel
             return;
         }
 
-        if (!scan.Partial)
+        // An address seen used is used, whatever else went unanswered.
+        _addrIndex.RecordScan(dataKey, symbol, scan);
+        var total = (double)(scan.TotalSat / 100_000_000m);
+
+        if (scan.Partial)
         {
-            _lastUtxoScan[symbol] = DateTimeOffset.UtcNow;
-            if (fullWalk) _lastFullUtxoScan[symbol] = DateTimeOffset.UtcNow;
+            // Some addresses answered and others did not (or none did: every server refusing, Tor down in
+            // Tor-only mode). The figure is a floor, so it never lowers what the row already says — least
+            // of all to zero. While a send is still taken off the row, what such a scan finds may well be
+            // the coins just spent, so it does not raise the row either.
+            //
+            // Not kept for the Send screen: with a stored scan it does not look again, and a stored half
+            // left it answering "not synced" until a later refresh happened to succeed.
+            var sent = _pendingDebits.TryGetValue(RowKey(current), out var pending) && pending.Until > DateTimeOffset.UtcNow;
+            var (known, state) = BalanceReadout.ApplyPartial(sent ? 0 : total, current.Amount, current.Balance);
+            Accounts[at] = WithPrice(current with { Amount = known, Balance = state }, prices);
+            return;
         }
 
-        // A partial (network-degraded) scan must not lower a balance we already trust.
-        if (scan.Partial && _utxoScans.ContainsKey(symbol)) return;
-
+        _lastUtxoScan[symbol] = DateTimeOffset.UtcNow;
+        if (fullWalk) _lastFullUtxoScan[symbol] = DateTimeOffset.UtcNow;
         _utxoScans[symbol] = scan;
-        _addrIndex.RecordScan(dataKey, symbol, scan);
 
-        var amount = scan.TotalSat / 100_000_000m;
         Accounts[at] = WithPrice(current with
         {
-            Amount = (double)amount,
-            // A partial scan reached some addresses and not others: the figure is a floor,
-            // not the balance, so it is labelled as the last known one rather than current.
-            Balance = scan.Partial ? BalanceRead.Cached : BalanceRead.Live,
+            Amount = WithPendingDebit(current, total),
+            Balance = BalanceRead.Live,
         }, prices);
     }
 

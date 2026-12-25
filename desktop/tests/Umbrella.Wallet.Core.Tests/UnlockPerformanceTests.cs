@@ -9,7 +9,7 @@ namespace Umbrella.Wallet.Core.Tests;
 /// <summary>
 /// How long unlocking takes, step by step (roadmap N.3, PRODUCT-QUALITY §4).
 ///
-/// The key derivation (Argon2id, 64 MiB, four passes) is a deliberate cost and runs off the UI thread.
+/// The key derivation (Argon2id, 128 MiB, three passes for a new vault) is a deliberate cost and runs off the UI thread.
 /// Everything after it ran on the UI thread, and that is the part a person feels as the window freezing
 /// after the password. This test holds that part to its target.
 /// </summary>

@@ -19,17 +19,17 @@ safely.
 
 ## 1. Download
 
-The current release is **4.10.0**: get it from its
-**[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.0)**.
+The current release is **4.10.4**: get it from its
+**[release page](https://github.com/Altumptic/Noro/releases/tag/v4.10.4)**.
 
 | Platform | File |
 |---|---|
-| Windows installer | `PhobiaWallet-Setup-4.10.3.exe` |
-| Windows portable | `PhobiaWallet-4.10.3-win-x64-portable.exe` — one file, no install |
-| Linux | `PhobiaWallet-4.10.3-linux-x64.tar.gz` — Tor and Monero included |
-| Android | `PhobiaWallet-4.10.3-android.apk` — Android 7.0+, see the [Android guide](guides/android.md) |
+| Windows installer | `PhobiaWallet-Setup-4.10.4.exe` |
+| Windows portable | `PhobiaWallet-4.10.4-win-x64-portable.exe` — one file, no install |
+| Linux | `PhobiaWallet-4.10.4-linux-x64.tar.gz` — Tor and Monero included |
+| Android | `PhobiaWallet-4.10.4-android.apk` — Android 7.0+, see the [Android guide](guides/android.md) |
 
-Also download **`SHA256SUMS-4.10.0.txt`** from the same release. The files still
+Also download **`SHA256SUMS-4.10.4.txt`** from the same release. The files still
 say `PhobiaWallet`, the wallet's former name, because installed copies look for that name when they update.
 
 ## 2. Verify the file
@@ -37,15 +37,15 @@ say `PhobiaWallet`, the wallet's former name, because installed copies look for 
 Do not run an unsigned copy you cannot check.
 
 ```powershell
-# Windows PowerShell — compare to the matching line in SHA256SUMS-4.10.0.txt
-Get-FileHash .\PhobiaWallet-Setup-4.10.3.exe -Algorithm SHA256
+# Windows PowerShell — compare to the matching line in SHA256SUMS-4.10.4.txt
+Get-FileHash .\PhobiaWallet-Setup-4.10.4.exe -Algorithm SHA256
 ```
 
 ```bash
 # Linux / macOS
-sha256sum -c SHA256SUMS-4.10.0.txt --ignore-missing
+sha256sum -c SHA256SUMS-4.10.4.txt --ignore-missing
 # and who built it — every file carries a GitHub build attestation
-gh attestation verify PhobiaWallet-4.10.3-linux-x64.tar.gz --repo Altumptic/Noro
+gh attestation verify PhobiaWallet-4.10.4-linux-x64.tar.gz --repo Altumptic/Noro
 ```
 
 Details: [SECURITY.md — Verifying what you run](../SECURITY.md#verifying-what-you-run).
