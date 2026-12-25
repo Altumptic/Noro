@@ -171,6 +171,7 @@ public partial class MainViewModel
     private async Task<int> RewriteVaultsAsync(string password, byte[]? factor)
     {
         var changed = 0;
+        var current = KeyFileFactor.Current();   // before the first wallet: a lock forgets it
         var paths = _registry.Wallets.Select(w => _registry.VaultPathFor(w))
             .Append(_vault.VaultPath)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -180,7 +181,7 @@ public partial class MainViewModel
         {
             try
             {
-                await new EncryptedFileSeedVault(path).SetKeyFileAsync(password, factor);
+                await new EncryptedFileSeedVault(path).SetKeyFileAsync(password, factor, current);
                 changed++;
             }
             catch (UnauthorizedAccessException)
