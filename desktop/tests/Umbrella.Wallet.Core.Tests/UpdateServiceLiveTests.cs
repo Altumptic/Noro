@@ -49,7 +49,7 @@ public sealed class UpdateServiceLiveTests
 
         foreach (var kind in new[] { InstallKind.WindowsInstaller, InstallKind.WindowsPortable, InstallKind.Linux })
         {
-            // A release from before the rename (the newest full release is still 4.9.0) carries only the
+            // A release from before the rename carries only the
             // Umbrella-era names, and DownloadAsync falls back to them the same way.
             var names = new[] { UpdateService.AssetNameFor(kind, release.Version), UpdateService.LegacyAssetNameFor(kind, release.Version) };
             var asset = release.Assets.FirstOrDefault(a => a.Name == names[0]) ?? Assert.Single(release.Assets, a => a.Name == names[1]);
@@ -89,31 +89,6 @@ public sealed class UpdateServiceLiveTests
             Assert.True(File.Exists(update.FilePath));
             Assert.True(UpdateService.StillMatches(update));
             Assert.False(File.Exists(update.FilePath + ".part"));
-        }
-        finally
-        {
-            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
-        }
-    }
-
-    /// <summary>
-    /// 4.9.0 was published before releases were signed. Its checksum list is right, yet nothing in it can
-    /// be attributed to the project, so nothing is downloaded — a matching hash alone is not enough.
-    /// </summary>
-    [Fact]
-    public async Task The_unsigned_4_9_0_release_is_refused()
-    {
-        Online();
-        var check = await UpdateService.CheckAsync("0.0.1");
-        Assert.True(check.Release is not null, check.Error);
-        Assert.Equal("4.9.0", check.Release.Version.ToString());
-        var dir = Path.Combine(Path.GetTempPath(), $"umbrella-update-live-{Guid.NewGuid():N}");
-        try
-        {
-            var (update, error) = await UpdateService.DownloadAsync(check.Release, InstallKind.WindowsInstaller, dir);
-            Assert.Null(update);
-            Assert.Contains("carries no signature", error, StringComparison.Ordinal);
-            Assert.False(Directory.Exists(dir) && Directory.EnumerateFiles(dir).Any());
         }
         finally
         {

@@ -1,6 +1,6 @@
 # Product quality: what people feel, what makes it worth choosing, and the bar to reach
 
-**Status date:** 2026-11-14 · **Owner:** the maintainer · **Review:** monthly, and after every release  
+**Status date:** 2026-12-25 · **Owner:** the maintainer · **Review:** monthly, and after every release  
 **Related:** [ROADMAP.md](ROADMAP.md) (the backlog and its IDs) · [PSB.md](PSB.md) (the security baseline) · [STANDARDS.md](STANDARDS.md) (how claims are written)
 
 This document says where Noro stands as a product, not only as code. It lists what a person
@@ -19,14 +19,14 @@ releases must meet. Every claim here has a proof or is marked as open. Items ref
 | Transaction formats match reference implementations | Test vectors from Zcash (ZIP-243 and ZIP-244), Stellar, XRP, Polkadot, Nano and Decred. | A payment built by this wallet is accepted by the network, not only by the wallet itself. |
 | Features most wallets do not have | Duress and panic passwords, watch-only wallets with PSBT signing, private broadcast for Bitcoin, Privacy Radar, the "what leaked" report after a send. | These answer real questions: who is watching, what a payment reveals, what happens under pressure. |
 | Limits are written next to features | Privacy Radar and the send report state what is not protected. First-run statements say the same. | Users are not surprised later, and the text is honest in six languages. |
-| Broad test base | 2,211 offline tests and 69 live checks against real explorers, nodes and GitHub (2026-11-08). | Regressions in the send path are caught before release. |
+| Broad test base | 2,563 core and 16 UI offline tests, and 73 live checks against real explorers, nodes and GitHub (2026-12-25, Windows). | Regressions in the send path are caught before release. |
 | Supply chain | Build attestations, SBOM, pinned Tor and Monero, immutable release tags, CodeQL and Semgrep with zero open alerts (2026-10-29). | Protects against a tampered download, which is a common attack on wallets. |
 
 ### 1.2 What a person notices first, ranked
 
 | Rank | Observation | Roadmap | State on 2026-11-14 |
 |---|---|---|---|
-| 1 | Unlock is slow, and the window stalls after the password. | N.3 | The freeze is fixed and unlock is about 1.5 s (headless, 2026-12-10). Address derivation, which held the window after the password, runs off the UI thread since 2026-12-23. |
+| 1 | Unlock is slow, and the window stalls after the password. | N.3 | The freeze is fixed and unlock is about 1.5 s (headless, 2026-12-10). Address derivation, which held the window after the password, runs off the UI thread since 2026-12-23. Release build, headless, i5-12450H with 16 GB (2026-12-25): an unlock took about 0.4 s. |
 | 2 | ZEC sends fail on the public build. | N.0 | ✅ Fixed in 4.10.0-beta.7, released 2026-12-10. |
 | 3 | No hardware wallet. Serious users ask for it first. | P2.1 (H.2) | Not started. Needs physical devices to test on. |
 | 4 | No audit. The wallet says so, which is honest, and it still weighs on trust. | R.3 | `AUDIT:NONE`. The scope for reviewers is written: [AUDIT_SCOPE.md](AUDIT_SCOPE.md). |
@@ -42,7 +42,7 @@ These block the next merge and the next release. They come first in the plan.
 |---|---|---|---|
 | Q.1 | ✅ Three review findings on #169 (one High). | Done and released in 4.10.0-beta.7. | A test for each finding; merged. |
 | Q.2 | ✅ ZEC sends failed on Beta 6. | Done: released 2026-12-10. A live ZEC send with real funds is still not recorded. | The release page lists the new Beta. |
-| Q.3 | Unlock is measured (2026-12-02). | Done: `UnlockTimings` records each step in memory; the headless harness times UI stretches; the freeze is fixed. Open: page layout. | Targets in §4 met on a typical desktop, measured with the window. |
+| Q.3 | Unlock is measured (2026-12-02). | Done: `UnlockTimings` records each step in memory; the headless harness times UI stretches; the freeze is fixed. Release build, headless, i5-12450H with 16 GB (2026-12-25): 0.4 s in all, of which 0.3 s is the password check off the UI thread; each screen opens in up to 0.5 s the first time and about 0.1 s or less after. Open: the same with a visible window. | Targets in §4 met on a typical desktop, measured with the window. |
 
 ---
 
@@ -53,13 +53,13 @@ product, not only as code.
 
 | Requirement (PSB section) | State | Action | Roadmap | Due |
 |---|---|---|---|---|
-| Independent review of cryptography and key handling (PSB §7: a second reviewer for security-sensitive changes; §9: evidence pack) | `AUDIT:NONE` | Scope written 2026-12-02 ([AUDIT_SCOPE.md](AUDIT_SCOPE.md)). Send it to two firms and compare quotes. | R.3 | Sent by 2026-12-31 |
+| Independent review of cryptography and key handling (PSB §7: a second reviewer for security-sensitive changes; §9: evidence pack) | `AUDIT:NONE` | Scope written 2026-12-02 ([AUDIT_SCOPE.md](AUDIT_SCOPE.md)). Send it to two firms and compare quotes. | R.3 | Sent by 2026-12-31 (not sent on 2026-12-25) |
 | Reproducible installers (§3.1, §4.2) | Managed assemblies are byte-identical; installers and the APK are not | Publish which files reproduce, and make the installer reproducible or document why it cannot be. | R.4 | 2027-Q1 |
-| Certificate from a certificate authority for Windows (§3.2) | Self-signed | Order a certificate for an individual developer. | R.1 | Order by 2026-12-15 |
+| Certificate from a certificate authority for Windows (§3.2) | Self-signed | Order a certificate for an individual developer. | R.1 | Order by 2026-12-15 (overdue: no order recorded) |
 | Security email and a security.txt on a domain (§8) | ✅ Both public on altumptic.com, with a PGP key | None. | R.7, R.8 | done 2026-12-10 |
 | Limits named next to features (§0 P6) | Done for Privacy Radar, the send report and the first run | Check every new feature against this rule before merge (STANDARDS §2). | ongoing | every change |
-| Monthly documentation review (ROADMAP M.6) | Done on 2026-11-08 | Repeat monthly; record the date at the top of each document. | M.6 | 2026-12-08 |
-| Altumptic site describes Noro accurately | Site (`OUTR/src/content.ts`) calls the wallet "анонімний". The standard forbids this claim without proof. | Change the wording on the site to match STANDARDS §2 and §10. This is outside this repository. | — | 2026-11-30 |
+| Monthly documentation review (ROADMAP M.6) | Done on 2026-12-25 | Repeat monthly; record the date at the top of each document. | M.6 | 2027-01-25 |
+| Altumptic site describes Noro accurately | Site (`OUTR/src/content.ts`) calls the wallet "анонімний". The standard forbids this claim without proof. | ✅ The word is gone from the site's source (checked 2026-12-25). | — | done |
 
 ---
 
@@ -138,15 +138,15 @@ Each target says where it is measured. Where a target cannot be measured in CI, 
 
 | Area | Target | Measured by | Today |
 |---|---|---|---|
-| Unlock, from Enter to a responsive window | window responds within 1 s after key derivation; full view within 3 s on a typical desktop | `UnlockPerformanceTests` (view-model part) and the headless harness (window) | headless 2026-12-02: open 1.5–3.1 s; longest UI stretch 0.9 s warm, 2.5 s cold; not yet met |
+| Unlock, from Enter to a responsive window | window responds within 1 s after key derivation; full view within 3 s on a typical desktop | `UnlockPerformanceTests` (view-model part) and the headless harness (window) | headless 2026-12-25 (Release, i5-12450H): unlock 0.4 s; not yet measured with a visible window |
 | Derivation itself | a deliberate cost; not a target to remove | the Argon2id parameters are in the source and in PSB | 128 MiB, three passes, two lanes (vaults created before 4.10: 64 MiB, four passes) |
-| Cold start to the first screen | under 3 s on a typical desktop | timing in the UI harness (`Umbrella.Wallet.UiTests`) | not measured |
+| Cold start to the first screen | under 3 s on a typical desktop | timing in the UI harness (`Umbrella.Wallet.UiTests`) | headless 2026-12-25: the first window in 1.3 s; not measured with a visible window |
 | Parsers and attack surface | fuzzing for PSBT, BIP21, address decoding and Zcash transactions, run in CI | a fuzz project and the OpenSSF Scorecard "Fuzzing" check | seeded fuzzing in CI for PSBT, BIP21, 11 address formats, server transactions, TON cells and Polkadot metadata (`OutsideDataFuzzTests`, `ParserFuzzTests`); the wallet builds Zcash transactions and never parses one; no coverage-guided fuzzing |
 | Accessibility | WCAG 2.2 AA on the home, send, receive and security screens | contrast and focus checks in the UI harness; a manual pass per release | contrast and Tab reach tested in every theme (`AccessibilityTests`); no pass with a screen reader yet |
 | Onboarding | from install to a first test send in at most three steps, with a small test amount suggested | a scripted walk-through in the UI harness | three steps exist; the test amount is suggested in text |
 | Localisation | every user-visible string in six languages | the existing localisation test | done |
 | Honesty of claims | no absolute claim in UI or store text | the existing wording test (`L.2`) plus review against STANDARDS §2 | done for the words the test knows |
-| Release | signed checksum list, attestation, SBOM, Security section in the notes | `verify-published-release.sh` and RELEASE_CHECKLIST | done, except the first run of the signing job (N.2) |
+| Release | signed checksum list, attestation, SBOM, Security section in the notes | `verify-published-release.sh` and RELEASE_CHECKLIST | done |
 
 ---
 
@@ -173,7 +173,7 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 |---|---|---|
 | Q.3 / N.3: measure unlock, move synchronous work off the UI thread | maintainer | a table in the PR; targets met or a dated plan |
 | N.4: panic password note in the release notes | maintainer | in the notes |
-| M.6: first monthly documentation review | maintainer | date recorded at the top of each document |
+| M.6: first monthly documentation review | maintainer | done 2026-12-25, later than planned |
 
 ### 60 days (to 2027-01-14)
 
@@ -181,8 +181,8 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 |---|---|
 | Q.4: live route line under each send and receive action | done after 4.10.0: built from the send gate's state (`RouteLineTests`), with the first server named (`PaymentServerTests`) |
 | Q.5: recovery drill with a test wallet and no network | done after 4.10.0 (`RecoveryDrillTests`) |
-| Fuzzing for PSBT, BIP21, address decoding and Zcash transactions | fuzz project in CI; Scorecard Fuzzing check no longer 0 |
-| R.4 first step: which installer files reproduce, and what is missing | published in BUILD_VERIFY |
+| Fuzzing for PSBT, BIP21, address decoding and Zcash transactions | partly: seeded fuzzing runs in CI (§4); a coverage-guided fuzz project is open |
+| R.4 first step: which installer files reproduce, and what is missing | done: [BUILD_VERIFY.md §D](BUILD_VERIFY.md#d-build-it-yourself) |
 
 ### 90 days (to 2027-02-14)
 
@@ -197,7 +197,7 @@ Dates are targets. Each item has an ID in ROADMAP §1 or §4, and this document 
 
 ## 7. What this document does not show
 
-- The unlock timings above are targets. Nothing in this document is a measurement yet.
+- The unlock timings were measured without a visible window, on one computer. They are not what every person will feel.
 - The phone-signing flow is a design direction, not a design. It needs its own threat model.
 - The competitor comparisons are the maintainer's reading of public features. They are not a survey, and
   they must be re-checked before any public comparison is written.
