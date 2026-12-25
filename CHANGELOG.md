@@ -13,6 +13,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
   when it is prepared and again right before signing, and refuses unless it is one transfer from this wallet, to the
   recipient, for the amount and token in the review, with an id that is its own hash (`TronTransactionCheckTests`).
 
+### Fixed
+
+- **Nano explorer links open again.** They point at Nanexplorer; the site used before stopped answering
+  ([#226](https://github.com/Altumptic/Noro/issues/226)).
+
 ## [4.10.2] — 24 December 2026
 
 ### Changed

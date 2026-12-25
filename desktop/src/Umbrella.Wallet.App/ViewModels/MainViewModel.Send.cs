@@ -1515,7 +1515,7 @@ public partial class MainViewModel
                             _ => Loc.Instance["status.nanoPublish"],
                         });
                         var result = await _nanoSender.SendAsync(key, quote, progress);
-                        var explorer = result.Hash is null ? "" : $"nanolooker.com/block/{result.Hash}";
+                        var explorer = result.Hash is null ? "" : $"nanexplorer.com/nano/blocks/{result.Hash}";
                         await FinishSendAsync(result.Ok, result.Hash, result.Error, result.Unclear, "XNO", quote.Amount, quote.To, explorer);
                     }
                     finally

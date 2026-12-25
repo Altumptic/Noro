@@ -305,7 +305,7 @@ public static class NetworkCounterpartyCatalog
             CounterpartyContact.LinkOnly, CounterpartyLearns.Nothing, "CRO"),
         new("thorchain.net", "THORChain Network Explorer", CounterpartyPurpose.ExplorerLink,
             CounterpartyContact.LinkOnly, CounterpartyLearns.Nothing, "THORChain swaps"),
-        new("nanolooker.com", "NanoLooker", CounterpartyPurpose.ExplorerLink,
+        new("nanexplorer.com", "Nanexplorer", CounterpartyPurpose.ExplorerLink,
             CounterpartyContact.LinkOnly, CounterpartyLearns.Nothing, "XNO"),
     ];
 
