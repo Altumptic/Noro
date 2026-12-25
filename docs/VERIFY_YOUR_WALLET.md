@@ -95,7 +95,7 @@ cannot pass for the wrong reason.
 Every release carries a `SHA256SUMS` file — `SHA256SUMS-4.10.0.txt` for this one. Verify what you downloaded before you run it:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PhobiaWallet-Setup-4.10.2.exe
+Get-FileHash -Algorithm SHA256 .\PhobiaWallet-Setup-4.10.3.exe
 ```
 
 ```bash

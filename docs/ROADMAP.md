@@ -1,8 +1,8 @@
 # Noro — roadmap
 
-**Product version:** 4.10.2, the same number in the app, the file names and the tag.  
-**Public build:** [4.10.2](https://github.com/Altumptic/Noro/releases/tag/v4.10.2), 2026-12-24.  
-**Status date:** 2026-12-23. Change this line whenever a status in this file changes.  
+**Product version:** 4.10.3, the same number in the app, the file names and the tag.  
+**Public build:** [4.10.3](https://github.com/Altumptic/Noro/releases/tag/v4.10.3), 2026-12-25.  
+**Status date:** 2026-12-25. Change this line whenever a status in this file changes.  
 **Standard:** Strata 1.1 (the Altumptic Product Security Baseline), class A (custody), self-assessed — [PSB.md](PSB.md). Competitors and gaps: [COMPARISON.md](COMPARISON.md).  
 **Owner:** the maintainer. **Review:** at every release, and once a month (see [STANDARDS.md](STANDARDS.md)).
 
@@ -70,12 +70,12 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 
 | ID | Item | Status and next step |
 |---|---|---|
-| P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The screen is in `main`, after 4.10.0. The calls are pinned to three mainnet transactions (`NearStakingTests`). Left: one small stake and withdrawal on mainnet from a wallet with funds. |
-| P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 🟡 In `main`, after 4.10.0: Cardano's transactions match cardano-serialization-lib byte for byte (`AdaStakingTests`), Polkadot's calls match polkadot.js on Asset Hub's metadata (`PolkadotPoolsTests`), TON's Ton Whales pool messages match @ton/core (`TonWhalesPoolsTests`). Left for all three: the live reads (`PoolStakingLiveTests`), then one stake, claim and exit on mainnet. Each ships after a real-funds check. ETH only through a pool the user picks. |
+| P1.1 | NEAR staking on the Staking screen (N.16) | 🟡 The screen is in 4.10.1. The calls are pinned to three mainnet transactions (`NearStakingTests`). Left: one small stake and withdrawal on mainnet from a wallet with funds. |
+| P1.2 | Staking on Cardano, Polkadot (nomination pools) and TON (nominator pools) (N.16) | 🟡 In 4.10.1: Cardano's transactions match cardano-serialization-lib byte for byte (`AdaStakingTests`), Polkadot's calls match polkadot.js on Asset Hub's metadata (`PolkadotPoolsTests`), TON's Ton Whales pool messages match @ton/core (`TonWhalesPoolsTests`). Left for all three: the live reads (`PoolStakingLiveTests`), then one stake, claim and exit on mainnet. Each ships after a real-funds check. ETH only through a pool the user picks. |
 | P1.3 | THORChain refund detail and retry for a failed broadcast (N.9) | ✅ 4.10.0. The wallet reads the swap from THORNode until it is paid out or refunded and shows both figures (`ThorchainStatusTests`). After a refused broadcast the plan stays on screen and confirming again takes a fresh quote. A real refund has not been seen yet. |
 | P1.4 | Load older history where a source has a cursor (N.13) | ✅ 4.10.0 for Bitcoin, Litecoin on your own server, Ethereum and TRON (`OlderHistoryTests`). The other sources give one page of 50 to 200. |
-| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in `main`, after 4.10.0: `ElectrumServerTests`; a run against a real server (`ElectrumLiveTests`) remains. [guides/own-server.md](guides/own-server.md). |
-| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | ✅ in `main`, after 4.10.0: address counters sealed per wallet (`AddressRotationTests`); names and private settings sealed on Linux through the desktop's keyring (`KeyringTests`), on Windows and Android since 4.10.0-beta.8. What stays plain, and why: E-1. |
+| P1.5 | Electrum-server option for BTC and LTC, and a documented self-hosted setup | ✅ in 4.10.1: `ElectrumServerTests`; a run against a real server (`ElectrumLiveTests`) remains. [guides/own-server.md](guides/own-server.md). |
+| P1.6 | Settings, the wallet list and the address counters sealed (PSB exception E-1) | ✅ in 4.10.1: address counters sealed per wallet (`AddressRotationTests`); names and private settings sealed on Linux through the desktop's keyring (`KeyringTests`), on Windows and Android since 4.10.0-beta.8. What stays plain, and why: E-1. |
 
 ### P2 — privacy and hardware
 
@@ -96,8 +96,8 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | H.4 | Android | 🟡 Beta APK with Tor and Monero, signed with one stable key. Not yet on Play or F-Droid. |
 | H.6 | macOS, Apple silicon and Intel | 📅 Needs a Developer ID (US$99 a year), notarisation, Tor and Monero fetched and verified for macOS, and a Mac to test on. Not offered for download until it is signed, notarised and has passed the isolation check (P0.8 pattern) on that platform. |
 | H.7 | iOS | 📅 After macOS and after Android leaves beta. Tor and Monero must be linked in as libraries, because iOS cannot run bundled programs. |
-| M.1 | Split `MainViewModel` into feature views | 🟡 In `main`, after 4.10.0: fifteen features moved to files of their own, and `MainViewModel.cs` went from 7,067 lines to 3,771. It is still one class: views of their own per feature are left. |
-| M.2 | Design system and WCAG AA on the critical screens | 🟡 In `main`, after 4.10.0: contrast of every text on nine screens in all eight themes, computer and phone layout, and keyboard reach (`AccessibilityTests`). Left: a pass with a real screen reader (Narrator, TalkBack). No conformance claim before it. |
+| M.1 | Split `MainViewModel` into feature views | 🟡 In 4.10.1: fifteen features moved to files of their own, and `MainViewModel.cs` went from 7,067 lines to 3,771. It is still one class: views of their own per feature are left. |
+| M.2 | Design system and WCAG AA on the critical screens | 🟡 In 4.10.1: contrast of every text on nine screens in all eight themes, computer and phone layout, and keyboard reach (`AccessibilityTests`). Left: a pass with a real screen reader (Narrator, TalkBack). No conformance claim before it. |
 | M.3 | Price alerts | ✅ 4.10.0: checked on the device while the wallet is open (`PriceAlertTests`). |
 | M.4 | Read-only exchange connectors, on request | 📅 |
 | M.5 | NFT or staking in the main navigation | ❌ Not before a full model and a spam policy exist. |
@@ -110,7 +110,7 @@ All P1 items from the 2026 backlog are closed (§5). Open items that users will 
 | R.1 | Windows certificate from a certificate authority (SmartScreen) | 📅 The current certificate is self-signed, so Windows shows an unknown publisher. The pipeline already signs with it. A CA certificate for an individual developer is the next step; the maintainer applies. |
 | R.2 | EV signing and Microsoft Store (R.6, R.7) | 📅 Optional. Without EV, GitHub side-loading stays the main channel. |
 | R.3 | External security audit | 📅 AUDIT:NONE. Scope written 2026-12-02 ([AUDIT_SCOPE.md](AUDIT_SCOPE.md)): three tiers, about 4,300 lines of key and storage code first. Next: send it to two firms by 2026-12-31. Until a review is done, nothing is described as audited. |
-| R.4 | Reproducible installers (R.1 in the old numbering) | 🟡 Managed assemblies and, after 4.10.0, the whole Linux download are byte-identical (CI). The Windows installer and the APK are not: they are signed. |
+| R.4 | Reproducible installers (R.1 in the old numbering) | 🟡 Managed assemblies and, since 4.10.1, the whole Linux download are byte-identical (CI). The Windows installer and the APK are not: they are signed. |
 | R.5 | Linux package signing with PGP (L.6) | ⏳ Needed for Flatpak, Snap and distribution repositories. |
 | R.6 | Store compliance (L.4, L.5, L.7) | 📅 L.4 at store submission. L.5 and L.7 after legal review. See §10. |
 | R.7 | Security email address (PSB E-2) | ✅ security@altumptic.com with a PGP key (first altumptic@gmail.com, closed 2026-12-10; moved to the domain address 2026-12-24). |
@@ -226,6 +226,8 @@ Each exception has an end date and a compensating control. An exception past its
 | 2026-12-10 | 4.10.0-beta.7 released: new look, key file second factor, sync between devices, Android locking, Zcash v5 |
 | 2026-12-21 | The repository renamed to Altumptic/Noro; the old address redirects |
 | 2026-12-23 | 4.10.0-beta.10 released: the Noro name and look. 4.10.0 prepared: 128 MiB vaults, Silent Payments sending, price alerts, older history, THORChain swaps followed |
+| 2026-12-24 | 4.10.1 and 4.10.2: staking on NEAR, Cardano, Polkadot and TON, own Electrum server, new contact addresses |
+| 2026-12-25 | 4.10.3: TRON payments checked before signing (PHB-2026-15), Nano explorer links |
 
 ---
 
