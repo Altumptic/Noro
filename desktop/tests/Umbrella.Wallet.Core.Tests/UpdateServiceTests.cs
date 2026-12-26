@@ -83,10 +83,10 @@ public sealed class UpdateServiceTests
         Assert.True(release > b10); // the release supersedes every beta of it
         Assert.True(b1 > older);
         // Every file is named with the version, the same number the tag and the About screen show.
-        Assert.Equal("PhobiaWallet-Setup-4.10.0-beta.1.exe", UpdateService.AssetNameFor(InstallKind.WindowsInstaller, b1));
-        Assert.Equal("PhobiaWallet-4.10.0-beta.10-win-x64-portable.exe", UpdateService.AssetNameFor(InstallKind.WindowsPortable, b10));
-        Assert.Equal("PhobiaWallet-4.10.0-beta.2-linux-x64.tar.gz", UpdateService.AssetNameFor(InstallKind.Linux, b2));
-        Assert.Equal("PhobiaWallet-4.10.0-beta.2-android.apk", UpdateService.AssetNameFor(InstallKind.Android, b2));
+        Assert.Equal("Noro-Setup-4.10.0-beta.1.exe", UpdateService.AssetNameFor(InstallKind.WindowsInstaller, b1));
+        Assert.Equal("Noro-4.10.0-beta.10-win-x64-portable.exe", UpdateService.AssetNameFor(InstallKind.WindowsPortable, b10));
+        Assert.Equal("Noro-4.10.0-beta.2-linux-x64.tar.gz", UpdateService.AssetNameFor(InstallKind.Linux, b2));
+        Assert.Equal("Noro-4.10.0-beta.2-android.apk", UpdateService.AssetNameFor(InstallKind.Android, b2));
         Assert.Equal("SHA256SUMS-4.10.0-beta.1.txt", UpdateService.SumsNameFor(b1));
         Assert.Equal("SHA256SUMS-4.10.0.txt", UpdateService.SumsNameFor(release));   // a full release keeps its number
     }
@@ -121,11 +121,11 @@ public sealed class UpdateServiceTests
         Assert.Equal(tag, UpdateService.TagFromReleaseUrl(url));
 
     [Theory]
-    [InlineData(InstallKind.WindowsInstaller, "PhobiaWallet-Setup-4.10.0.exe")]
-    [InlineData(InstallKind.WindowsFolder, "PhobiaWallet-Setup-4.10.0.exe")]
-    [InlineData(InstallKind.WindowsPortable, "PhobiaWallet-4.10.0-win-x64-portable.exe")]
-    [InlineData(InstallKind.Linux, "PhobiaWallet-4.10.0-linux-x64.tar.gz")]
-    [InlineData(InstallKind.Android, "PhobiaWallet-4.10.0-android.apk")]
+    [InlineData(InstallKind.WindowsInstaller, "Noro-Setup-4.10.0.exe")]
+    [InlineData(InstallKind.WindowsFolder, "Noro-Setup-4.10.0.exe")]
+    [InlineData(InstallKind.WindowsPortable, "Noro-4.10.0-win-x64-portable.exe")]
+    [InlineData(InstallKind.Linux, "Noro-4.10.0-linux-x64.tar.gz")]
+    [InlineData(InstallKind.Android, "Noro-4.10.0-android.apk")]
     public void Each_install_gets_the_file_the_release_process_names_for_it(InstallKind kind, string name) =>
         Assert.Equal(name, UpdateService.AssetNameFor(kind, new ReleaseVersion(4, 10, 0)));
 
@@ -133,8 +133,11 @@ public sealed class UpdateServiceTests
     [InlineData(InstallKind.WindowsInstaller, "UmbrellaWallet-Setup-4.9.0.exe")]
     [InlineData(InstallKind.WindowsPortable, "UmbrellaWallet-4.9.0-win-x64-portable.exe")]
     [InlineData(InstallKind.Linux, "UmbrellaWallet-4.9.0-linux-x64.tar.gz")]
-    public void The_umbrella_era_names_are_still_known(InstallKind kind, string name) =>
-        Assert.Equal(name, UpdateService.LegacyAssetNameFor(kind, new ReleaseVersion(4, 9, 0)));
+    public void The_umbrella_era_names_are_still_known(InstallKind kind, string name)
+    {
+        Assert.Equal(name, UpdateService.LegacyAssetNamesFor(kind, new ReleaseVersion(4, 9, 0))[1]);
+        Assert.Equal(name.Replace("UmbrellaWallet", "PhobiaWallet"), UpdateService.LegacyAssetNamesFor(kind, new ReleaseVersion(4, 9, 0))[0]);
+    }
 
     [Fact]
     public void The_asset_names_match_what_the_release_workflow_publishes()
@@ -157,6 +160,10 @@ public sealed class UpdateServiceTests
         // without the numbered copies their one-click update would find nothing to download.
         Assert.Contains(@"-beta\.([0-9]+)$/Beta-\1/p", workflow);
         Assert.Contains("compat/PhobiaWallet-Setup-${C}.exe", workflow);
+        // Copies up to 4.10.4 ask for the Phobia Wallet names, later ones for Noro: both are attached and listed.
+        Assert.Contains("assets/Noro-${f#assets/PhobiaWallet-}", workflow);
+        Assert.Contains("sha256sum Noro-* PhobiaWallet-*", workflow);
+        Assert.Contains("assets/Noro-*", workflow);
         Assert.Contains("compat/PhobiaWallet-${C}-win-x64-portable.exe", workflow);
         Assert.Contains("compat/PhobiaWallet-${C}-linux-x64.tar.gz", workflow);
         Assert.Contains("compat/PhobiaWallet-${C}-android.apk", workflow);
