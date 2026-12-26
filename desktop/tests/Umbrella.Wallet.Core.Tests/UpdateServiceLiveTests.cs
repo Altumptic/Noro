@@ -51,7 +51,7 @@ public sealed class UpdateServiceLiveTests
         {
             // A release from before the rename carries only the
             // Umbrella-era names, and DownloadAsync falls back to them the same way.
-            var names = new[] { UpdateService.AssetNameFor(kind, release.Version), UpdateService.LegacyAssetNameFor(kind, release.Version) };
+            string[] names = [UpdateService.AssetNameFor(kind, release.Version), .. UpdateService.LegacyAssetNamesFor(kind, release.Version)];
             var asset = release.Assets.FirstOrDefault(a => a.Name == names[0]) ?? Assert.Single(release.Assets, a => a.Name == names[1]);
             var (hash, error) = UpdateService.ExpectedHash(sums, asset.Name, asset.Sha256);
             Assert.True(hash is not null, error);

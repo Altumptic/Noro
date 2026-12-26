@@ -192,6 +192,8 @@ will see once it is installed.
 | **Android** | [`PhobiaWallet-4.10.4-android.apk`](https://github.com/Altumptic/Noro/releases/download/v4.10.4/PhobiaWallet-4.10.4-android.apk) — Android 7.0+, [how to install](docs/guides/android.md) |
 | **Checksums** | [`SHA256SUMS-4.10.4.txt`](https://github.com/Altumptic/Noro/releases/download/v4.10.4/SHA256SUMS-4.10.4.txt) |
 
+From the release after 4.10.4 the files are named `Noro-*`. The same files are also attached as `PhobiaWallet-*`, because copies installed earlier update by that name.
+
 **Check before you run anything:**
 
 ```bash
