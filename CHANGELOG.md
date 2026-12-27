@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Changed
+
+- **Support for Noro ends on 31 December 2026** (announced 27 December 2026). After that day there are no new
+  versions and no security fixes. What to do: [README](README.md) and [altumptic.com/2027#tools](https://altumptic.com/2027#tools).
+
 ## [4.10.4] — 25 December 2026
 
 A security release. **If you hold Dogecoin, or use a key file, update before the next payment or password change.**
