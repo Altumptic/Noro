@@ -1,5 +1,14 @@
 # Security Policy
 
+> [!WARNING]
+> **Support for Noro ends on 31 December 2026.** After that day there are no new versions and no
+> security fixes, for any version and at any severity. Do not expect a fix. The timelines and promises
+> below apply only until then. The code stays under the [MIT license](LICENSE). [What ends and why](https://altumptic.com/2027#tools).
+>
+> **If you use it:** send your funds to a wallet that is still maintained, and keep your 24-word recovery
+> phrase offline until the old addresses are empty. Sending is safer than only importing the phrase, because
+> wallets do not all derive the same addresses.
+
 Noro is a self-custody wallet. A bug here can cost somebody everything they hold, so this page is
 specific rather than reassuring.
 
@@ -95,12 +104,11 @@ There is **no funded bounty programme**, and none is implied:
 
 | Line | Gets | For how long |
 |---|---|---|
-| 4.10.x, the latest stable | every fix, in the next release | until the next minor version ships |
-| 4.9.x | security and data-loss fixes | 90 days from the day 4.10.0 ships |
+| 4.10.x, the latest stable | every fix, in the next release | until 31 December 2026 |
+| 4.9.x | security and data-loss fixes | until 31 December 2026 |
 | 4.8.x and older | nothing: update | ended |
 
-A support period with a fixed end date, as the EU Cyber Resilience Act will ask, is not set yet. It will be
-published here before 11 December 2027.
+**Support ends on 31 December 2026, for every version.** After that day no version gets fixes.
 
 ## Updates
 
