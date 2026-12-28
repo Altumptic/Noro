@@ -233,7 +233,7 @@ flowchart LR
 - `security.txt`: [on the website](https://altumptic.com/.well-known/security.txt) and [in this repository](../.well-known/security.txt).
 - Contact: [GitHub private security advisories](https://github.com/Altumptic/Noro/security/advisories/new)
   (enabled), or [security@altumptic.com](mailto:security@altumptic.com) with the [PGP key](https://altumptic.com/.well-known/pgp-key.txt)
-  (`117B A978 F332 80B5 12EE  84B5 D278 3C4F DE43 0CA6`); acknowledgement within 72 hours; safe harbour for good-faith research.
+  (`36E6 4B62 5FF7 D266 0A12  A4FF 0718 3BF4 7A34 168C`); acknowledgement within 72 hours; safe harbour for good-faith research.
 
 ## 9. Evidence pack
 
