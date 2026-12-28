@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           files="$(gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --json assets \
-                   --jq '[.assets[].name | select(startswith("PhobiaWallet-") or startswith("SHA256SUMS-"))] | length' 2>/dev/null || echo 0)"
+                   --jq '[.assets[].name | select(startswith("Noro-") or startswith("PhobiaWallet-") or startswith("SHA256SUMS-"))] | length' 2>/dev/null || echo 0)"
           if [ "$files" -gt 0 ]; then
             echo "::error::${GITHUB_REF_NAME} already has ${files} release file(s). A published release is never rebuilt - cut a new version."
             exit 1
@@ -354,7 +354,9 @@ jobs:
       - name: Generate and self-verify the checksum manifest
         run: |
           L="${{ steps.v.outputs.label }}"
-          ( cd assets && sha256sum PhobiaWallet-* ) > "SHA256SUMS-${L}.txt"
+          # The same bytes under the current name. The PhobiaWallet- files stay: copies up to 4.10.4 ask for them.
+          for f in assets/PhobiaWallet-*; do cp "$f" "assets/Noro-${f#assets/PhobiaWallet-}"; done
+          ( cd assets && sha256sum Noro-* PhobiaWallet-* ) > "SHA256SUMS-${L}.txt"
           echo "----- SHA256SUMS-${L}.txt -----"; cat "SHA256SUMS-${L}.txt"
           # Prove every line matches the attached file byte-for-byte before we publish it, and that
           # the manifest is not empty - v4.5.0 shipped one that was.
@@ -368,6 +370,7 @@ jobs:
           files: |
             SHA256SUMS-${{ steps.v.outputs.label }}.txt
             assets/PhobiaWallet-${{ steps.v.outputs.label }}-sbom.spdx.json
+            assets/Noro-*
 
       # Copies already installed look for other names: up to Beta 8 for "PhobiaWallet-Setup-Beta.exe" with a
       # signed "SHA256SUMS-Beta.txt", Beta 3 and older for "PhobiaWallet-Setup-Beta-4.exe". The same bytes
@@ -409,6 +412,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
+            assets/Noro-*
             assets/PhobiaWallet-*
             SHA256SUMS-${{ steps.v.outputs.label }}.txt
 

@@ -342,12 +342,14 @@ public static class UpdateService
         return single ? InstallKind.WindowsPortable : InstallKind.WindowsFolder;
     }
 
-    /// <summary>The exact file name the release process gives the asset for this kind of install.</summary>
-    public static string AssetNameFor(InstallKind kind, ReleaseVersion version) => NameFor("PhobiaWallet", kind, version);
+    /// <summary>The file this kind of install downloads. Releases after 4.10.4 attach it under this name and,
+    /// for the copies already installed, a byte-for-byte copy under the Phobia Wallet name.</summary>
+    public static string AssetNameFor(InstallKind kind, ReleaseVersion version) => NameFor("Noro", kind, version);
 
-    /// <summary>The same file under its name from before the rename (releases from 4.10.0 attach both;
-    /// earlier ones only this).</summary>
-    public static string LegacyAssetNameFor(InstallKind kind, ReleaseVersion version) => NameFor("UmbrellaWallet", kind, version);
+    /// <summary>The same file under its earlier names, newest first: Phobia Wallet (releases up to 4.10.4
+    /// carry only this) and Umbrella (releases before 4.10.0).</summary>
+    public static IReadOnlyList<string> LegacyAssetNamesFor(InstallKind kind, ReleaseVersion version) =>
+        [NameFor("PhobiaWallet", kind, version), NameFor("UmbrellaWallet", kind, version)];
 
     private static string NameFor(string product, InstallKind kind, ReleaseVersion version)
     {
@@ -440,12 +442,15 @@ public static class UpdateService
         var http = client ?? Http;   // a test stands in for the release page
         var fileName = AssetNameFor(kind, release.Version);
         var asset = release.Assets.FirstOrDefault(a => a.Name == fileName);
-        if (asset is null && release.Assets.FirstOrDefault(a => a.Name == LegacyAssetNameFor(kind, release.Version)) is { } legacy)
+        foreach (var name in LegacyAssetNamesFor(kind, release.Version))
         {
-            // A release from before the rename carries only the Umbrella-era name.
+            if (asset is not null) break;
+            // A release from before a rename carries only the earlier name.
+            if (release.Assets.FirstOrDefault(a => a.Name == name) is not { } legacy) continue;
             fileName = legacy.Name;
             asset = legacy;
         }
+        // When the API was unavailable the asset list is empty: the signed manifest says which name exists.
         if (release.Assets.Count > 0 && asset is null)
             return (null, $"The release has no {fileName} to download.");
 
@@ -478,6 +483,9 @@ public static class UpdateService
 
         var sums = ParseSums(System.Text.Encoding.UTF8.GetString(sumsBytes));
         if (sums is null) return (null, "The release's checksum list names one file twice with different hashes.");
+
+        if (asset is null && !sums.ContainsKey(fileName))
+            fileName = LegacyAssetNamesFor(kind, release.Version).FirstOrDefault(sums.ContainsKey) ?? fileName;
 
         var (expected, hashError) = ExpectedHash(sums, fileName, asset?.Sha256);
         if (expected is null) return (null, hashError);

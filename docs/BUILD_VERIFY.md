@@ -1,5 +1,7 @@
 # Build & Verify Noro
 
+From the release after 4.10.4 the files are named `Noro-*`. The same files are also attached as `PhobiaWallet-*`, because copies installed earlier update by that name.
+
 *Don't trust — verify.* You never have to take anyone's word that the file you run is the one this
 repository built. Each check below is independent; the more you run, the less you are trusting.
 
