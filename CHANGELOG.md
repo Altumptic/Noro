@@ -270,7 +270,7 @@ new colours and type but keep their earlier layout; they are next.
 - **If you move the data folder to another computer** or reinstall the system, the wallets are all there and
   open with their passwords, but their names and those settings are blank until entered again. If a proxy was
   set, nothing is sent until you set it again.
-- Security reports can be sent to altumptic@gmail.com, encrypted with the
+- Security reports can be sent to security@altumptic.com, encrypted with the
   [Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt).
 
 ### Fixed
