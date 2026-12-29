@@ -50,7 +50,7 @@ public sealed class LiveExplorerSmokeTests
     {
         // Haskoin's transactions/full is a different shape from Esplora, so its parse can only be proven
         // against a real response. Confirms the live payload yields normalized BCH rows.
-        var rows = await new OnChainHistoryClient().GetBitcoinCashAsync(ActiveBchAddress);
+        var rows = (await new OnChainHistoryClient().GetBitcoinCashAsync(ActiveBchAddress)).Rows;
 
         Assert.NotEmpty(rows);
         var t = rows[0];

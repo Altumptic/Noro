@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
+using System.Numerics;
 using System.Text.Json;
 using Umbrella.Wallet.Core.Safety;
 
@@ -11,7 +14,8 @@ namespace Umbrella.Wallet.Infrastructure.Network;
 /// XRP and Stellar are read from the SAME server the balance comes from — the one the user chose, or
 /// the default — so showing history adds no new party that learns the address. A node of NEAR, Cosmos
 /// or Polkadot keeps no complete per-account index, so those need an indexer, each declared on the
-/// counterparty list. Each is best-effort: a server that does not answer yields an empty list.
+/// counterparty list. A server that does not answer is said to have not answered (<see cref="HistoryRead"/>):
+/// an empty list means nothing happened, and only that.
 ///
 /// The explorer links are exactly the ones the Send screen stores for a transaction, so a payment made
 /// in this wallet and the same payment read back from the chain collapse into one row.
@@ -23,35 +27,63 @@ namespace Umbrella.Wallet.Infrastructure.Network;
 /// </summary>
 public sealed class AccountHistoryClient
 {
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
+    private readonly HttpClient? _http;
+    private readonly OlderPages _older;
+
+    private HttpClient Http => _http ?? PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
+
+    /// <summary>A reader on its own. A wallet's readers share their pages: see <see cref="WalletHistory"/>.</summary>
+    public AccountHistoryClient() : this(null, new OlderPages())
+    {
+    }
+
+    internal AccountHistoryClient(HttpClient? http, OlderPages older)
+    {
+        _http = http;
+        _older = older;
+    }
 
     /// <summary>Seconds between the Unix epoch and the XRP Ledger's (2000-01-01T00:00:00Z).</summary>
     private const long RippleEpoch = 946_684_800;
 
     // --- XRP -----------------------------------------------------------------------------------------
 
-    /// <summary>Recent XRP payments to and from an account, newest first.</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetXrpAsync(string address, int limit = HistoryPage.Xrp, CancellationToken ct = default)
+    /// <summary>
+    /// XRP payments to and from an account, newest first, from the listed servers in turn (the user's choice,
+    /// when there is one, alone). Only the default was asked, so a day it did not answer showed no history.
+    /// </summary>
+    public Task<HistoryRead> GetXrpAsync(string address, int limit = HistoryPage.Xrp, CancellationToken ct = default)
     {
-        try
+        // s1 keeps recent ledgers only, so it is asked after the server with all of them.
+        var servers = ChainEndpoints.Candidates("XRP", "https://xrplcluster.com")
+            .OrderBy(s => s.Contains("//s1.ripple.com", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        return _older.PageAsync("XRP:" + address, (cursor, c) =>
         {
-            var root = ChainEndpoints.Resolve("XRP", "https://xrplcluster.com");
-            var request = new
-            {
-                method = "account_tx",
-                @params = new object[]
-                {
-                    new { account = address, limit, ledger_index_min = -1, ledger_index_max = -1, forward = false },
-                },
-            };
-            using var res = await Http.PostAsJsonAsync(root, request, ct);
-            if (!res.IsSuccessStatusCode) return [];
-            return ParseXrp(await res.Content.ReadAsStringAsync(ct), address);
-        }
-        catch
+            // The marker is a place in ONE server's ledger: the pages behind are asked of the one that gave it.
+            if (cursor?.Split('\n', 2) is [var server, var marker]) return XrpPageAsync(server, address, limit, marker, c);
+            return OlderPages.FirstAnswerAsync(servers, (server, token) => XrpPageAsync(server, address, limit, null, token), c);
+        }, ct);
+    }
+
+    private async Task<SourcePage?> XrpPageAsync(string server, string address, int limit, string? marker, CancellationToken ct)
+    {
+        var query = new Dictionary<string, object>
         {
-            return [];
-        }
+            ["account"] = address, ["limit"] = limit, ["ledger_index_min"] = -1, ["ledger_index_max"] = -1, ["forward"] = false,
+        };
+        if (marker is not null) query["marker"] = JsonSerializer.Deserialize<JsonElement>(marker);
+
+        using var res = await Http.PostAsJsonAsync(server, new { method = "account_tx", @params = new object[] { query } }, ct);
+        if (!res.IsSuccessStatusCode) return null;
+        var json = await res.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Object) return null;
+        // An account the ledger has never seen has no history: that is an answer. Any other error is not.
+        if (Str(result, "error") == "actNotFound") return new SourcePage([], null);
+        if (!result.TryGetProperty("transactions", out var txs) || txs.ValueKind != JsonValueKind.Array) return null;
+        var next = result.TryGetProperty("marker", out var m) && m.ValueKind != JsonValueKind.Null ? server + "\n" + m.GetRawText() : null;
+        return new SourcePage(ParseXrp(json, address), next);
     }
 
     /// <summary>
@@ -120,21 +152,48 @@ public sealed class AccountHistoryClient
 
     // --- Stellar -------------------------------------------------------------------------------------
 
-    /// <summary>Recent native XLM payments (and the account's creation) for a G… address, newest first.</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetStellarAsync(string address, int limit = HistoryPage.Stellar, CancellationToken ct = default)
+    /// <summary>Native XLM payments (and the account's creation) for a G… address, newest first, from the
+    /// listed Horizon servers in turn (the user's choice, when there is one, alone).</summary>
+    public Task<HistoryRead> GetStellarAsync(string address, int limit = HistoryPage.Stellar, CancellationToken ct = default)
+    {
+        var servers = ChainEndpoints.Candidates("XLM", "https://horizon.stellar.org");
+        // A paging token is a place in the ledger, the same at every Horizon server. It lists operations,
+        // so one transaction can be several rows.
+        return _older.PageAsync("XLM:" + address, (cursor, c) =>
+            OlderPages.FirstAnswerAsync(servers, (server, token) => StellarPageAsync(server, address, limit, cursor, token), c),
+            ct, severalRows: true);
+    }
+
+    private async Task<SourcePage?> StellarPageAsync(string server, string address, int limit, string? cursor, CancellationToken ct)
+    {
+        using var res = await Http.GetAsync(
+            $"{server}/accounts/{Uri.EscapeDataString(address)}/payments?order=desc&limit={limit}" +
+            (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)), ct);
+        var json = await res.Content.ReadAsStringAsync(ct);
+        // 404: an address the ledger does not know yet — no account, so no history. Only Horizon's own
+        // "not found" says that; a web server's 404 page says nothing about the account.
+        if (res.StatusCode == HttpStatusCode.NotFound) return IsHorizonNotFound(json) ? new SourcePage([], null) : null;
+        if (!res.IsSuccessStatusCode) return null;
+
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("_embedded", out var embedded) ||
+            !embedded.TryGetProperty("records", out var records) || records.ValueKind != JsonValueKind.Array)
+            return null;
+        var count = records.GetArrayLength();
+        var next = count >= limit && Str(records[count - 1], "paging_token") is { Length: > 0 } last ? last : null;
+        return new SourcePage(ParseStellar(json, address), next);
+    }
+
+    private static bool IsHorizonNotFound(string json)
     {
         try
         {
-            var root = ChainEndpoints.Resolve("XLM", "https://horizon.stellar.org").TrimEnd('/');
-            using var res = await Http.GetAsync(
-                $"{root}/accounts/{Uri.EscapeDataString(address)}/payments?order=desc&limit={limit}", ct);
-            // 404: an address the ledger does not know yet — no account, so no history.
-            if (!res.IsSuccessStatusCode) return [];
-            return ParseStellar(await res.Content.ReadAsStringAsync(ct), address);
+            using var doc = JsonDocument.Parse(json);
+            return Long(doc.RootElement, "status") == 404;
         }
-        catch
+        catch (JsonException)
         {
-            return [];
+            return false;
         }
     }
 
@@ -188,25 +247,128 @@ public sealed class AccountHistoryClient
 
     // --- NEAR ----------------------------------------------------------------------------------------
 
+    /// <summary>FastNEAR's transaction history service: the second indexer, behind NearBlocks.</summary>
+    public const string FastNearHistory = "https://tx.main.fastnear.com";
+
+    /// <summary>How many transactions one FastNEAR page reads in full: it gives their details 20 at a time.</summary>
+    private const int FastNearPage = 40;
+
     /// <summary>
-    /// Recent NEAR transfers to and from an implicit account, from the NearBlocks indexer. A NEAR node
-    /// keeps no per-account index, so history needs one; NearBlocks is also where the Send screen already
-    /// links a transaction, so the only new thing it learns is the account (declared on the counterparty
-    /// list, contacted only while the account's history is being read).
+    /// NEAR transfers to and from an implicit account, from the NearBlocks indexer. A NEAR node keeps no
+    /// per-account index, so history needs one; NearBlocks is also where the Send screen already links a
+    /// transaction (declared on the counterparty list, contacted only while the history is being read).
+    /// When it does not answer — its keyless allowance is small — FastNEAR's history is asked instead,
+    /// unless the user chose their own NEAR server: that choice is also a choice of who learns the account.
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>> GetNearAsync(string account, int limit = 25, CancellationToken ct = default)
+    public Task<HistoryRead> GetNearAsync(string account, int limit = 25, CancellationToken ct = default) =>
+        _older.PageAsync("NEAR:" + account, async (cursor, c) =>
+        {
+            // A cursor says which indexer gave it: theirs are not interchangeable.
+            if (cursor?.Split('|', 3) is ["f", var resume, var skip])
+                return await FastNearPageAsync(account, resume, int.Parse(skip, CultureInfo.InvariantCulture), c);
+            if (cursor?.Split('|', 2) is ["n", var next]) return await NearBlocksPageAsync(account, limit, next, c);
+
+            if (await OlderPages.AnswerAsync(t => NearBlocksPageAsync(account, limit, null, t), c) is { } page) return page;
+            return ChainEndpoints.OverrideFor("NEAR") is null ? await FastNearPageAsync(account, "", 0, c) : null;
+        }, ct);
+
+    private async Task<SourcePage?> NearBlocksPageAsync(string account, int limit, string? cursor, CancellationToken ct)
     {
-        try
+        using var res = await Http.GetAsync(
+            $"https://api.nearblocks.io/v1/account/{Uri.EscapeDataString(account)}/txns-only?per_page={limit}" +
+            (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)), ct);
+        if (!res.IsSuccessStatusCode) return null;
+        var json = await res.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("txns", out var txns) || txns.ValueKind != JsonValueKind.Array) return null;
+        var next = txns.GetArrayLength() >= limit && Text(doc.RootElement, "cursor") is { Length: > 0 } more ? "n|" + more : null;
+        return new SourcePage(ParseNear(json, account), next);
+    }
+
+    private async Task<SourcePage?> FastNearPageAsync(string account, string resume, int skip, CancellationToken ct)
+    {
+        var query = new Dictionary<string, object> { ["account_id"] = account };
+        if (resume.Length > 0) query["resume_token"] = resume;
+        using var res = await Http.PostAsJsonAsync(FastNearHistory + "/v0/account", query, ct);
+        if (!res.IsSuccessStatusCode) return null;
+        using var list = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
+        if (!list.RootElement.TryGetProperty("account_txs", out var txs) || txs.ValueKind != JsonValueKind.Array) return null;
+
+        // It lists every transaction that so much as names the account. Only one it signed or received
+        // can be a transfer of its own.
+        var own = txs.EnumerateArray()
+            .Where(t => (True(t, "is_signer") || True(t, "is_receiver")) && !False(t, "is_success"))
+            .Select(t => Str(t, "transaction_hash"))
+            .Where(h => h.Length > 0)
+            .ToList();
+        var wanted = own.Skip(skip).Take(FastNearPage).ToList();
+
+        var rows = new List<ChainTx>();
+        foreach (var batch in wanted.Chunk(20))
         {
-            using var res = await Http.GetAsync(
-                $"https://api.nearblocks.io/v1/account/{Uri.EscapeDataString(account)}/txns-only?per_page={limit}", ct);
-            if (!res.IsSuccessStatusCode) return [];
-            return ParseNear(await res.Content.ReadAsStringAsync(ct), account);
+            using var details = await Http.PostAsJsonAsync(FastNearHistory + "/v0/transactions", new { tx_hashes = batch }, ct);
+            if (!details.IsSuccessStatusCode ||
+                ParseFastNear(await details.Content.ReadAsStringAsync(ct), account) is not { } parsed) return null;
+            rows.AddRange(parsed);
         }
-        catch
+
+        var next = skip + wanted.Count < own.Count ? $"f|{resume}|{skip + wanted.Count}"
+            : Text(list.RootElement, "resume_token") is { Length: > 0 } token ? $"f|{token}|0"
+            : null;
+        return new SourcePage(rows.OrderByDescending(r => r.UnixMs).ToList(), next);
+    }
+
+    /// <summary>
+    /// The NEAR transfers in a FastNEAR <c>/v0/transactions</c> answer: Transfer actions of transactions that
+    /// went through. A transfer the receiver's side refused is refunded, so it is no row. Null when the answer
+    /// holds no list of transactions.
+    /// </summary>
+    public static List<ChainTx>? ParseFastNear(string json, string me)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+            !doc.RootElement.TryGetProperty("transactions", out var txs) || txs.ValueKind != JsonValueKind.Array) return null;
+
+        var list = new List<ChainTx>();
+        foreach (var entry in txs.EnumerateArray())
         {
-            return [];
+            if (!entry.TryGetProperty("transaction", out var tx) ||
+                !entry.TryGetProperty("execution_outcome", out var executed) ||
+                !executed.TryGetProperty("outcome", out var outcome) || !Succeeded(outcome)) continue;
+            if (entry.TryGetProperty("receipts", out var receipts) && receipts.ValueKind == JsonValueKind.Array &&
+                receipts.GetArrayLength() > 0 &&
+                receipts[0].TryGetProperty("execution_outcome", out var first) &&
+                first.TryGetProperty("outcome", out var applied) && !Succeeded(applied)) continue;
+
+            var from = Str(tx, "signer_id");
+            var to = Str(tx, "receiver_id");
+            var incoming = to == me && from != me;
+            if (!incoming && from != me) continue;
+            if (!tx.TryGetProperty("actions", out var actions) || actions.ValueKind != JsonValueKind.Array) continue;
+
+            decimal near = 0;
+            foreach (var action in actions.EnumerateArray())
+            {
+                if (action.ValueKind == JsonValueKind.Object && action.TryGetProperty("Transfer", out var transfer) &&
+                    transfer.TryGetProperty("deposit", out var deposit)) near += NearAmount(deposit);
+            }
+
+            if (near <= 0) continue;
+
+            var hash = Str(tx, "hash");
+            var ts = decimal.TryParse(Text(executed, "block_timestamp"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var nanos)
+                ? (long)(nanos / 1_000_000m)
+                : 0;
+            list.Add(new ChainTx(
+                incoming ? "Received" : "Sent", "NEAR", near.ToString("0.########################", CultureInfo.InvariantCulture),
+                incoming ? from : to, ts, $"https://nearblocks.io/txns/{hash}", hash));
         }
+
+        return list;
+
+        static bool Succeeded(JsonElement outcome) =>
+            outcome.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.Object &&
+            !status.TryGetProperty("Failure", out _);
     }
 
     private const decimal YoctoPerNear = 1_000_000_000_000_000_000_000_000m;
@@ -299,55 +461,103 @@ public sealed class AccountHistoryClient
     private static readonly TimeSpan CosmosArchiveSpacing = TimeSpan.FromMilliseconds(1_200);
 
     /// <summary>
-    /// Recent ATOM movements of an address, newest first: what it sent and what it received. From the
-    /// server the user chose for Cosmos if there is one (their choice of who learns the address), else
-    /// the archive node, and behind it the ordinary servers the balance is read from. Those keep only
-    /// recent transactions; the archive switched its search off (HTTP 403, December 2026), and without a
-    /// fallback an address with transfers showed none at all.
+    /// ATOM movements of an address, newest first: what it sent and what it received. From the server the
+    /// user chose for Cosmos if there is one (their choice of who learns the address), else the archive
+    /// node, and behind it the ordinary servers the balance is read from. Those keep only recent
+    /// transactions; the archive switched its search off (HTTP 403, December 2026), and without a fallback
+    /// an address with transfers showed none at all. A server that refused to search is asked last for a
+    /// while, not first every time.
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>> GetCosmosAsync(string address, int limit = HistoryPage.Cosmos, CancellationToken ct = default)
+    public async Task<HistoryRead> GetCosmosAsync(string address, int limit = HistoryPage.Cosmos, CancellationToken ct = default)
     {
-        try
-        {
-            IReadOnlyList<string> roots = ChainEndpoints.OverrideFor("ATOM") is { } chosen
-                ? [chosen]
-                : [CosmosArchive, .. ChainEndpoints.Known["ATOM"].Select(o => o.BaseUrl)];
+        IReadOnlyList<string> roots = ChainEndpoints.OverrideFor("ATOM") is { } chosen
+            ? [chosen]
+            : [CosmosArchive, .. ChainEndpoints.Known["ATOM"].Select(o => o.BaseUrl)];
 
-            string? sent = null, received = null;
-            foreach (var candidate in roots)
+        var sent = await CosmosSearchAsync(roots, "message.sender", address, limit, ct);
+        var received = await CosmosSearchAsync(roots, "transfer.recipient", address, limit, ct);
+        return OneRowADirection(new HistoryRead([.. sent.Rows, .. received.Rows], sent.Complete && received.Complete));
+    }
+
+    /// <summary>A transaction found by both searches is one row per direction.</summary>
+    private static HistoryRead OneRowADirection(HistoryRead read) =>
+        read with { Rows = read.Rows.DistinctBy(r => (r.Hash, r.Kind)).OrderByDescending(r => r.UnixMs).ToList() };
+
+    /// <summary>One direction's pages. The two are separate lists to the server, each with its own place.</summary>
+    private Task<HistoryRead> CosmosSearchAsync(
+        IReadOnlyList<string> roots, string field, string address, int limit, CancellationToken ct) =>
+        _older.PageAsync($"ATOM:{field}:{address}", async (cursor, c) =>
+        {
+            var query = $"{field}='{address}'";
+            // A page number means something only to the server that counted: the pages behind are asked of it.
+            if (cursor?.Split('|', 2) is [var number, var server])
+                return await CosmosPageAsync(server, query, address, limit, int.Parse(number, CultureInfo.InvariantCulture), c);
+
+            foreach (var root in ExplorerHttp.HealthyFirst(roots))
             {
-                var root = candidate.TrimEnd('/');
-                sent = await SearchCosmosAsync(root, $"message.sender='{address}'", limit, ct);
-                if (sent is null) continue;   // refuses to search: ask the next one
-                await Task.Delay(CosmosArchiveSpacing, ct);
-                received = await SearchCosmosAsync(root, $"transfer.recipient='{address}'", limit, ct);
-                break;
+                if (await OlderPages.AnswerAsync(t => CosmosPageAsync(root.TrimEnd('/'), query, address, limit, 1, t), c) is { } page)
+                    return page;
             }
 
-            var rows = new List<ChainTx>();
-            if (sent is not null) rows.AddRange(ParseCosmos(sent, address));
-            if (received is not null) rows.AddRange(ParseCosmos(received, address));
-            // A transaction found by both searches is one row per direction.
-            return rows.DistinctBy(r => (r.Hash, r.Kind)).OrderByDescending(r => r.UnixMs).ToList();
-        }
-        catch
+            return null;
+        }, ct);
+
+    private async Task<SourcePage?> CosmosPageAsync(
+        string root, string query, string me, int limit, int page, CancellationToken ct)
+    {
+        // "limit" and "page" are what current servers page by; "pagination.limit" is what older ones read.
+        var url = $"{root}/cosmos/tx/v1beta1/txs?query={Uri.EscapeDataString(query)}" +
+                  $"&pagination.limit={limit}&limit={limit}&page={page}&order_by=2";
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            return [];
+            using var res = await CosmosGetAsync(url, ct);
+            if (res.IsSuccessStatusCode)
+            {
+                var json = await res.Content.ReadAsStringAsync(ct);
+                if (CosmosTotal(json) is not { } total) return null;
+                return new SourcePage(ParseCosmos(json, me), (long)page * limit < total ? $"{page + 1}|{root}" : null);
+            }
+
+            if (res.StatusCode != HttpStatusCode.TooManyRequests)
+            {
+                // "tx search is disabled" stays so for a while.
+                if (res.StatusCode == HttpStatusCode.Forbidden) ExplorerHttp.Bench(root, TimeSpan.FromMinutes(59));
+                return null;
+            }
+        }
+
+        ExplorerHttp.Bench(root);
+        return null;
+    }
+
+    private readonly SemaphoreSlim _cosmosTurn = new(1, 1);
+    private DateTimeOffset _cosmosAsked;
+
+    /// <summary>One Cosmos request at a time, apart: the searches and their pages all go to the same node.</summary>
+    private async Task<HttpResponseMessage> CosmosGetAsync(string url, CancellationToken ct)
+    {
+        await _cosmosTurn.WaitAsync(ct);
+        try
+        {
+            var wait = _cosmosAsked + CosmosArchiveSpacing - DateTimeOffset.UtcNow;
+            if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+            return await Http.GetAsync(url, ct);
+        }
+        finally
+        {
+            _cosmosAsked = DateTimeOffset.UtcNow;
+            _cosmosTurn.Release();
         }
     }
 
-    private static async Task<string?> SearchCosmosAsync(string root, string query, int limit, CancellationToken ct)
+    /// <summary>How many transactions a search found in all; null when the answer is not a search result.</summary>
+    private static long? CosmosTotal(string json)
     {
-        var url = $"{root}/cosmos/tx/v1beta1/txs?query={Uri.EscapeDataString(query)}&pagination.limit={limit}&order_by=2";
-        for (var attempt = 0; attempt < 2; attempt++)
-        {
-            using var res = await Http.GetAsync(url, ct);
-            if (res.IsSuccessStatusCode) return await res.Content.ReadAsStringAsync(ct);
-            if ((int)res.StatusCode != 429) return null;
-            await Task.Delay(CosmosArchiveSpacing, ct);   // rate-limited: once more, a second later
-        }
-
-        return null;
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.ValueKind == JsonValueKind.Object &&
+               doc.RootElement.TryGetProperty("tx_responses", out var responses) && responses.ValueKind == JsonValueKind.Array
+            ? Long(doc.RootElement, "total")
+            : null;
     }
 
     /// <summary>A transfer of under 0.0001 ATOM ...</summary>
@@ -468,52 +678,78 @@ public sealed class AccountHistoryClient
     public const string StatescanRelay = "https://polkadot-api.statescan.io";
 
     /// <summary>
-    /// Recent DOT transfers of an account, newest first: on Asset Hub, where balances live since 2025,
-    /// and on the relay chain before that. Subscan, which most wallets use, now refuses requests without
-    /// an API key; a node keeps no per-account index.
+    /// DOT transfers of an account, newest first: on Asset Hub, where balances live since 2025, and on the
+    /// relay chain before that. Subscan, which most wallets use, now refuses requests without an API key;
+    /// a node keeps no per-account index.
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>> GetPolkadotAsync(string address, int limit = HistoryPage.Polkadot, CancellationToken ct = default)
+    public async Task<HistoryRead> GetPolkadotAsync(string address, int limit = HistoryPage.Polkadot, CancellationToken ct = default)
     {
-        var rows = new List<ChainTx>();
-        var who = Uri.EscapeDataString(address);
+        var assetHub = StatescanPagesAsync("DOT:hub:" + address, StatescanAssetHub, address, limit,
+            "https://assethub-polkadot.subscan.io", withHashes: true, ct);
+        var relay = StatescanPagesAsync("DOT:relay:" + address, StatescanRelay, address, limit,
+            "https://polkadot.subscan.io", withHashes: false, ct);
+        var read = HistoryRead.Together(await Task.WhenAll(assetHub, relay));
+        return read with { Rows = read.Rows.OrderByDescending(r => r.UnixMs).ToList() };
+    }
+
+    /// <summary>One chain's transfers. A batch is several transfers in one extrinsic, so they are added up.</summary>
+    private Task<HistoryRead> StatescanPagesAsync(
+        string source, string host, string address, int limit, string explorerHost, bool withHashes, CancellationToken ct) =>
+        _older.MovementsAsync(source, async (page, c) =>
+        {
+            var who = Uri.EscapeDataString(address);
+            using var res = await Http.GetAsync($"{host}/accounts/{who}/transfers?page={page}&page_size={limit}", c);
+            if (!res.IsSuccessStatusCode) return null;
+            var json = await res.Content.ReadAsStringAsync(c);
+            if (PolkadotBlocks(json) is not { } blocks) return null;
+            // The account's own extrinsics carry the hashes its sends were submitted under — what the Send
+            // screen links to — so a payment made here and read back from the chain is one row.
+            if (withHashes) await ReadStatescanHashesAsync(host, who, limit, blocks.Count == 0 ? 0 : blocks.Min(), page == 0, c);
+            var movements = ParsePolkadotMovements(json, address, withHashes ? _dotHashes : NoHashes);
+            var oldest = blocks.Count == 0 ? MovementLedger.Unconfirmed : blocks.Min();
+            return new MovementPage(movements, oldest, blocks.Count >= limit);
+        }, moved => PolkadotRow(moved, explorerHost), ct);
+
+    private static readonly IReadOnlyDictionary<(long, long), string> NoHashes = new Dictionary<(long, long), string>();
+    private readonly ConcurrentDictionary<(long, long), string> _dotHashes = new();
+    private int _dotExtrinsicPages;
+    private long _dotExtrinsicsDownTo = long.MaxValue;
+
+    /// <summary>Reads extrinsic pages until they reach as far back as the transfers they are to name.</summary>
+    private async Task ReadStatescanHashesAsync(
+        string host, string who, int limit, long back, bool newest, CancellationToken ct)
+    {
         try
         {
-            using var transfers = await Http.GetAsync($"{StatescanAssetHub}/accounts/{who}/transfers?page=0&page_size={limit}", ct);
-            if (transfers.IsSuccessStatusCode)
+            for (var i = 0; i < 5; i++)
             {
-                // The account's own extrinsics carry the hashes its sends were submitted under — what the
-                // Send screen links to — so a payment made here and read back from the chain is one row.
-                IReadOnlyDictionary<(long, long), string> hashes = new Dictionary<(long, long), string>();
-                try
-                {
-                    using var extrinsics = await Http.GetAsync($"{StatescanAssetHub}/accounts/{who}/extrinsics?page=0&page_size={limit}", ct);
-                    if (extrinsics.IsSuccessStatusCode) hashes = ParseStatescanHashes(await extrinsics.Content.ReadAsStringAsync(ct));
-                }
-                catch (Exception) when (!ct.IsCancellationRequested)
-                {
-                    // Without hashes the rows still show, linked by block and position.
-                }
-
-                rows.AddRange(ParsePolkadot(await transfers.Content.ReadAsStringAsync(ct), address, hashes, "https://assethub-polkadot.subscan.io"));
+                // The newest page at every refresh, for what was sent since; after that only what is missing.
+                var page = newest && i == 0 ? 0 : _dotExtrinsicPages;
+                if (!(newest && i == 0) && _dotExtrinsicsDownTo <= back) return;
+                using var res = await Http.GetAsync($"{host}/accounts/{who}/extrinsics?page={page}&page_size={limit}", ct);
+                if (!res.IsSuccessStatusCode) return;
+                var json = await res.Content.ReadAsStringAsync(ct);
+                foreach (var (key, hash) in ParseStatescanHashes(json)) _dotHashes[key] = hash;
+                if (PolkadotBlocks(json) is not { } blocks) return;
+                if (page == _dotExtrinsicPages) _dotExtrinsicPages++;
+                _dotExtrinsicsDownTo = blocks.Count < limit ? 0 : Math.Min(_dotExtrinsicsDownTo, blocks.Min());
             }
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            // best effort, like every history source
+            // Without hashes the rows still show, linked by block and position.
         }
+    }
 
-        try
-        {
-            using var relay = await Http.GetAsync($"{StatescanRelay}/accounts/{who}/transfers?page=0&page_size={limit}", ct);
-            if (relay.IsSuccessStatusCode)
-                rows.AddRange(ParsePolkadot(await relay.Content.ReadAsStringAsync(ct), address,
-                    new Dictionary<(long, long), string>(), "https://polkadot.subscan.io"));
-        }
-        catch (Exception) when (!ct.IsCancellationRequested)
-        {
-        }
-
-        return rows.OrderByDescending(r => r.UnixMs).ToList();
+    /// <summary>The block of every entry of a Statescan page; null when the answer holds no list.</summary>
+    private static List<long>? PolkadotBlocks(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+            !doc.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return null;
+        return items.EnumerateArray()
+            .Select(t => t.TryGetProperty("indexer", out var indexer) ? Long(indexer, "blockHeight") : 0)
+            .ToList();
     }
 
     private const decimal PlanckPerDot = 10_000_000_000m;
@@ -524,9 +760,15 @@ public sealed class AccountHistoryClient
     /// A row links to Subscan by the extrinsic's hash when this account signed it, else by block-index.
     /// </summary>
     public static List<ChainTx> ParsePolkadot(string json, string me,
-        IReadOnlyDictionary<(long Block, long Index), string> hashes, string explorerHost)
+        IReadOnlyDictionary<(long Block, long Index), string> hashes, string explorerHost) =>
+        ParsePolkadotMovements(json, me, hashes)
+            .Select(m => PolkadotRow(new NetMovement(m.Hash, m.Asset, m.Value, m.UnixMs, m.Counterparty), explorerHost))
+            .ToList();
+
+    private static List<Movement> ParsePolkadotMovements(
+        string json, string me, IReadOnlyDictionary<(long, long), string> hashes)
     {
-        var list = new List<ChainTx>();
+        var list = new List<Movement>();
         using var doc = JsonDocument.Parse(json);
         if (!doc.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return list;
 
@@ -538,22 +780,26 @@ public sealed class AccountHistoryClient
             var incoming = to == me && from != me;
             if (!incoming && !(from == me && to != me)) continue;
 
-            if (!decimal.TryParse(Str(t, "balance"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var planck) || planck <= 0)
+            if (!BigInteger.TryParse(Str(t, "balance"), NumberStyles.None, CultureInfo.InvariantCulture, out var planck) || planck <= 0)
                 continue;
 
             if (!t.TryGetProperty("indexer", out var indexer)) continue;
             var block = Long(indexer, "blockHeight");
             var index = Long(indexer, "extrinsicIndex");
-            var ts = Long(indexer, "blockTime");
 
             var id = hashes.TryGetValue((block, index), out var hash) ? hash : $"{block}-{index}";
-            var dot = (planck / PlanckPerDot).ToString("0.##########", CultureInfo.InvariantCulture);
-            list.Add(new ChainTx(incoming ? "Received" : "Sent", "DOT", dot, incoming ? from : to, ts,
-                $"{explorerHost}/extrinsic/{id}", id));
+            // Which transfer this is, so that reading a page twice counts it once.
+            var key = $"{block}-{index}-{Long(indexer, "eventIndex")}-{from}-{to}-{planck}";
+            list.Add(new Movement(id, "DOT", key, incoming ? planck : -planck, block, Long(indexer, "blockTime"), incoming ? from : to));
         }
 
         return list;
     }
+
+    private static ChainTx PolkadotRow(NetMovement moved, string explorerHost) => new(
+        moved.Moved.Sign > 0 ? "Received" : "Sent", "DOT",
+        ((decimal)BigInteger.Abs(moved.Moved) / PlanckPerDot).ToString("0.##########", CultureInfo.InvariantCulture),
+        moved.Counterparty, moved.UnixMs, $"{explorerHost}/extrinsic/{moved.Hash}", moved.Hash);
 
     /// <summary>(block, extrinsic index) → hash, from a Statescan <c>/accounts/{address}/extrinsics</c> page.</summary>
     public static IReadOnlyDictionary<(long, long), string> ParseStatescanHashes(string json)
@@ -580,6 +826,18 @@ public sealed class AccountHistoryClient
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String
             ? p.GetString() ?? ""
             : "";
+
+    /// <summary>A figure or a word, whichever the server wrote it as.</summary>
+    private static string Text(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var p)
+            ? p.ValueKind == JsonValueKind.String ? p.GetString() ?? "" : p.ValueKind == JsonValueKind.Number ? p.GetRawText() : ""
+            : "";
+
+    private static bool True(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.True;
+
+    private static bool False(JsonElement e, string name) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.False;
 
     private static long Long(JsonElement e, string name)
     {

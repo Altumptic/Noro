@@ -82,7 +82,7 @@ public sealed class ElectrumServerTests : IDisposable
         Assert.Equal(new ExplorerUtxo(wallet.Change.TxId, 1, 60_000, true), coin);
 
         var own = new HashSet<string> { wallet.Address };
-        var history = await new OnChainHistoryClient().GetEsploraAsync(server.Url, wallet.Address, own, symbol, "https://x/", default);
+        var history = (await new OnChainHistoryClient().GetEsploraAsync(server.Url, wallet.Address, own, symbol, "https://x/", default)).Rows;
         Assert.Equal(2, history.Count);
         Assert.Equal(("Sent", "0.0003"), (history[0].Kind, history[0].Amount));        // newest first; what left the wallet, not the change
         Assert.Equal(("Received", "0.001"), (history[1].Kind, history[1].Amount));

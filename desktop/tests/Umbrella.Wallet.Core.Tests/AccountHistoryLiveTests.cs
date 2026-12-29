@@ -22,7 +22,7 @@ public sealed class AccountHistoryLiveTests
     public async Task Xrp_history_reads_real_payments()
     {
         Online();
-        var rows = await new AccountHistoryClient().GetXrpAsync("rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh", limit: 10);
+        var rows = (await new AccountHistoryClient().GetXrpAsync("rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh", limit: 10)).Rows;
         Assert.NotEmpty(rows);
         Assert.All(rows, r => Assert.Equal("XRP", r.Asset));
         Assert.All(rows, r => Assert.True(r.UnixMs > new DateTimeOffset(2020, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds()));
@@ -32,7 +32,7 @@ public sealed class AccountHistoryLiveTests
     public async Task Stellar_history_reads_real_payments()
     {
         Online();
-        var rows = await new AccountHistoryClient().GetStellarAsync("GAHK7EEG2WWHVKDNT4CEQFZGKF2LGDSW2IVM4S5DP42RBW3K6BTODB4A", limit: 10);
+        var rows = (await new AccountHistoryClient().GetStellarAsync("GAHK7EEG2WWHVKDNT4CEQFZGKF2LGDSW2IVM4S5DP42RBW3K6BTODB4A", limit: 10)).Rows;
         Assert.NotEmpty(rows);
         Assert.All(rows, r => Assert.Equal("XLM", r.Asset));
     }
@@ -43,7 +43,7 @@ public sealed class AccountHistoryLiveTests
         Online();
         // An exchange account with frequent plain transfers — including amounts past what a decimal holds
         // in yocto, which is the case the parser has to scale rather than drop.
-        var rows = await new AccountHistoryClient().GetNearAsync("binance1.near", limit: 10);
+        var rows = (await new AccountHistoryClient().GetNearAsync("binance1.near", limit: 10)).Rows;
         Assert.NotEmpty(rows);
         Assert.All(rows, r => Assert.Equal("NEAR", r.Asset));
         Assert.All(rows, r => Assert.StartsWith("https://nearblocks.io/txns/", r.Explorer));
@@ -55,7 +55,7 @@ public sealed class AccountHistoryLiveTests
         Online();
         // An account with seven known sends going back to 2022 (height 12930884). A pruned server answered
         // with none of them — or four — depending on which machine behind its address took the request.
-        var rows = await new AccountHistoryClient().GetCosmosAsync("cosmos19rl4cm2hmr8afy4kldpxz3fka4jguq0auqdal4");
+        var rows = (await new AccountHistoryClient().GetCosmosAsync("cosmos19rl4cm2hmr8afy4kldpxz3fka4jguq0auqdal4")).Rows;
         Assert.Contains(rows, r => r.Kind == "Sent" && r.Hash.StartsWith("5CC770CE67", StringComparison.Ordinal) && r.UnixMs < new DateTimeOffset(2023, 1, 1, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds());
         Assert.Contains(rows, r => r.Kind == "Received");
         Assert.All(rows, r => Assert.Equal("ATOM", r.Asset));
@@ -71,7 +71,7 @@ public sealed class AccountHistoryLiveTests
         Online();
         var (network, api, asset, explorer) = OnChainHistoryClient.EvmSideHistory[which];
         // A widely used public address with activity on every one of these networks.
-        var rows = await new OnChainHistoryClient().GetEvmAsync("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", api, asset, explorer);
+        var rows = (await new OnChainHistoryClient().GetEvmAsync("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", api, asset, explorer)).Rows;
         Assert.True(rows.Count > 0, $"{network}: no rows from {api}");
         Assert.All(rows, r => Assert.Equal(asset, r.Asset));
         Assert.All(rows, r => Assert.StartsWith(explorer, r.Explorer));
@@ -90,7 +90,7 @@ public sealed class AccountHistoryLiveTests
         var busy = network == "Polygon"
             ? "0xF977814e90dA44bFA03b6295A0616a897441aceC"
             : "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF";
-        var rows = await new OnChainHistoryClient().GetEvmEventsAsync(busy, chain, asset, explorer);
+        var rows = (await new OnChainHistoryClient().GetEvmEventsAsync(busy, chain, asset, explorer)).Rows;
         Assert.True(rows.Count > 0, $"{network}: no rows from 3xpl's {chain}");
         Assert.All(rows, r => Assert.Equal(asset, r.Asset));
         Assert.All(rows, r => Assert.StartsWith(explorer, r.Explorer));
@@ -101,7 +101,7 @@ public sealed class AccountHistoryLiveTests
     public async Task Polkadot_history_reads_asset_hub_and_the_relay_chain()
     {
         Online();
-        var rows = await new AccountHistoryClient().GetPolkadotAsync("15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5", limit: 10);
+        var rows = (await new AccountHistoryClient().GetPolkadotAsync("15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5", limit: 10)).Rows;
         Assert.Contains(rows, r => r.Explorer.StartsWith("https://assethub-polkadot.subscan.io/extrinsic/", StringComparison.Ordinal));
         Assert.Contains(rows, r => r.Explorer.StartsWith("https://polkadot.subscan.io/extrinsic/", StringComparison.Ordinal));
         // Its own sends on Asset Hub link by the hash they were submitted under, as the Send screen does.

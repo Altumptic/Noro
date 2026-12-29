@@ -32,8 +32,8 @@ public sealed class ElectrumLiveTests(ITestOutputHelper output)
 
         var own = new HashSet<string> { Address };
         var client = new OnChainHistoryClient();
-        var x = await client.GetEsploraAsync(Electrum, Address, own, "BTC", "", default);
-        var y = await client.GetEsploraAsync(Esplora, Address, own, "BTC", "", default);
+        var x = (await client.GetEsploraAsync(Electrum, Address, own, "BTC", "", default)).Rows;
+        var y = (await client.GetEsploraAsync(Esplora, Address, own, "BTC", "", default)).Rows;
         Assert.NotEmpty(x);
         Assert.Equal(y.Select(t => (t.Hash, t.Kind, t.Amount)).Order(), x.Select(t => (t.Hash, t.Kind, t.Amount)).Order());
         output.WriteLine($"{a.Count} coins, {x.Count} transactions agree");

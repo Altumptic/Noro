@@ -39,7 +39,7 @@ public sealed class OlderHistoryTests : IDisposable
         });
         var client = new OnChainHistoryClient();
 
-        Assert.Equal(25, (await client.GetEsploraAsync(server.Root, Me, "BTC", "https://x/")).Count);
+        Assert.Equal(25, (await client.GetEsploraAsync(server.Root, Me, "BTC", "https://x/")).Rows.Count);
         Assert.True(client.HasOlder);
         Assert.Single(asked);   // nothing older is asked for before the user asks
 

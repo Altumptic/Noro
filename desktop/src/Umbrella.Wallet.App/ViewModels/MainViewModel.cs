@@ -1375,8 +1375,22 @@ public partial class MainViewModel : ViewModelBase
     private readonly WatchAddressStore _watchStore = new();
     private readonly ActivityStore _activityStore = new();
     private readonly AddressBookStore _addressBook = new();
-    /// <summary>Replaced at every unlock: it remembers where each source's history stopped, for one wallet's addresses.</summary>
-    private OnChainHistoryClient _history = new();
+    /// <summary>
+    /// What reads this wallet's history, and where each source's pages stopped. Replaced whenever a wallet is
+    /// opened or closed (<see cref="StartHistory"/>): a page cursor is a question about one wallet's addresses,
+    /// and must never be asked, or its answer kept, under another's.
+    /// </summary>
+    private WalletHistory _history = new();
+
+    /// <summary>Tests hand in readers that answer without a network.</summary>
+    public Func<WalletHistory>? HistoryForTest { get; set; }
+
+    private void StartHistory()
+    {
+        _history.Close();   // what the last wallet was still asking stops
+        _history = HistoryForTest?.Invoke() ?? new WalletHistory();
+        HistoryStaleCoins = string.Empty;
+    }
     // Latest fetched USD prices, snapshotted on each live refresh, so the Send screen can show a fiat
     // equivalent for the amount without re-fetching (roadmap §4).
     private IReadOnlyDictionary<string, (decimal Usd, decimal Change24h)> _priceUsd =
@@ -3509,7 +3523,7 @@ public partial class MainViewModel : ViewModelBase
     {
         Activity.Clear();
         RecentActivity.Clear();
-        _history = new OnChainHistoryClient();
+        StartHistory();
         _onChainRows.Clear();       // fetched chain history too — it re-pulls on the next Refresh
         _activityStore.Clear();
         _swapStore.Clear();
@@ -3612,6 +3626,7 @@ public partial class MainViewModel : ViewModelBase
         _unlockedPassphrase = "";        // forget the hidden-wallet passphrase
         _deriver.ActivePassphrase = "";  // and reset derivation back to the base wallet
         _dataKey = null;                 // this wallet's records close with it
+        StartHistory();                  // and so do its history pages
         WatchAddresses.Clear();
         _otherWalletBalances.Clear();
         SetSessionPassword(null);
@@ -6184,7 +6199,7 @@ public partial class MainViewModel : ViewModelBase
         PushActivity("Security", "Vault", "unlocked", "this device", "now");
         timings.Mark("swaps-and-log");
         _onChainRows.Clear();
-        _history = new OnChainHistoryClient();
+        StartHistory();
         HistorySynced = false; // this wallet's history hasn't been pulled yet → show "loading", not "empty"
         if (!_isTonWallet && !_isMoneroWallet) _ = LoadOnChainHistoryAsync(); // real on-chain history across the user's addresses
         else _ = LoadTxNotesAsync();   // no history read to bring them in: this wallet's notes, for its own rows

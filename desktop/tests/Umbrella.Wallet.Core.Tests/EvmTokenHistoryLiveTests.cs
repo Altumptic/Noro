@@ -31,7 +31,7 @@ public sealed class EvmTokenHistoryLiveTests
         PublicHttp.SetRequireProxy(false);
         ChainEndpoints.ClearAll();
 
-        var rows = await new OnChainHistoryClient().GetEvmTokenHistoryAsync(
+        var (rows, _) = await new OnChainHistoryClient().GetEvmTokenHistoryAsync(
             Relayer, network, [new OnChainHistoryClient.HeldToken(usdc, "USDC", 6)]);
 
         Assert.True(rows.Count > 0, $"{network}: no USDC rows");

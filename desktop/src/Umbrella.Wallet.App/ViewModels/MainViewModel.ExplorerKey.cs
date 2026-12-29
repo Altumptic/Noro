@@ -38,6 +38,7 @@ public partial class MainViewModel
     private void LoadExplorerKey(string secret)
     {
         _keyedOk.Clear();
+        _history.ForgetKeyedPages();   // pages asked with the old key are not asked again with it
         _explorerKey = ExplorerKeys.Load(ExplorerKeyWalletId, secret);
         HasExplorerKey = _explorerKey is not null;
         ExplorerKeyStatus = string.Empty;
@@ -48,6 +49,7 @@ public partial class MainViewModel
     {
         _explorerKey = null;
         _keyedOk.Clear();
+        _history.ForgetKeyedPages();   // pages asked with the old key are not asked again with it
         HasExplorerKey = false;
         ExplorerKeyInput = string.Empty;
         ExplorerKeyStatus = string.Empty;
@@ -71,7 +73,7 @@ public partial class MainViewModel
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            refusal = await _history.CheckEtherscanKeyAsync(key, 1, cts.Token);
+            refusal = await _history.Chains.CheckEtherscanKeyAsync(key, 1, cts.Token);
         }
         catch
         {
@@ -105,29 +107,39 @@ public partial class MainViewModel
     /// The history reads the key adds: native transfers on Fantom and Cronos and tokens on BNB Chain,
     /// where the wallet holds something. A network counts as read only once Etherscan answered for it.
     /// </summary>
-    private List<Task<IReadOnlyList<ChainTx>>> KeyedHistoryReads(string address, HashSet<string> heldNetworks)
+    private List<(string Coin, Task<HistoryRead> Read)> KeyedHistoryReads(string address, HashSet<string> heldNetworks)
     {
-        var reads = new List<Task<IReadOnlyList<ChainTx>>>();
+        var reads = new List<(string Coin, Task<HistoryRead> Read)>();
         if (_explorerKey is not { } apiKey) return reads;
+        var history = _history;
 
-        async Task<IReadOnlyList<ChainTx>> Marked(string mark, Task<IReadOnlyList<ChainTx>?> read)
+        // A network the key has never read is named as a gap already; only one that used to answer is
+        // "not refreshed" when it stops.
+        void Marked(string mark, string coin, Task<HistoryRead> read)
         {
-            var rows = await read;
-            if (rows is null) return [];
-            _keyedOk.Add(mark);
-            return rows;
+            reads.Add((_keyedOk.Contains(mark) ? coin : string.Empty, Remember(mark, read)));
+        }
+
+        async Task<HistoryRead> Remember(string mark, Task<HistoryRead> pending)
+        {
+            var read = await pending;
+            if (read.Complete) _keyedOk.Add(mark);
+            return read;
         }
 
         foreach (var network in new[] { "Fantom", "Cronos" })
             if (heldNetworks.Contains(network))
-                reads.Add(Marked(network, _history.GetKeyedNativeAsync(apiKey, network, address)));
+                Marked(network, network, history.Chains.GetKeyedNativeAsync(apiKey, network, address, history.Closed));
 
         var bscTokens = Accounts.ToArray()
             .Where(a => a.Derivation == "ERC20 on BSC" && a.Contract.Length > 0 && a.Amount > 0 && !a.IsSuspectedSpam)
             .Select(a => new OnChainHistoryClient.HeldToken(a.Contract, a.Symbol, a.TokenDecimals))
             .ToList();
         if (bscTokens.Count > 0)
-            reads.Add(Marked("BSC:tokens", _history.GetKeyedTokensAsync(apiKey, "BSC", address, bscTokens)));
+        {
+            Marked("BSC:tokens", $"{string.Join(", ", bscTokens.Select(t => t.Symbol).Distinct())} (BSC)",
+                history.Chains.GetKeyedTokensAsync(apiKey, "BSC", address, bscTokens, history.Closed));
+        }
 
         return reads;
     }

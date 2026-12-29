@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text.Json;
+
 namespace Umbrella.Wallet.Infrastructure.Network;
 
 /// <summary>
@@ -71,4 +75,65 @@ public static class ThreeXpl
 
         return null;
     }
+
+    // --- What changed an address's balance ------------------------------------------------------------
+
+    /// <summary>
+    /// One page of the changes to an address's balance in one module: page 0 is the newest, 1, 2, … the ones
+    /// behind it. Behind the first page the API wants the module named and the number negative (page=-1);
+    /// without the minus it counts from the oldest (checked 2026-12-23). Null when there was no answer.
+    /// </summary>
+    internal static async Task<MovementPage?> EventsAsync(
+        HttpClient http, string chain, string module, string address, int limit, int page,
+        Func<JsonElement, Movement?> take, CancellationToken ct)
+    {
+        var url = $"{Root}/{chain}/address/{Uri.EscapeDataString(address)}?data=events&from={module}&limit={limit}" +
+                  (page > 0 ? $"&page=-{page}" : "");
+        var json = await GetAsync(http, url, ct);   // one at a time: it refuses a burst
+        return json is null ? null : ParseEvents(json, module, limit, take);
+    }
+
+    /// <summary>The events of <paramref name="module"/> in an answer; null when it carries no such list.</summary>
+    /// <param name="take">The change an event is, or null when it is not one to count.</param>
+    internal static MovementPage? ParseEvents(string json, string module, int limit, Func<JsonElement, Movement?> take)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+            !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
+            !data.TryGetProperty("events", out var events) || events.ValueKind != JsonValueKind.Object ||
+            !events.TryGetProperty(module, out var list) || list.ValueKind != JsonValueKind.Array)
+            return null;
+
+        var movements = new List<Movement>();
+        var oldest = MovementLedger.Unconfirmed;
+        foreach (var e in list.EnumerateArray())
+        {
+            oldest = Math.Min(oldest, Block(e));
+            if (take(e) is { } movement) movements.Add(movement);
+        }
+
+        return new MovementPage(movements, oldest, list.GetArrayLength() >= limit);
+    }
+
+    /// <summary>An event as a change in <paramref name="asset"/>; null for a failed one or one that says no amount.</summary>
+    internal static Movement? Movement(JsonElement e, string asset)
+    {
+        if (e.TryGetProperty("failed", out var failed) && failed.ValueKind == JsonValueKind.True) return null;
+        var hash = Text(e, "transaction");
+        var effect = Text(e, "effect");
+        if (hash.Length == 0 ||
+            !BigInteger.TryParse(effect, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value)) return null;
+
+        var at = DateTimeOffset.TryParse(Text(e, "time"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time)
+            ? time.ToUnixTimeMilliseconds() : 0;
+        var index = e.TryGetProperty("sort_key", out var key) ? key.GetRawText() : "";
+        return new Movement(hash, asset, $"{hash}/{index}/{Text(e, "currency")}/{effect}", value, Block(e), at);
+    }
+
+    private static long Block(JsonElement e) =>
+        e.TryGetProperty("block", out var block) && block.ValueKind == JsonValueKind.Number && block.TryGetInt64(out var number) && number >= 0
+            ? number : MovementLedger.Unconfirmed;
+
+    private static string Text(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() ?? "" : "";
 }

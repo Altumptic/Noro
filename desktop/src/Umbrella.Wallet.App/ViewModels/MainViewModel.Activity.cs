@@ -161,11 +161,36 @@ public partial class MainViewModel
     /// <summary>"DOGE, ZEC" — the coins this wallet holds whose history is not read.</summary>
     [ObservableProperty] private string _historyGapCoins = string.Empty;
 
-    public bool HasHistoryGaps => HistoryGapCoins.Length > 0;
+    public bool HasHistoryGaps => HistoryGapCoins.Length > 0 || HasHistoryStale;
 
-    /// <summary>The sentence shown under the Activity header, naming those coins.</summary>
-    public string HistoryGapNote =>
-        HasHistoryGaps ? string.Format(Loc.Instance["activity.partial"], HistoryGapCoins) : string.Empty;
+    /// <summary>
+    /// The note shown under the Activity header: the coins whose history is not read at all, and below them
+    /// the ones nobody answered about last time.
+    /// </summary>
+    public string HistoryGapNote => string.Join('\n', new[]
+    {
+        HistoryGapCoins.Length > 0 ? string.Format(Loc.Instance["activity.partial"], HistoryGapCoins) : string.Empty,
+        HistoryStaleNote,
+    }.Where(line => line.Length > 0));
+
+    /// <summary>
+    /// "ETH, XRP": coins whose explorers did not answer at the last read. What was read before is still listed;
+    /// without saying so, "nobody answered" looks exactly like "nothing new happened".
+    /// </summary>
+    [ObservableProperty] private string _historyStaleCoins = string.Empty;
+
+    public bool HasHistoryStale => HistoryStaleCoins.Length > 0;
+
+    public string HistoryStaleNote =>
+        HasHistoryStale ? string.Format(Loc.Instance["activity.stale"], HistoryStaleCoins) : string.Empty;
+
+    partial void OnHistoryStaleCoinsChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasHistoryStale));
+        OnPropertyChanged(nameof(HistoryStaleNote));
+        OnPropertyChanged(nameof(HasHistoryGaps));
+        OnPropertyChanged(nameof(HistoryGapNote));
+    }
 
     partial void OnHistoryGapCoinsChanged(string value)
     {
@@ -209,18 +234,8 @@ public partial class MainViewModel
     /// link, newest first — the single source the Activity screen renders and every filter narrows.</summary>
     private IEnumerable<ActivityRowViewModel> MergedActivity()
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var merged = new List<ActivityRowViewModel>();
-        foreach (var row in Activity)
-        {
-            if (row.Explorer is { Length: > 0 } ex) seen.Add(ex);
-            merged.Add(row);
-        }
-        foreach (var row in _onChainRows)
-        {
-            if (row.Explorer is { Length: > 0 } ex && !seen.Add(ex)) continue;
-            merged.Add(row);
-        }
+        var merged = new List<ActivityRowViewModel>(Activity);
+        merged.AddRange(ChainRowsNotLoggedHere(Activity));
 
         // Newest first across BOTH sources. The local events were listed first and the chain's after
         // them, so a September unlock sat above an October transfer. A row with no timestamp (written
@@ -352,8 +367,8 @@ public partial class MainViewModel
     public bool CanLoadOlder => IsUnlocked && ActivityNotShown == 0 && !HistoryLoading && _history.HasOlder;
 
     /// <summary>
-    /// One page further back in every source that has one (Bitcoin, Litecoin on an own server, Ethereum, TRON).
-    /// Only on this press: each page is another question about the address.
+    /// One page further back in every source that has one. Only on this press: each page is another question
+    /// about the address.
     /// </summary>
     [RelayCommand]
     private async Task LoadOlderHistoryAsync()
@@ -362,18 +377,23 @@ public partial class MainViewModel
         var epoch = _lockEpoch;
         var load = ++_historyLoad;
         var dataKey = _dataKey;
+        var history = _history;
         HistoryLoading = true;
         try
         {
-            var (older, complete) = await _history.ReadOlderAsync();
-            if (epoch != _lockEpoch) return;
+            var (older, complete) = await history.ReadOlderAsync();
+            if (epoch != _lockEpoch || history != _history) return;
             var kept = dataKey is null ? [] : await Task.Run(() => _historyStore.Load(dataKey));
-            if (epoch != _lockEpoch) return;
+            if (epoch != _lockEpoch || history != _history) return;
             var all = HistoryStore.Merge(older, kept);
             if (dataKey is not null) _historyStore.Save(dataKey, all);
             _activityShown += older.Count;
             ShowOnChainHistory(all);
             if (!complete) ShowToast(Loc.Instance["activity.olderFail"], isError: true);
+        }
+        catch (OperationCanceledException) when (history.Closed.IsCancellationRequested)
+        {
+            // The wallet was closed while its pages were being read.
         }
         finally
         {
@@ -386,19 +406,19 @@ public partial class MainViewModel
     private void RebuildTransactions()
     {
         Transactions.Clear();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in Activity.Where(a => a.IsTransaction))
-        {
-            Transactions.Add(row);
-            if (row.Explorer is { Length: > 0 } ex) seen.Add(ex);
-        }
+        var local = Activity.Where(a => a.IsTransaction).ToList();
+        foreach (var row in local) Transactions.Add(row);
         // Real on-chain history for the user's own addresses — skip any already logged locally.
-        foreach (var row in _onChainRows)
-        {
-            if (row.Explorer is { Length: > 0 } ex && !seen.Add(ex)) continue;
-            Transactions.Add(row);
-        }
+        foreach (var row in ChainRowsNotLoggedHere(local)) Transactions.Add(row);
         OnPropertyChanged(nameof(HasTransactions));
+    }
+
+    /// <summary>The chain's rows, without those whose transaction this wallet logged itself.</summary>
+    private IEnumerable<ActivityRowViewModel> ChainRowsNotLoggedHere(IEnumerable<ActivityRowViewModel> local)
+    {
+        var logged = local.Where(r => r.Explorer is { Length: > 0 })
+            .Select(r => r.Explorer!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return _onChainRows.Where(r => r.Explorer is not { Length: > 0 } link || !logged.Contains(link));
     }
 
     /// <summary>Fetches real on-chain transaction history for the user's own addresses, so transactions
@@ -406,16 +426,19 @@ public partial class MainViewModel
     /// address (not just #0, so funds received on a rotated address still show), plus ETH and TRON
     /// (TRC-20 incl. USDT). Best-effort and keyless; runs through the same Tor/proxy route as balances,
     /// and is deduped by explorer link so a tx seen on two of the user's addresses appears once.</summary>
-    /// <summary>History for the account chains XRP and XLM, from the servers their balances use.</summary>
-    private readonly AccountHistoryClient _accountHistory = new();
-
-    private async Task LoadOnChainHistoryAsync()
+    /// <returns>
+    /// The coins nobody answered about, "" when every source did. Null when there is nothing to tell the user:
+    /// no wallet, or the one this read was for is no longer open.
+    /// </returns>
+    private async Task<string?> LoadOnChainHistoryAsync()
     {
-        if (string.IsNullOrEmpty(_unlockedMnemonic)) return;
+        if (string.IsNullOrEmpty(_unlockedMnemonic)) return null;
         // The wallet this load is for. It runs for seconds, fire-and-forget; if the wallet is locked or
         // switched meanwhile, its rows belong to a wallet no longer on screen and are not written.
         var epoch = _lockEpoch;
+        var history = _history;
         var load = ++_historyLoad;
+        string? stale = null;
         // Decrypt this wallet's private transaction notes first, so each row is built with its note.
         await LoadTxNotesAsync();
         HistoryLoading = true;
@@ -430,7 +453,7 @@ public partial class MainViewModel
             // answer this time: a server that is rate-limiting today must not make last month vanish.
             // Decrypting up to 3,000 kept rows is done off the UI thread too.
             var kept = dataKey is null ? [] : await Task.Run(() => _historyStore.Load(dataKey));
-            if (epoch != _lockEpoch) return;
+            if (epoch != _lockEpoch || history != _history) return null;
             if (_onChainRows.Count == 0 && kept.Count > 0)
             {
                 ShowOnChainHistory(kept);
@@ -442,7 +465,7 @@ public partial class MainViewModel
             // Every chain is read at the same time. One after another, the list waited for the SUM of
             // every explorer's round-trip (a dozen of them, more over Tor); together it waits for the
             // slowest one.
-            var reads = new List<Task<IReadOnlyList<ChainTx>>>();
+            var reads = new List<(string Coin, Task<HistoryRead> Read)>();
 
             // A watch-only wallet (H.5) reads what it watches; there is no phrase to derive from.
             if (IsWatchWallet) reads.AddRange(WatchHistoryReads(knownSolana));
@@ -468,13 +491,17 @@ public partial class MainViewModel
                         }
                         catch
                         {
-                            // this coin's history is not read this time
+                            list.Add((sym, null!));   // not read this time, and said so below
                         }
                     }
                     return list;
                 });
-                if (epoch != _lockEpoch) return;   // locked or switched while the scripts were derived
-                foreach (var (sym, plan) in plans) reads.Add(UtxoHistoryRead(sym, plan));
+                if (epoch != _lockEpoch || history != _history) return null;   // locked or switched while the scripts were derived
+                foreach (var (sym, plan) in plans)
+                {
+                    if (plan is not null) reads.Add(UtxoHistoryRead(sym, plan));
+                    else if (!_isTonWallet && !_isMoneroWallet) reads.Add((sym, Task.FromResult(HistoryRead.NoAnswer)));
+                }
 
                 // Off the UI thread, like the plans above.
                 var addresses = await Task.Run(() => SingleAddressChains.Append(ChainId.Eth).Distinct().ToDictionary(c => c, chain =>
@@ -482,7 +509,7 @@ public partial class MainViewModel
                     try { return _deriver.DeriveReceiveAddress(mnemonic, chain).Address; }
                     catch { return null; }
                 }));
-                if (epoch != _lockEpoch) return;
+                if (epoch != _lockEpoch || history != _history) return null;
 
                 // The single-address chains, each from the server its balance comes from.
                 foreach (var single in SingleAddressChains)
@@ -492,7 +519,7 @@ public partial class MainViewModel
                 }
                 if (addresses[ChainId.Eth] is { Length: > 0 } eth)
                 {
-                    reads.Add(_history.GetEthereumAsync(eth));
+                    reads.Add(("ETH", history.Chains.GetEthereumAsync(eth, history.Closed)));
                     // The other EVM networks with a keyless indexer — only where this wallet holds something,
                     // so each indexer learns the 0x address only for a network it is used on.
                     var held = Accounts.ToArray()
@@ -500,11 +527,13 @@ public partial class MainViewModel
                         .Select(a => a.Chain)
                         .ToHashSet(StringComparer.OrdinalIgnoreCase);
                     foreach (var (network, api, asset, explorer) in OnChainHistoryClient.EvmSideHistory)
-                        if (held.Contains(network)) reads.Add(_history.GetEvmAsync(eth, api, asset, explorer));
+                        if (held.Contains(network))
+                            reads.Add((SideCoin(network, asset), history.Chains.GetEvmAsync(eth, api, asset, explorer, history.Closed)));
                     // Base, Arbitrum, Linea, BNB Chain, Polygon: no Etherscan-shaped indexer answers without
                     // a key, 3xpl does — under the same rule, only where something is held.
                     foreach (var (network, chain, asset, explorer) in OnChainHistoryClient.EvmSideEvents)
-                        if (held.Contains(network)) reads.Add(_history.GetEvmEventsAsync(eth, chain, asset, explorer));
+                        if (held.Contains(network))
+                            reads.Add((SideCoin(network, asset), history.Chains.GetEvmEventsAsync(eth, chain, asset, explorer, history.Closed)));
 
                     // Tokens (roadmap N.15): per network, the transfers of the tokens Holdings shows — their
                     // contracts only, never a folded-away look-alike — under the same rule: only where held.
@@ -516,7 +545,8 @@ public partial class MainViewModel
                         var tokens = network
                             .Select(a => new OnChainHistoryClient.HeldToken(a.Contract, a.Symbol, a.TokenDecimals))
                             .ToList();
-                        reads.Add(_history.GetEvmTokenHistoryAsync(eth, network.Key, tokens));
+                        reads.Add(($"{string.Join(", ", tokens.Select(t => t.Symbol).Distinct())} ({network.Key})",
+                            history.Chains.GetEvmTokenHistoryAsync(eth, network.Key, tokens, history.Closed)));
                     }
 
                     // Where nothing answers without a key, the user's own (N.15).
@@ -524,11 +554,16 @@ public partial class MainViewModel
                 }
             }
 
-            var fresh = new List<ChainTx>();
-            foreach (var batch in await Task.WhenAll(reads.Select(QuietRead))) fresh.AddRange(batch);
+            var answers = await Task.WhenAll(reads.Select(r => QuietRead(r.Read)));
+            var fresh = answers.SelectMany(a => a.Rows).ToList();
             RefreshHistoryCoverage();   // a keyed read that answered takes its network off the list
 
-            if (epoch != _lockEpoch) return;
+            if (epoch != _lockEpoch || history != _history) return null;
+            stale = string.Join(", ", reads.Zip(answers)
+                .Where(x => !x.Second.Complete && x.First.Coin.Length > 0)
+                .Select(x => x.First.Coin)
+                .Distinct(StringComparer.OrdinalIgnoreCase));
+            if (load == _historyLoad) HistoryStaleCoins = stale;
 
             // This read together with every earlier one, each transaction once.
             IReadOnlyList<ChainTx> all = [];
@@ -538,7 +573,9 @@ public partial class MainViewModel
                 if (dataKey is not null) _historyStore.Save(dataKey, all);
             });
             ShowOnChainHistory(all);
-            LastHistorySync = DateTime.Now.ToString("MMM d · HH:mm", Fx.Culture);
+            // The stamp says when something was last heard, not when something was last asked.
+            if (answers.Length == 0 || answers.Any(a => a.Complete || a.Rows.Count > 0))
+                LastHistorySync = DateTime.Now.ToString("MMM d · HH:mm", Fx.Culture);
         }
         catch
         {
@@ -551,7 +588,12 @@ public partial class MainViewModel
             if (load == _historyLoad) HistoryLoading = false;
             if (epoch == _lockEpoch) HistorySynced = true;
         }
+
+        return stale;
     }
+
+    /// <summary>What a network read at the Ethereum address is called in the "not refreshed" note.</summary>
+    private static string SideCoin(string network, string asset) => asset == "ETH" ? $"ETH ({network})" : asset;
 
     /// <summary>The chains whose history is read at one address, each from the server its balance uses.</summary>
     private static readonly ChainId[] SingleAddressChains =
@@ -569,25 +611,31 @@ public partial class MainViewModel
     /// addresses, with itself as the only address that counts as its own. It used to fall through to
     /// nothing, and Activity stayed empty for an address with transfers (review on #169).
     /// </summary>
-    private List<Task<IReadOnlyList<ChainTx>>> SingleAddressHistoryReads(ChainId chain, string address, HashSet<string> knownSolana) => chain switch
+    private List<(string Coin, Task<HistoryRead> Read)> SingleAddressHistoryReads(ChainId chain, string address, HashSet<string> knownSolana)
     {
-        ChainId.Btc or ChainId.Ltc or ChainId.Bch or ChainId.Doge =>
-            [UtxoHistoryRead(UtxoSymbol(chain)!, new HistoryAddressPlan([address], new HashSet<string>(StringComparer.Ordinal) { address }))],
-        ChainId.Tron => [_history.GetTronTrc20Async(address), _history.GetTronNativeAsync(address)],
-        ChainId.Eth => [_history.GetEthereumAsync(address)],
-        ChainId.Ton => [_history.GetTonAsync(address)],
-        ChainId.Ada => [_history.GetCardanoAsync(address)],
-        ChainId.Sol => [_history.GetSolanaAsync(address, knownSolana)],
-        ChainId.Xrp => [_accountHistory.GetXrpAsync(address)],
-        ChainId.Xlm => [_accountHistory.GetStellarAsync(address)],
-        ChainId.Near => [_accountHistory.GetNearAsync(address)],
-        ChainId.Atom => [_accountHistory.GetCosmosAsync(address)],
-        ChainId.Dot => [_accountHistory.GetPolkadotAsync(address)],
-        ChainId.Nano => [_coinHistory.GetNanoAsync(address)],
-        ChainId.Dcr => [_coinHistory.GetDecredAsync([address])],
-        ChainId.Zec => [_coinHistory.GetZcashAsync(address)],
-        _ => [],
-    };
+        var history = _history;
+        var ct = history.Closed;
+        var coin = SymbolFor(chain);
+        return chain switch
+        {
+            ChainId.Btc or ChainId.Ltc or ChainId.Bch or ChainId.Doge =>
+                [UtxoHistoryRead(UtxoSymbol(chain)!, new HistoryAddressPlan([address], new HashSet<string>(StringComparer.Ordinal) { address }))],
+            ChainId.Tron => [(coin, history.Chains.GetTronTrc20Async(address, ct: ct)), (coin, history.Chains.GetTronNativeAsync(address, ct: ct))],
+            ChainId.Eth => [(coin, history.Chains.GetEthereumAsync(address, ct))],
+            ChainId.Ton => [(coin, history.Chains.GetTonAsync(address, ct: ct))],
+            ChainId.Ada => [(coin, history.Chains.GetCardanoAsync(address, ct: ct))],
+            ChainId.Sol => [(coin, history.Chains.GetSolanaAsync(address, knownSolana, ct: ct))],
+            ChainId.Xrp => [(coin, history.Accounts.GetXrpAsync(address, ct: ct))],
+            ChainId.Xlm => [(coin, history.Accounts.GetStellarAsync(address, ct: ct))],
+            ChainId.Near => [(coin, history.Accounts.GetNearAsync(address, ct: ct))],
+            ChainId.Atom => [(coin, history.Accounts.GetCosmosAsync(address, ct: ct))],
+            ChainId.Dot => [(coin, history.Accounts.GetPolkadotAsync(address, ct: ct))],
+            ChainId.Nano => [(coin, history.Coins.GetNanoAsync(address, ct: ct))],
+            ChainId.Dcr => [(coin, history.Coins.GetDecredAsync([address], ct: ct))],
+            ChainId.Zec => [(coin, history.Coins.GetZcashAsync(address, ct))],
+            _ => [],
+        };
+    }
 
     /// <summary>This wallet's on-chain history as read so far, kept between runs (see <see cref="HistoryStore"/>).</summary>
     private readonly HistoryStore _historyStore = new();
@@ -659,9 +707,6 @@ public partial class MainViewModel
         if (changed) PersistActivity();
     }
 
-    /// <summary>History for Nano, Decred, Dogecoin and transparent Zcash.</summary>
-    private readonly CoinHistoryClient _coinHistory = new();
-
     /// <summary>A UTXO chain's history, its used addresses one after another: the explorers behind
     /// these (mempool.space, litecoinspace, Haskoin) turn a burst from one client away.</summary>
     /// <summary>The symbol of a UTXO chain whose history is read address by address; null for any other.</summary>
@@ -671,52 +716,54 @@ public partial class MainViewModel
     };
 
     /// <summary>
-    /// One UTXO chain's history for a set of addresses, from the source its balance comes from.
-    /// BlockCypher (Dogecoin's source, and Litecoin's unless the user chose their own Esplora server)
-    /// answers a hundred keyless calls an hour: the first ten addresses, not every one.
+    /// One UTXO chain's history for a set of addresses, from the source its balance comes from. Dogecoin, and
+    /// Litecoin unless the user chose their own Esplora server, are asked about the first ten addresses, not
+    /// every one: their explorers allow few keyless requests.
     /// </summary>
-    private Task<IReadOnlyList<ChainTx>> UtxoHistoryRead(string symbol, HistoryAddressPlan plan) => symbol switch
+    private (string Coin, Task<HistoryRead> Read) UtxoHistoryRead(string symbol, HistoryAddressPlan plan) => (symbol, symbol switch
     {
-        "DOGE" => _coinHistory.GetDogecoinAsync(plan.Query.Take(10).ToList()),
+        "DOGE" => _history.Coins.GetDogecoinAsync(plan.Query.Take(10).ToList(), ct: _history.Closed),
         "LTC" when Umbrella.Wallet.Core.Safety.ChainEndpoints.OverrideFor("LTC") is null
-            => _coinHistory.GetLitecoinAsync(plan.Query.Take(10).ToList()),
+            => _history.Coins.GetLitecoinAsync(plan.Query.Take(10).ToList(), ct: _history.Closed),
         _ => ReadUtxoHistoryAsync(symbol, plan),
-    };
+    });
 
-    private async Task<IReadOnlyList<ChainTx>> ReadUtxoHistoryAsync(string symbol, HistoryAddressPlan plan)
+    private async Task<HistoryRead> ReadUtxoHistoryAsync(string symbol, HistoryAddressPlan plan)
     {
         var history = _history;   // this wallet's, even if another is opened before the last address is read
-        var all = new List<ChainTx>();
+        var parts = new List<HistoryRead>();
         foreach (var addr in plan.Query)
         {
-            all.AddRange(symbol switch
+            parts.Add(symbol switch
             {
-                "BTC" => await history.GetBitcoinAsync(addr, plan.Own),
-                "LTC" => await history.GetLitecoinAsync(addr, plan.Own),
-                _ => await history.GetBitcoinCashAsync(addr, plan.Own),
+                "BTC" => await history.Chains.GetBitcoinAsync(addr, plan.Own, history.Closed),
+                "LTC" => await history.Chains.GetLitecoinAsync(addr, plan.Own, history.Closed),
+                _ => await history.Chains.GetBitcoinCashAsync(addr, plan.Own, ct: history.Closed),
             });
         }
-        return all;
+        return HistoryRead.Together(parts);
     }
 
-    /// <summary>One history source that fails is one coin without rows, never the whole list.</summary>
-    private static async Task<IReadOnlyList<ChainTx>> QuietRead(Task<IReadOnlyList<ChainTx>> read)
+    /// <summary>One history source that fails is one coin not refreshed, never the whole list.</summary>
+    private static async Task<HistoryRead> QuietRead(Task<HistoryRead> read)
     {
         try { return await read; }
-        catch { return []; }
+        catch { return HistoryRead.NoAnswer; }
     }
 
     /// <summary>Counts history loads; only the newest one clears the loading flag.</summary>
     private int _historyLoad;
 
     /// <summary>User-triggered re-fetch of on-chain history, so the Activity feed and its last-sync
-    /// stamp can be refreshed on demand (roadmap §6). Best-effort; failures leave the feed untouched.</summary>
+    /// stamp can be refreshed on demand (roadmap §6). Success is announced only when every source answered;
+    /// otherwise the coins that could not be read are named, and what was read before stays.</summary>
     [RelayCommand]
     private async Task RefreshHistory()
     {
         StatusMessage = Loc.Instance["status.refreshingHistory"];
-        await LoadOnChainHistoryAsync();
-        ShowToast(Loc.Instance["activity.synced"], isError: false);
+        if (await LoadOnChainHistoryAsync() is not { } stale) return;
+        if (stale.Length == 0) ShowToast(Loc.Instance["activity.synced"], isError: false);
+        else ShowToast(string.Format(Loc.Instance["activity.stale"], stale), isError: true);
     }
 
     /// <summary>Exports the transaction history to a CSV at a location the user picks — for taxes, records

@@ -263,9 +263,9 @@ public partial class MainViewModel
     }
 
     /// <summary>The history reads of a watch-only wallet: its accounts' used addresses, and its addresses.</summary>
-    private List<Task<IReadOnlyList<ChainTx>>> WatchHistoryReads(HashSet<string> knownSolana)
+    private List<(string Coin, Task<HistoryRead> Read)> WatchHistoryReads(HashSet<string> knownSolana)
     {
-        var reads = new List<Task<IReadOnlyList<ChainTx>>>();
+        var reads = new List<(string Coin, Task<HistoryRead> Read)>();
         foreach (var (key, source) in _watchSources)
         {
             var scan = _watchScans.GetValueOrDefault(key);

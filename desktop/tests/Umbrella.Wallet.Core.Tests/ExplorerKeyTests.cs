@@ -124,7 +124,7 @@ public sealed class ExplorerKeyLiveTests
         foreach (var (network, _, _, _) in OnChainHistoryClient.KeyedNetworks.Where(n => n.Network != "BSC"))
         {
             var rows = await client.GetKeyedNativeAsync(key, network, "0xf977814e90da44bfa03b6295a0616a897441acec");
-            report.Add($"{network}: {(rows is null ? "refused" : rows.Count + " rows")}");
+            report.Add($"{network}: {(rows.Complete ? rows.Rows.Count + " rows" : "refused")}");
         }
 
         Assert.True(report.Count > 0, string.Join("; ", report));

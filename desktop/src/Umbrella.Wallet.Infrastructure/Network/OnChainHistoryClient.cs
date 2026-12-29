@@ -50,30 +50,47 @@ public sealed record ChainTx(
 /// </summary>
 public sealed partial class OnChainHistoryClient
 {
-    private static HttpClient Http => PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
+    private readonly HttpClient? _http;
+    private readonly OlderPages _older;
 
-    /// <summary>TRC-20 token transfers (USDT and friends) for a TRON base58 address.</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetTronTrc20Async(
-        string address, int limit = HistoryPage.Tron, CancellationToken ct = default)
+    /// <summary>The wallet's own route (Tor, proxy, kill-switch), unless one was given.</summary>
+    private HttpClient Http => _http ?? PublicHttp.For(PublicHttp.NetworkPurpose.ChainData);
+
+    /// <summary>A reader on its own. A wallet's readers share their pages: see <see cref="WalletHistory"/>.</summary>
+    public OnChainHistoryClient() : this(null, new OlderPages())
     {
-        try
-        {
-            var url = $"https://api.trongrid.io/v1/accounts/{Uri.EscapeDataString(address)}" +
-                      $"/transactions/trc20?limit={limit}&only_confirmed=true";
-            using var res = await Http.GetAsync(url, ct);
-            if (!res.IsSuccessStatusCode) return [];
-            var json = await res.Content.ReadAsStringAsync(ct);
-            RememberTron("TRC20:" + address, url, json, body => ParseTronTrc20(body, address), first: true);
-            return ParseTronTrc20(json, address);
-        }
-        catch
-        {
-            return [];
-        }
     }
 
+    internal OnChainHistoryClient(HttpClient? http, OlderPages older)
+    {
+        _http = http;
+        _older = older;
+    }
+
+    /// <summary>TRC-20 token transfers (USDT and friends) for a TRON base58 address.</summary>
+    public Task<HistoryRead> GetTronTrc20Async(
+        string address, int limit = HistoryPage.Tron, CancellationToken ct = default)
+    {
+        // A transaction can be several transfers, and a page can end between them.
+        return TronPagesAsync("TRC20:" + address, $"{TronRoot}/v1/accounts/{Uri.EscapeDataString(address)}" +
+                              $"/transactions/trc20?limit={limit}&only_confirmed=true",
+            json => ParseTronTrc20(json, address), severalRows: true, ct);
+    }
+
+    /// <summary>TronGrid, or the server the user chose for TRON.</summary>
+    private static string TronRoot =>
+        Umbrella.Wallet.Core.Safety.ChainEndpoints.Resolve("TRX", "https://api.trongrid.io").TrimEnd('/');
+
+    private Task<HistoryRead> TronPagesAsync(
+        string source, string url, Func<string, List<ChainTx>> parse, bool severalRows, CancellationToken ct) =>
+        _older.PageAsync(source, async (cursor, c) =>
+        {
+            var json = await BodyAsync(cursor is null ? url : $"{url}&fingerprint={Uri.EscapeDataString(cursor)}", c);
+            return json is null || ListLength(json, "data") is null ? null : new SourcePage(parse(json), TronNext(json));
+        }, ct, severalRows);
+
     /// <summary>Any Esplora-style explorer (Blockstream for BTC, litecoinspace for LTC…).</summary>
-    public Task<IReadOnlyList<ChainTx>> GetEsploraAsync(
+    public Task<HistoryRead> GetEsploraAsync(
         string apiBase, string address, string symbol, string explorerTxBase, CancellationToken ct = default) =>
         GetEsploraAsync(apiBase, address, new HashSet<string>(StringComparer.Ordinal) { address }, symbol, explorerTxBase, ct);
 
@@ -81,99 +98,84 @@ public sealed partial class OnChainHistoryClient
     /// The transactions touching <paramref name="address"/>, each judged against EVERY address in
     /// <paramref name="own"/> — see <see cref="ParseEsplora(string, IReadOnlySet{string}, string, string)"/>.
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>> GetEsploraAsync(
+    public Task<HistoryRead> GetEsploraAsync(
         string apiBase, string address, IReadOnlySet<string> own, string symbol, string explorerTxBase,
         CancellationToken ct = default) =>
-        await TryEsploraAsync(apiBase, address, own, symbol, explorerTxBase, ct) ?? [];
+        EsploraPagesAsync([apiBase], symbol, address, own, explorerTxBase, ct);
 
     /// <summary>
     /// The same read across every server the balance scan would ask (<see cref="EsploraUtxoExplorer.BasesFor"/>),
     /// the ones refusing right now last. Bitcoin history read one server only: over Tor mempool.space
     /// often refuses, and the Activity screen showed no Bitcoin at all while the balance — which falls
-    /// back — was read fine.
+    /// back — was read fine. A cursor is a transaction id, which every such server understands, so the
+    /// pages behind fall back too.
     /// </summary>
-    private async Task<IReadOnlyList<ChainTx>> GetEsploraAnyAsync(
-        string symbol, string address, IReadOnlySet<string> own, string explorerTxBase, CancellationToken ct)
-    {
-        var bases = EsploraUtxoExplorer.BasesFor(symbol);
-        foreach (var apiBase in ExplorerHttp.HealthyFirst(bases))
+    private Task<HistoryRead> EsploraPagesAsync(
+        IReadOnlyList<string> servers, string symbol, string address, IReadOnlySet<string> own, string explorerTxBase,
+        CancellationToken ct) =>
+        _older.PageAsync($"{symbol}:{address}", async (after, c) =>
         {
-            var txs = await TryEsploraAsync(apiBase, address, own, symbol, explorerTxBase, ct, bench: bases.Count > 1);
-            if (txs is not null) return txs;
-        }
+            foreach (var server in ExplorerHttp.HealthyFirst(servers))
+            {
+                if (await EsploraBodyAsync(server, address, after, c, bench: servers.Count > 1) is { } json)
+                    return new SourcePage(ParseEsplora(json, own, symbol, explorerTxBase), EsploraNext(json));
+            }
 
-        return [];
-    }
+            return null;
+        }, ct);
 
-    /// <summary>One server's answer, or null when it gave none (refused, failed, timed out).</summary>
-    private async Task<IReadOnlyList<ChainTx>?> TryEsploraAsync(
-        string apiBase, string address, IReadOnlySet<string> own, string symbol, string explorerTxBase,
-        CancellationToken ct, bool bench = false, string after = "")
+    /// <summary>One server's list, or null when it gave none (refused, failed, timed out, a web page).</summary>
+    private async Task<string?> EsploraBodyAsync(string server, string address, string? after, CancellationToken ct, bool bench)
     {
         try
         {
-            var url = $"{apiBase}/address/{Uri.EscapeDataString(address)}/txs{(after.Length > 0 ? "/chain/" + Uri.EscapeDataString(after) : "")}";
+            var url = $"{server}/address/{Uri.EscapeDataString(address)}/txs{(after is null ? "" : "/chain/" + Uri.EscapeDataString(after))}";
             // The explorers' own deadline: a server holding the request open costs eight seconds, not twenty.
             using var res = await ExplorerHttp.GetAsync(Http, url, ct, attempts: 1);
-            if (!res.IsSuccessStatusCode)
+            if (res.IsSuccessStatusCode)
             {
-                if (bench && ((int)res.StatusCode == 429 || (int)res.StatusCode >= 500)) ExplorerHttp.Bench(apiBase);
+                var json = await res.Content.ReadAsStringAsync(ct);
+                if (ListLength(json) is not null) return json;
+            }
+            else if ((int)res.StatusCode != 429 && (int)res.StatusCode < 500)
+            {
                 return null;
             }
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // not an answer
+        }
 
-            var json = await res.Content.ReadAsStringAsync(ct);
-            Remember($"{symbol}:{address}", first: after.Length == 0, EsploraNext(json) is { } last
-                ? ct2 => TryEsploraAsync(apiBase, address, own, symbol, explorerTxBase, ct2, bench, last)
-                : null);
-            return ParseEsplora(json, own, symbol, explorerTxBase);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            return [];
-        }
-        catch
-        {
-            if (bench) ExplorerHttp.Bench(apiBase);
-            return null;
-        }
+        if (bench) ExplorerHttp.Bench(server);
+        return null;
     }
 
     /// <summary>Native TRX transfers for a TRON base58 (T…) address, via Trongrid.</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetTronNativeAsync(
+    public Task<HistoryRead> GetTronNativeAsync(
         string address, int limit = HistoryPage.Tron, CancellationToken ct = default)
     {
         string meHex;
-        try { meHex = TronBase58ToHex(address); } catch { return []; }
-        try
-        {
-            var url = $"https://api.trongrid.io/v1/accounts/{Uri.EscapeDataString(address)}" +
-                      $"/transactions?limit={limit}&only_confirmed=true";
-            using var res = await Http.GetAsync(url, ct);
-            if (!res.IsSuccessStatusCode) return [];
-            var json = await res.Content.ReadAsStringAsync(ct);
-            RememberTron("TRX:" + address, url, json, body => ParseTronNative(body, meHex), first: true);
-            return ParseTronNative(json, meHex);
-        }
-        catch
-        {
-            return [];
-        }
+        try { meHex = TronBase58ToHex(address); } catch { return Task.FromResult(HistoryRead.Of([])); }   // nothing to ask about
+        return TronPagesAsync("TRX:" + address, $"{TronRoot}/v1/accounts/{Uri.EscapeDataString(address)}" +
+                              $"/transactions?limit={limit}&only_confirmed=true",
+            json => ParseTronNative(json, meHex), severalRows: false, ct);
     }
 
     /// <summary>Confirmed Bitcoin transactions, from the same Esplora server the balance is read from (the
     /// user's choice, or mempool.space).</summary>
-    public Task<IReadOnlyList<ChainTx>> GetBitcoinAsync(string address, CancellationToken ct = default) =>
+    public Task<HistoryRead> GetBitcoinAsync(string address, CancellationToken ct = default) =>
         GetBitcoinAsync(address, new HashSet<string>(StringComparer.Ordinal) { address }, ct);
 
-    public Task<IReadOnlyList<ChainTx>> GetBitcoinAsync(string address, IReadOnlySet<string> own, CancellationToken ct = default) =>
-        GetEsploraAnyAsync("BTC", address, own, "https://mempool.space/tx/", ct);
+    public Task<HistoryRead> GetBitcoinAsync(string address, IReadOnlySet<string> own, CancellationToken ct = default) =>
+        EsploraPagesAsync(EsploraUtxoExplorer.BasesFor("BTC"), "BTC", address, own, "https://mempool.space/tx/", ct);
 
     /// <summary>Confirmed Litecoin transactions, via litecoinspace (same Esplora API).</summary>
-    public Task<IReadOnlyList<ChainTx>> GetLitecoinAsync(string address, CancellationToken ct = default) =>
+    public Task<HistoryRead> GetLitecoinAsync(string address, CancellationToken ct = default) =>
         GetLitecoinAsync(address, new HashSet<string>(StringComparer.Ordinal) { address }, ct);
 
-    public Task<IReadOnlyList<ChainTx>> GetLitecoinAsync(string address, IReadOnlySet<string> own, CancellationToken ct = default) =>
-        GetEsploraAnyAsync("LTC", address, own, "https://litecoinspace.org/tx/", ct);
+    public Task<HistoryRead> GetLitecoinAsync(string address, IReadOnlySet<string> own, CancellationToken ct = default) =>
+        EsploraPagesAsync(EsploraUtxoExplorer.BasesFor("LTC"), "LTC", address, own, "https://litecoinspace.org/tx/", ct);
 
     /// <summary>
     /// Bitcoin Cash transactions, via Haskoin's keyless <c>transactions/full</c> API — the same explorer
@@ -181,27 +183,24 @@ public sealed partial class OnChainHistoryClient
     /// caller). Haskoin takes the bare CashAddr, so the "bitcoincash:" scheme is stripped from the query;
     /// addresses in the response carry the scheme, and the parser compares on the scheme-stripped form.
     /// </summary>
-    public Task<IReadOnlyList<ChainTx>> GetBitcoinCashAsync(
+    public Task<HistoryRead> GetBitcoinCashAsync(
         string address, int limit = 50, CancellationToken ct = default) =>
         GetBitcoinCashAsync(address, new HashSet<string>(StringComparer.Ordinal) { address }, limit, ct);
 
-    public async Task<IReadOnlyList<ChainTx>> GetBitcoinCashAsync(
+    public Task<HistoryRead> GetBitcoinCashAsync(
         string address, IReadOnlySet<string> own, int limit = 50, CancellationToken ct = default)
     {
-        try
+        var bare = StripCashScheme(address);
+        var root = Umbrella.Wallet.Core.Safety.ChainEndpoints.Resolve("BCH", "https://api.haskoin.com").TrimEnd('/');
+        return _older.PageAsync("BCH:" + bare, async (cursor, c) =>
         {
-            var bare = StripCashScheme(address);
-            var url = $"https://api.haskoin.com/bch/address/{Uri.EscapeDataString(bare)}" +
-                      $"/transactions/full?limit={limit}";
-            using var res = await Http.GetAsync(url, ct);
-            if (!res.IsSuccessStatusCode) return [];
-            var json = await res.Content.ReadAsStringAsync(ct);
-            return ParseHaskoinFull(json, own, "BCH", "https://blockchair.com/bitcoin-cash/transaction/");
-        }
-        catch
-        {
-            return [];
-        }
+            var offset = Number(cursor, 0);
+            var json = await BodyAsync($"{root}/bch/address/{Uri.EscapeDataString(bare)}/transactions/full?limit={limit}" +
+                                       (offset > 0 ? $"&offset={offset}" : ""), c);
+            if (json is null || ListLength(json) is not { } count) return null;
+            return new SourcePage(ParseHaskoinFull(json, own, "BCH", "https://blockchair.com/bitcoin-cash/transaction/"),
+                count >= limit ? Text(offset + count) : null);
+        }, ct);
     }
 
     /// <summary>
@@ -209,52 +208,30 @@ public sealed partial class OnChainHistoryClient
     /// Blockscout does not answer with a list at all (down, a challenge page, "rate limit reached"),
     /// from 3xpl. An answered, empty list is an answer: nothing else is asked.
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>> GetEthereumAsync(string address, CancellationToken ct = default)
+    public async Task<HistoryRead> GetEthereumAsync(string address, CancellationToken ct = default)
     {
-        try
-        {
-            var url = "https://eth.blockscout.com/api?module=account&action=txlist" +
-                      $"&address={Uri.EscapeDataString(address)}&sort=desc&page=1&offset={HistoryPage.Evm}";
-            using var res = await Http.GetAsync(url, ct);
-            if (res.IsSuccessStatusCode)
-            {
-                var json = await res.Content.ReadAsStringAsync(ct);
-                if (IsTxlist(json))
-                {
-                    RememberEthereum(address, json, page: 1);
-                    return ParseEvmTxlist(json, address, "ETH", "https://etherscan.io/tx/", 18);
-                }
-            }
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch
-        {
-            // not an answer: 3xpl below
-        }
-
-        return await GetEvmEventsAsync(address, "ethereum", "ETH", "https://etherscan.io/tx/", ct);
+        var read = await TxlistPagesAsync("ETH:" + address, "https://eth.blockscout.com/api", address, "ETH", "https://etherscan.io/tx/", ct);
+        return read.Complete ? read : await GetEvmEventsAsync(address, "ethereum", "ETH", "https://etherscan.io/tx/", ct);
     }
+
+    /// <summary>The pages of an Etherscan-shaped <c>txlist</c>, numbered from 1, one transaction an entry.</summary>
+    private Task<HistoryRead> TxlistPagesAsync(
+        string source, string api, string address, string asset, string explorer, CancellationToken ct) =>
+        _older.PageAsync(source, async (cursor, c) =>
+        {
+            var page = Number(cursor, 1);
+            var json = await BodyAsync($"{api}?module=account&action=txlist&address={Uri.EscapeDataString(address)}" +
+                                       $"&sort=desc&page={page}&offset={HistoryPage.Evm}", c);
+            if (json is null || ListLength(json, "result") is not { } count) return null;
+            return new SourcePage(ParseEvmTxlist(json, address, asset, explorer, 18),
+                count >= HistoryPage.Evm ? Text(page + 1) : null);
+        }, ct);
 
     /// <summary>
     /// True when an Etherscan-shaped answer carries a LIST of transactions, even an empty one. A refusal
     /// comes in the same envelope with a sentence where the list should be.
     /// </summary>
-    public static bool IsTxlist(string json)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            return doc.RootElement.ValueKind == JsonValueKind.Object &&
-                   doc.RootElement.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.Array;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
+    public static bool IsTxlist(string json) => ListLength(json, "result") is not null;
 
     /// <summary>
     /// The other EVM networks with a keyless, Etherscan-shaped history API, and the explorer each one's
@@ -273,21 +250,9 @@ public sealed partial class OnChainHistoryClient
     ];
 
     /// <summary>Native transfers on one of <see cref="EvmSideHistory"/>'s networks.</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetEvmAsync(
-        string address, string api, string asset, string explorer, CancellationToken ct = default)
-    {
-        try
-        {
-            var url = $"{api}?module=account&action=txlist&address={Uri.EscapeDataString(address)}&sort=desc&page=1&offset={HistoryPage.Evm}";
-            using var res = await Http.GetAsync(url, ct);
-            if (!res.IsSuccessStatusCode) return [];
-            return ParseEvmTxlist(await res.Content.ReadAsStringAsync(ct), address, asset, explorer, 18);
-        }
-        catch
-        {
-            return [];
-        }
-    }
+    public Task<HistoryRead> GetEvmAsync(
+        string address, string api, string asset, string explorer, CancellationToken ct = default) =>
+        TxlistPagesAsync($"EVM:{api}:{address}", api, address, asset, explorer, ct);
 
     /// <summary>
     /// The EVM networks no Etherscan-shaped indexer serves without a key, read from 3xpl's keyless API
@@ -321,66 +286,38 @@ public sealed partial class OnChainHistoryClient
     public const int EvmEventsPage = 1000;
 
     /// <summary>Native transfers on one of <see cref="EvmSideEvents"/>'s networks.</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetEvmEventsAsync(
+    public Task<HistoryRead> GetEvmEventsAsync(
         string address, string chain, string asset, string explorer, CancellationToken ct = default)
     {
-        try
-        {
-            var url = $"{ThreeXpl.Root}/{chain}/address/{Uri.EscapeDataString(address)}" +
-                      $"?data=events&limit={EvmEventsPage}";
-            var json = await ThreeXpl.GetAsync(Http, url, ct);   // one at a time: it refuses a burst
-            return json is null ? [] : ParseEvmEvents(json, chain + "-main", asset, explorer);
-        }
-        catch
-        {
-            return [];
-        }
+        var module = chain + "-main";
+        return _older.MovementsAsync($"{module}:{address}",
+            (page, c) => ThreeXpl.EventsAsync(Http, chain, module, address, EvmEventsPage, page, e => NativeMovement(e, asset), c),
+            moved => NativeRow(moved, explorer), ct);
     }
+
+    /// <summary>A change to the balance in the network's own coin. Fees, the burnt part and rewards are marked
+    /// (<c>f</c>, <c>b</c>, …) and left out: rows show what MOVED, as every other chain's do.</summary>
+    private static Movement? NativeMovement(JsonElement e, string asset) =>
+        e.TryGetProperty("extra", out var extra) && extra.ValueKind != JsonValueKind.Null ? null : ThreeXpl.Movement(e, asset);
+
+    private static ChainTx NativeRow(NetMovement moved, string explorerTxBase) => new(
+        moved.Moved.Sign > 0 ? "Received" : "Sent", moved.Asset,
+        ScaleDown(System.Numerics.BigInteger.Abs(moved.Moved).ToString(CultureInfo.InvariantCulture), 18),
+        "", moved.UnixMs, explorerTxBase + moved.Hash, moved.Hash);
 
     /// <summary>
     /// 3xpl's events for an address on an EVM chain: every change to the address's balance, signed, in
     /// wei. A transfer in is one event; a transfer out is the amount and, apart from it, what the
-    /// network took (marked <c>f</c> for the fee, <c>b</c> for the part burnt). Rows show what MOVED, as
-    /// every other chain's do, so the marked events are left out; what is left is added up per
-    /// transaction, and a transaction that moved nothing (a contract call, somebody's zero-value
-    /// "dusting" of the address) is no row at all.
+    /// network took. What is left after the marked events is added up per transaction, and a transaction
+    /// that moved nothing (a contract call, somebody's zero-value "dusting" of the address) is no row.
     ///
     /// The events name the transaction, not who was on the other side of it — the row's counterparty is
     /// left empty rather than guessed.
     /// </summary>
-    public static List<ChainTx> ParseEvmEvents(string json, string module, string asset, string explorerTxBase)
-    {
-        using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
-            !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
-            !data.TryGetProperty("events", out var events) || events.ValueKind != JsonValueKind.Object ||
-            !events.TryGetProperty(module, out var main) || main.ValueKind != JsonValueKind.Array)
-            return [];
-
-        var byTx = new Dictionary<string, (System.Numerics.BigInteger Moved, long UnixMs)>(StringComparer.OrdinalIgnoreCase);
-        var order = new List<string>();
-        foreach (var e in main.EnumerateArray())
-        {
-            if (e.TryGetProperty("failed", out var failed) && failed.ValueKind == JsonValueKind.True) continue;
-            if (e.TryGetProperty("extra", out var extra) && extra.ValueKind != JsonValueKind.Null) continue;   // fee, burn, reward
-            var hash = Str(e, "transaction");
-            if (hash.Length == 0 ||
-                !System.Numerics.BigInteger.TryParse(Str(e, "effect"), NumberStyles.AllowLeadingSign,
-                    CultureInfo.InvariantCulture, out var effect)) continue;
-            var at = DateTimeOffset.TryParse(Str(e, "time"), CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal, out var t) ? t.ToUnixTimeMilliseconds() : 0;
-            if (!byTx.TryGetValue(hash, out var current)) { order.Add(hash); current = (System.Numerics.BigInteger.Zero, at); }
-            byTx[hash] = (current.Moved + effect, Math.Max(current.UnixMs, at));
-        }
-
-        return order
-            .Where(h => !byTx[h].Moved.IsZero)
-            .Select(h => new ChainTx(
-                byTx[h].Moved.Sign > 0 ? "Received" : "Sent", asset,
-                ScaleDown(System.Numerics.BigInteger.Abs(byTx[h].Moved).ToString(CultureInfo.InvariantCulture), 18),
-                "", byTx[h].UnixMs, explorerTxBase + h, h))
-            .ToList();
-    }
+    public static List<ChainTx> ParseEvmEvents(string json, string module, string asset, string explorerTxBase) =>
+        ThreeXpl.ParseEvents(json, module, EvmEventsPage, e => NativeMovement(e, asset)) is { } page
+            ? MovementLedger.Net(page.Movements).Select(m => NativeRow(m, explorerTxBase)).ToList()
+            : [];
 
     // ---- the user's own explorer key (roadmap N.15) ---------------------------------------------------
 
@@ -399,27 +336,41 @@ public sealed partial class OnChainHistoryClient
         ("BSC", 56, "BNB", "https://bscscan.com/tx/"),
     ];
 
+    /// <summary>What the pages read with the user's key are filed under, so removing the key can drop them.</summary>
+    internal const string Keyed = "keyed:";
+
     /// <summary>
-    /// Native transfers on a keyed network; null when Etherscan refused (a chain its free tier does not
-    /// serve, a key it does not know) — which is not the same as an answer with nothing in it.
+    /// Native transfers on a keyed network. Not complete when Etherscan refused (a chain its free tier does
+    /// not serve, a key it does not know) — which is not the same as an answer with nothing in it.
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>?> GetKeyedNativeAsync(string apiKey, string network, string address, CancellationToken ct = default)
+    public Task<HistoryRead> GetKeyedNativeAsync(string apiKey, string network, string address, CancellationToken ct = default)
     {
         var source = KeyedNetworks.FirstOrDefault(n => n.Network.Equals(network, StringComparison.OrdinalIgnoreCase));
-        if (source.Network is null) return null;
-        var json = await EtherscanAsync(apiKey, source.ChainId, "txlist", address, ct);
-        return json is null ? null : ParseEvmTxlist(json, address, source.Asset, source.Explorer, 18);
+        if (source.Network is null) return Task.FromResult(HistoryRead.NoAnswer);
+        var url = KeyedUrl(apiKey, source.ChainId, "txlist", address);
+        return _older.PageAsync($"{Keyed}{network}:{address}", async (cursor, c) =>
+        {
+            var page = Number(cursor, 1);
+            var json = await BodyAsync($"{url}&page={page}&offset={HistoryPage.Evm}", c);
+            if (json is null || ListLength(json, "result") is not { } count) return null;
+            return new SourcePage(ParseEvmTxlist(json, address, source.Asset, source.Explorer, 18),
+                count >= HistoryPage.Evm ? Text(page + 1) : null);
+        }, ct);
     }
 
-    /// <summary>Token transfers on a keyed network, for the given contracts only; null when refused.</summary>
-    public async Task<IReadOnlyList<ChainTx>?> GetKeyedTokensAsync(
+    /// <summary>Token transfers on a keyed network, for the given contracts only.</summary>
+    public Task<HistoryRead> GetKeyedTokensAsync(
         string apiKey, string network, string address, IReadOnlyList<HeldToken> tokens, CancellationToken ct = default)
     {
         var source = KeyedNetworks.FirstOrDefault(n => n.Network.Equals(network, StringComparison.OrdinalIgnoreCase));
-        if (source.Network is null || tokens.Count == 0) return null;
-        var json = await EtherscanAsync(apiKey, source.ChainId, "tokentx", address, ct);
-        return json is null ? null : ParseEvmTokenTx(json, address, tokens, source.Explorer);
+        if (source.Network is null || tokens.Count == 0) return Task.FromResult(HistoryRead.NoAnswer);
+        return TokenTxPagesAsync(TokenSource($"{Keyed}tokens:{network}:{address}", tokens),
+            KeyedUrl(apiKey, source.ChainId, "tokentx", address), address, tokens, source.Explorer, ct);
     }
+
+    private static string KeyedUrl(string apiKey, int chainId, string action, string address) =>
+        $"{EtherscanV2}?chainid={chainId}&module=account&action={action}" +
+        $"&address={Uri.EscapeDataString(address)}&sort=desc&apikey={Uri.EscapeDataString(apiKey.Trim())}";
 
     /// <summary>
     /// What Etherscan answers a key with: null when it works, otherwise its own words ("Invalid API
@@ -448,28 +399,6 @@ public sealed partial class OnChainHistoryClient
         catch (Exception ex)
         {
             return ex.Message;
-        }
-    }
-
-    private async Task<string?> EtherscanAsync(string apiKey, int chainId, string action, string address, CancellationToken ct)
-    {
-        try
-        {
-            var url = $"{EtherscanV2}?chainid={chainId}&module=account&action={action}" +
-                      $"&address={Uri.EscapeDataString(address)}&sort=desc&page=1&offset={HistoryPage.Evm}" +
-                      $"&apikey={Uri.EscapeDataString(apiKey.Trim())}";
-            using var res = await Http.GetAsync(url, ct);
-            if (!res.IsSuccessStatusCode) return null;
-            var json = await res.Content.ReadAsStringAsync(ct);
-            return IsTxlist(json) ? json : null;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch
-        {
-            return null;
         }
     }
 
@@ -502,52 +431,71 @@ public sealed partial class OnChainHistoryClient
     /// contracts given count: an airdropped "USDT" on another contract — the look-alike that address
     /// poisoning sends — never becomes a row, whatever it calls itself.
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>> GetEvmTokenHistoryAsync(
+    public async Task<HistoryRead> GetEvmTokenHistoryAsync(
         string address, string network, IReadOnlyList<HeldToken> tokens, CancellationToken ct = default)
     {
         var source = EvmTokenHistory.FirstOrDefault(s => s.Network.Equals(network, StringComparison.OrdinalIgnoreCase));
-        if (source.Network is null || tokens.Count == 0) return [];
+        if (source.Network is null || tokens.Count == 0) return HistoryRead.Of([]);
 
+        var read = HistoryRead.NoAnswer;
         if (source.Api is not null)
         {
-            try
-            {
-                var url = $"{source.Api}?module=account&action=tokentx&address={Uri.EscapeDataString(address)}" +
-                          $"&sort=desc&page=1&offset={HistoryPage.Evm}";
-                using var res = await Http.GetAsync(url, ct);
-                if (res.IsSuccessStatusCode)
-                {
-                    var json = await res.Content.ReadAsStringAsync(ct);
-                    if (IsTxlist(json)) return ParseEvmTokenTx(json, address, tokens, source.Explorer);
-                }
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch
-            {
-                // not an answer: 3xpl below, where there is one
-            }
+            var url = $"{source.Api}?module=account&action=tokentx&address={Uri.EscapeDataString(address)}&sort=desc";
+            read = await TokenTxPagesAsync(TokenSource($"tokens:{network}:{address}", tokens), url, address, tokens, source.Explorer, ct);
         }
 
-        if (source.Chain is null) return [];
-        try
+        if (read.Complete || source.Chain is null) return read;
+
+        var module = source.Chain + "-erc-20";
+        var known = Known(tokens);
+        return await _older.MovementsAsync(TokenSource($"{module}:{address}", tokens),
+            (page, c) => ThreeXpl.EventsAsync(Http, source.Chain, module, address, EvmEventsPage, page, e => TokenMovement(e, module, known), c),
+            moved => TokenRow(moved, known, source.Explorer), ct);
+    }
+
+    /// <summary>
+    /// The name a token list's pages are filed under: the source and the contracts asked about. A token
+    /// received since the last read makes it another list, and the old one's place is dropped — its pages
+    /// were read without that token and would go on without it.
+    /// </summary>
+    private string TokenSource(string source, IReadOnlyList<HeldToken> tokens)
+    {
+        var name = $"{source}|{string.Join(',', Known(tokens).Keys.Order(StringComparer.Ordinal))}";
+        _older.Forget(source + "|", except: name);
+        return name;
+    }
+
+    /// <summary>
+    /// The pages of an Etherscan-shaped <c>tokentx</c>. It lists transfers, several to a transaction, so it is
+    /// not read by page number: a page can end inside a transaction, and the pages shift when something new
+    /// arrives. A full page gives what lies above its oldest block, and the next one is asked for everything
+    /// from that block down — which brings the whole of it.
+    /// </summary>
+    private Task<HistoryRead> TokenTxPagesAsync(
+        string source, string url, string me, IReadOnlyList<HeldToken> tokens, string explorer, CancellationToken ct) =>
+        _older.PageAsync(source, async (endBlock, c) =>
         {
-            var module = source.Chain + "-erc-20";
-            var url = $"{ThreeXpl.Root}/{source.Chain}/address/{Uri.EscapeDataString(address)}" +
-                      $"?data=events&from={module}&limit={EvmEventsPage}";
-            var json = await ThreeXpl.GetAsync(Http, url, ct);
-            return json is null ? [] : ParseEvmTokenEvents(json, module, tokens, source.Explorer);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch
-        {
-            return [];
-        }
+            var json = await BodyAsync($"{url}&page=1&offset={HistoryPage.Evm}" + (endBlock is null ? "" : "&endblock=" + endBlock), c);
+            if (json is null || Blocks(json) is not { } blocks) return null;
+
+            string? next = null;
+            var above = -1L;
+            if (blocks.Count >= HistoryPage.Evm)
+            {
+                var oldest = blocks.Min();
+                if (oldest < blocks.Max()) (above, next) = (oldest, Text(oldest));
+                else next = Text(oldest - 1);   // one block fills the page: it cannot be cut inside
+            }
+
+            return new SourcePage(ParseEvmTokenTx(json, me, tokens, explorer, above), next);
+        }, ct);
+
+    /// <summary>The block of every entry of a <c>tokentx</c> list; null when the answer is not a list.</summary>
+    private static List<long>? Blocks(string json)
+    {
+        if (ListLength(json, "result") is null) return null;
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.GetProperty("result").EnumerateArray().Select(tx => Long(tx, "blockNumber")).ToList();
     }
 
     /// <summary>
@@ -555,7 +503,12 @@ public sealed partial class OnChainHistoryClient
     /// sides and the raw amount. The decimals come from the wallet's own row, not the answer — a wrong
     /// decimals value is an amount wrong by powers of ten. A transfer to oneself moves nothing and is no row.
     /// </summary>
-    public static List<ChainTx> ParseEvmTokenTx(string json, string me, IReadOnlyList<HeldToken> tokens, string explorerTxBase)
+    public static List<ChainTx> ParseEvmTokenTx(string json, string me, IReadOnlyList<HeldToken> tokens, string explorerTxBase) =>
+        ParseEvmTokenTx(json, me, tokens, explorerTxBase, above: -1);
+
+    /// <param name="above">Only the blocks above this one: the rest of it is on the next page.</param>
+    private static List<ChainTx> ParseEvmTokenTx(
+        string json, string me, IReadOnlyList<HeldToken> tokens, string explorerTxBase, long above)
     {
         var known = Known(tokens);
         using var doc = JsonDocument.Parse(json);
@@ -565,6 +518,7 @@ public sealed partial class OnChainHistoryClient
         var order = new List<(string, string)>();
         foreach (var tx in result.EnumerateArray())
         {
+            if (above >= 0 && Long(tx, "blockNumber") <= above) continue;
             var contract = Str(tx, "contractAddress").ToLowerInvariant();
             if (!known.ContainsKey(contract)) continue;
             var hash = Str(tx, "hash");
@@ -583,7 +537,10 @@ public sealed partial class OnChainHistoryClient
             moves[key] = (m.Moved + signed, m.UnixMs, m.Counter);
         }
 
-        return Rows(order, moves, known, explorerTxBase);
+        return order
+            .Where(k => !moves[k].Moved.IsZero)
+            .Select(k => TokenRow(new NetMovement(k.Item1, k.Item2, moves[k].Moved, moves[k].UnixMs, moves[k].Counter), known, explorerTxBase))
+            .ToList();
     }
 
     /// <summary>
@@ -594,35 +551,28 @@ public sealed partial class OnChainHistoryClient
     public static List<ChainTx> ParseEvmTokenEvents(string json, string module, IReadOnlyList<HeldToken> tokens, string explorerTxBase)
     {
         var known = Known(tokens);
-        using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
-            !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object ||
-            !data.TryGetProperty("events", out var events) || events.ValueKind != JsonValueKind.Object ||
-            !events.TryGetProperty(module, out var list) || list.ValueKind != JsonValueKind.Array)
-            return [];
+        return ThreeXpl.ParseEvents(json, module, EvmEventsPage, e => TokenMovement(e, module, known)) is { } page
+            ? MovementLedger.Net(page.Movements).Select(m => TokenRow(m, known, explorerTxBase)).ToList()
+            : [];
+    }
 
+    /// <summary>A change in one of the wallet's tokens, filed under its contract; null for any other.</summary>
+    private static Movement? TokenMovement(JsonElement e, string module, Dictionary<string, HeldToken> known)
+    {
+        var currency = Str(e, "currency");
         var prefix = module + "/";
-        var moves = new Dictionary<(string Hash, string Contract), (System.Numerics.BigInteger Moved, long UnixMs, string Counter)>();
-        var order = new List<(string, string)>();
-        foreach (var e in list.EnumerateArray())
-        {
-            if (e.TryGetProperty("failed", out var failed) && failed.ValueKind == JsonValueKind.True) continue;
-            var currency = Str(e, "currency");
-            if (!currency.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
-            var contract = currency[prefix.Length..].ToLowerInvariant();
-            if (!known.ContainsKey(contract)) continue;
-            var hash = Str(e, "transaction");
-            if (hash.Length == 0 ||
-                !System.Numerics.BigInteger.TryParse(Str(e, "effect"), NumberStyles.AllowLeadingSign,
-                    CultureInfo.InvariantCulture, out var effect)) continue;
-            var at = DateTimeOffset.TryParse(Str(e, "time"), CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal, out var t) ? t.ToUnixTimeMilliseconds() : 0;
-            var key = (hash, contract);
-            if (!moves.TryGetValue(key, out var m)) { order.Add(key); m = (System.Numerics.BigInteger.Zero, at, ""); }
-            moves[key] = (m.Moved + effect, Math.Max(m.UnixMs, at), m.Counter);
-        }
+        if (!currency.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        var contract = currency[prefix.Length..].ToLowerInvariant();
+        return known.ContainsKey(contract) ? ThreeXpl.Movement(e, contract) : null;
+    }
 
-        return Rows(order, moves, known, explorerTxBase);
+    private static ChainTx TokenRow(NetMovement moved, Dictionary<string, HeldToken> known, string explorerTxBase)
+    {
+        var token = known[moved.Asset];
+        return new ChainTx(
+            moved.Moved.Sign > 0 ? "Received" : "Sent", token.Symbol,
+            ScaleDown(System.Numerics.BigInteger.Abs(moved.Moved).ToString(CultureInfo.InvariantCulture), token.Decimals),
+            moved.Counterparty, moved.UnixMs, explorerTxBase + moved.Hash, moved.Hash);
     }
 
     private static Dictionary<string, HeldToken> Known(IReadOnlyList<HeldToken> tokens) =>
@@ -630,82 +580,63 @@ public sealed partial class OnChainHistoryClient
             .GroupBy(t => t.Contract.ToLowerInvariant())
             .ToDictionary(g => g.Key, g => g.First());
 
-    private static List<ChainTx> Rows(
-        List<(string Hash, string Contract)> order,
-        Dictionary<(string Hash, string Contract), (System.Numerics.BigInteger Moved, long UnixMs, string Counter)> moves,
-        Dictionary<string, HeldToken> known, string explorerTxBase) =>
-        order
-            .Where(k => !moves[k].Moved.IsZero)
-            .Select(k =>
-            {
-                var (moved, at, counter) = moves[k];
-                var token = known[k.Contract];
-                return new ChainTx(
-                    moved.Sign > 0 ? "Received" : "Sent", token.Symbol,
-                    ScaleDown(System.Numerics.BigInteger.Abs(moved).ToString(CultureInfo.InvariantCulture), token.Decimals),
-                    counter, at, explorerTxBase + k.Hash, k.Hash);
-            })
-            .ToList();
-
     /// <summary>Native TON transfers for a user-friendly (UQ/EQ) address, via toncenter's keyless API.</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetTonAsync(string address, int limit = HistoryPage.Ton, CancellationToken ct = default)
-    {
-        try
+    public Task<HistoryRead> GetTonAsync(string address, int limit = HistoryPage.Ton, CancellationToken ct = default) =>
+        _older.PageAsync("TON:" + address, async (cursor, c) =>
         {
             var url = $"{TonTransactionSender.Base}/getTransactions?address={Uri.EscapeDataString(address)}" +
                       $"&limit={limit}&archival=true";
-            using var res = await Http.GetAsync(url, ct);
-            if (!res.IsSuccessStatusCode) return [];
-            var json = await res.Content.ReadAsStringAsync(ct);
-            return ParseTon(json, address);
-        }
-        catch
-        {
-            return [];
-        }
+            // "lt|hash" of the oldest transaction read. The answer starts WITH that one, so it is left out.
+            var after = "";
+            if (cursor?.Split('|', 2) is [var lt, var hash])
+            {
+                after = hash;
+                url += $"&lt={lt}&hash={Uri.EscapeDataString(hash)}";
+            }
+
+            var json = await BodyAsync(url, c);
+            if (json is null || ListLength(json, "result") is not { } count) return null;
+            var rows = OlderPages.OnePerTransaction(ParseTon(json, address).Where(r => r.Hash != after));
+            return new SourcePage(rows, count >= limit ? TonCursor(json) : null);
+        }, ct);
+
+    /// <summary>Where toncenter's next page starts: the last transaction of this one.</summary>
+    private static string? TonCursor(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var result = doc.RootElement.GetProperty("result");
+        if (result.GetArrayLength() == 0 || !result[result.GetArrayLength() - 1].TryGetProperty("transaction_id", out var id)) return null;
+        return Str(id, "lt") is { Length: > 0 } lt && Str(id, "hash") is { Length: > 0 } hash ? $"{lt}|{hash}" : null;
     }
 
     /// <summary>Native ADA transfers for a bech32 (addr1…) address, via Koios's keyless API (two calls:
-    /// recent tx hashes, then their full input/output sets).</summary>
-    public async Task<IReadOnlyList<ChainTx>> GetCardanoAsync(string address, int limit = 25, CancellationToken ct = default)
-    {
-        try
+    /// recent tx hashes, newest first, then their full input/output sets).</summary>
+    public Task<HistoryRead> GetCardanoAsync(string address, int limit = 25, CancellationToken ct = default) =>
+        _older.PageAsync("ADA:" + address, async (cursor, c) =>
         {
-            using var body1 = new System.Net.Http.StringContent(
-                $"{{\"_addresses\":[\"{address}\"]}}", System.Text.Encoding.UTF8, "application/json");
-            using var res1 = await Http.PostAsync("https://api.koios.rest/api/v1/address_txs", body1, ct);
-            if (!res1.IsSuccessStatusCode) return [];
-            var j1 = await res1.Content.ReadAsStringAsync(ct);
+            var offset = Number(cursor, 0);
+            var listed = await PostJsonAsync($"{CardanoTransactionSender.Koios}/address_txs?limit={limit}&offset={offset}",
+                JsonSerializer.Serialize(new { _addresses = new[] { address } }), c);
+            if (listed is null || ListLength(listed) is not { } count) return null;
 
             var hashes = new List<string>();
-            using (var d1 = JsonDocument.Parse(j1))
-            {
-                if (d1.RootElement.ValueKind == JsonValueKind.Array)
-                    foreach (var t in d1.RootElement.EnumerateArray())
-                    {
-                        var h = Str(t, "tx_hash");
-                        if (h.Length > 0) hashes.Add(h);
-                        if (hashes.Count >= limit) break;
-                    }
-            }
-            if (hashes.Count == 0) return [];
+            using (var doc = JsonDocument.Parse(listed))
+                hashes.AddRange(doc.RootElement.EnumerateArray().Select(t => Str(t, "tx_hash")).Where(h => h.Length > 0));
+            if (hashes.Count == 0) return new SourcePage([], null);
 
-            var hashList = string.Join(",", hashes.Select(h => $"\"{h}\""));
-            using var body2 = new System.Net.Http.StringContent(
-                $"{{\"_tx_hashes\":[{hashList}]}}", System.Text.Encoding.UTF8, "application/json");
-            using var res2 = await Http.PostAsync("https://api.koios.rest/api/v1/tx_info", body2, ct);
-            if (!res2.IsSuccessStatusCode) return [];
-            var j2 = await res2.Content.ReadAsStringAsync(ct);
-            return ParseCardanoTxInfo(j2, address);
-        }
-        catch
-        {
-            return [];
-        }
-    }
+            // Koios leaves the inputs out unless asked: without them nothing was ever spent from the address,
+            // and a payment made showed as money received.
+            var details = await PostJsonAsync($"{CardanoTransactionSender.Koios}/tx_info",
+                JsonSerializer.Serialize(new { _tx_hashes = hashes, _inputs = true }), c);
+            if (details is null || ListLength(details) is null) return null;
+            return new SourcePage(ParseCardanoTxInfo(details, address), count >= limit ? Text(offset + count) : null);
+        }, ct);
 
     /// <summary>How many signatures of an address are listed in one call (the node's own maximum is 1000).</summary>
     public const int SolanaSignaturePage = 200;
+
+    /// <summary>How far an older page looks past transactions the wallet already has.</summary>
+    private const int SolanaListsPerPage = 5;
 
     /// <summary>
     /// SOL history for an address: its signatures, newest first, and the transactions behind those that
@@ -713,65 +644,105 @@ public sealed partial class OnChainHistoryClient
     ///
     /// It read the twelve newest from one server and nothing else, ever: an account with a hundred
     /// transfers showed twelve, and none at all whenever that one server refused the batch. Now the
-    /// listed servers are tried in turn, the list goes back <see cref="SolanaSignaturePage"/> signatures,
-    /// and what the wallet has already read is not fetched again — so each read reaches further back
-    /// than the last (the caller keeps what was read: <c>HistoryStore</c>).
+    /// listed servers are tried in turn, what the wallet has already read is not fetched again, and the
+    /// pages behind are listed from the last signature read (<c>before</c>).
     /// </summary>
-    public async Task<IReadOnlyList<ChainTx>> GetSolanaAsync(
-        string address, IReadOnlySet<string>? known = null, int maxNew = 40, CancellationToken ct = default)
-    {
-        foreach (var server in Umbrella.Wallet.Core.Safety.ChainEndpoints.Candidates("SOL", "https://api.mainnet-beta.solana.com"))
+    public Task<HistoryRead> GetSolanaAsync(
+        string address, IReadOnlySet<string>? known = null, int maxNew = 40, CancellationToken ct = default) =>
+        _older.PageAsync("SOL:" + address, async (before, c) =>
         {
-            if (await TrySolanaAsync(server, address, known, maxNew, ct) is { } rows) return rows;
-        }
+            foreach (var server in Umbrella.Wallet.Core.Safety.ChainEndpoints.Candidates("SOL", "https://api.mainnet-beta.solana.com"))
+            {
+                if (await TrySolanaAsync(server, address, before, known, maxNew, c) is { } page) return page;
+            }
 
-        return [];
-    }
+            return null;
+        }, ct);
 
-    /// <summary>Null when this server did not give the signature list at all — the next one is asked.</summary>
-    private static async Task<IReadOnlyList<ChainTx>?> TrySolanaAsync(
-        string server, string address, IReadOnlySet<string>? known, int maxNew, CancellationToken ct)
+    /// <summary>Null when this server gave nothing — the next one is asked.</summary>
+    private async Task<SourcePage?> TrySolanaAsync(
+        string server, string address, string? before, IReadOnlySet<string>? known, int maxNew, CancellationToken ct)
     {
-        List<string> wanted;
+        var wanted = new List<string>();
+        var last = before;
+        var more = true;
         try
         {
-            var sigReq = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getSignaturesForAddress\",\"params\":[\"" +
-                         address + "\",{\"limit\":" + SolanaSignaturePage + "}]}";
-            using var body = new System.Net.Http.StringContent(sigReq, System.Text.Encoding.UTF8, "application/json");
-            using var res = await Http.PostAsync(server, body, ct);
-            if (!res.IsSuccessStatusCode) return null;
-            if (SolanaSignaturesToRead(await res.Content.ReadAsStringAsync(ct), known, maxNew) is not { } listed) return null;
-            wanted = listed;
+            // The first page is one list, as before. An older one walks on until it meets something unread.
+            var lists = before is null ? 1 : SolanaListsPerPage;
+            for (var i = 0; i < lists && more && wanted.Count == 0; i++)
+            {
+                var from = last is null ? "" : ",\"before\":\"" + last + "\"";
+                var json = await PostJsonAsync(server,
+                    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getSignaturesForAddress\",\"params\":[\"" +
+                    address + "\",{\"limit\":" + SolanaSignaturePage + from + "}]}", ct);
+                if (json is null || SolanaSignatures(json) is not { } listed) return null;
+
+                more = listed.Count >= SolanaSignaturePage;
+                foreach (var (signature, failed) in listed)
+                {
+                    if (wanted.Count >= maxNew)
+                    {
+                        more = true;
+                        break;
+                    }
+
+                    last = signature;
+                    // A transaction that failed moved nothing but the fee; it is not a transfer to list.
+                    if (!failed && known?.Contains(signature) != true) wanted.Add(signature);
+                }
+            }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch
+        catch (Exception) when (!ct.IsCancellationRequested)
         {
             return null;
         }
 
         // Ten at a time: public nodes turn away a large batch whole, and a small one that fails costs
-        // only its own ten. What was read before a failure is kept.
+        // only its own ten. What was read before a failure is kept, and the next page starts after it.
         var rows = new List<ChainTx>();
+        string? fetched = null;
+        var complete = true;
         foreach (var chunk in wanted.Chunk(10))
         {
             try
             {
-                var reqs = string.Join(",", chunk.Select((sg, i) =>
+                var requests = string.Join(",", chunk.Select((sg, i) =>
                     "{\"jsonrpc\":\"2.0\",\"id\":" + i + ",\"method\":\"getTransaction\",\"params\":[\"" + sg +
                     "\",{\"encoding\":\"json\",\"maxSupportedTransactionVersion\":0}]}"));
-                using var body = new System.Net.Http.StringContent("[" + reqs + "]", System.Text.Encoding.UTF8, "application/json");
-                using var res = await Http.PostAsync(server, body, ct);
-                if (!res.IsSuccessStatusCode) break;
-                rows.AddRange(ParseSolanaTransactions(await res.Content.ReadAsStringAsync(ct), address));
+                var json = await PostJsonAsync(server, "[" + requests + "]", ct);
+                if (json is not null)
+                {
+                    rows.AddRange(ParseSolanaTransactions(json, address));
+                    fetched = chunk[^1];
+                    continue;
+                }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch
+            catch (Exception) when (!ct.IsCancellationRequested)
             {
-                break;
+                // the same as a refusal
             }
+
+            complete = false;
+            break;
         }
 
-        return rows;
+        if (!complete) return fetched is null ? null : new SourcePage(rows, fetched, Complete: false);
+        return new SourcePage(rows, more ? last : null);
+    }
+
+    /// <summary>A <c>getSignaturesForAddress</c> answer; null when it is not a signature list.</summary>
+    private static List<(string Signature, bool Failed)>? SolanaSignatures(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+            !doc.RootElement.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Array)
+            return null;
+
+        return result.EnumerateArray()
+            .Select(e => (Signature: Str(e, "signature"), Failed: e.TryGetProperty("err", out var err) && err.ValueKind != JsonValueKind.Null))
+            .Where(e => e.Signature.Length > 0)
+            .ToList();
     }
 
     /// <summary>
@@ -779,26 +750,12 @@ public sealed partial class OnChainHistoryClient
     /// wallet has not read yet, newest first, at most <paramref name="maxNew"/>. Null when the answer is
     /// not a signature list (an error, a rate-limit page), which is not the same as an empty history.
     /// </summary>
-    public static List<string>? SolanaSignaturesToRead(string json, IReadOnlySet<string>? known, int maxNew)
-    {
-        using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
-            !doc.RootElement.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Array)
-            return null;
-
-        var wanted = new List<string>();
-        foreach (var entry in result.EnumerateArray())
-        {
-            if (wanted.Count >= maxNew) break;
-            // A transaction that failed moved nothing but the fee; it is not a transfer to list.
-            if (entry.TryGetProperty("err", out var err) && err.ValueKind != JsonValueKind.Null) continue;
-            var signature = Str(entry, "signature");
-            if (signature.Length == 0 || known?.Contains(signature) == true) continue;
-            wanted.Add(signature);
-        }
-
-        return wanted;
-    }
+    public static List<string>? SolanaSignaturesToRead(string json, IReadOnlySet<string>? known, int maxNew) =>
+        SolanaSignatures(json)?
+            .Where(e => !e.Failed && known?.Contains(e.Signature) != true)
+            .Select(e => e.Signature)
+            .Take(maxNew)
+            .ToList();
 
     // ---- Parsers (static + string-in, so they can be unit-tested without the network) ----
 
