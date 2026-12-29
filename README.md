@@ -1,3 +1,11 @@
+> [!WARNING]
+> **Support for Noro ends on 31 December 2026.** After that day there are no new versions and no
+> security fixes. The code stays under the [MIT license](LICENSE). [What ends and why](https://altumptic.com/2027#tools).
+>
+> **If you use it:** send your funds to a wallet that is still maintained, and keep your 24-word recovery
+> phrase offline until the old addresses are empty. Sending is safer than only importing the phrase, because
+> wallets do not all derive the same addresses.
+
 <div align="center">
 
 <img src="docs/assets/readme-banner-noro.png" width="100%" alt="Noro — crypto wallet by Altumptic"/>

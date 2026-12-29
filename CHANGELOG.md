@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follo
 
 ## [Unreleased]
 
+### Changed
+
+- **Support for Noro ends on 31 December 2026** (announced 27 December 2026). After that day there are no new
+  versions and no security fixes. What to do: [README](README.md) and [altumptic.com/2027#tools](https://altumptic.com/2027#tools).
+
 ### Fixed
 
 - **ZEC can be sent when Blockchair refuses.** Sending needed Blockchair's list of coins, and Blockchair blacklists
@@ -205,8 +210,7 @@ The first full release since 4.9.0: everything in the 4.10.0 betas below, and th
 - **The phone's Market cards** are one under another, so prices are no longer cut in half.
 - **The phone's quick actions have their icons back.**
 - **Switching the language** rewrites the day headings in History and the "coins at zero" button at once.
-
-- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
+- The source builds with the .NET 8 SDK that Ubuntu packages (8.0.1xx) as well as the pinned 8.0.423: three
   `Split` calls were ambiguous to the older compiler.
 
 ### Removed
@@ -274,7 +278,7 @@ new colours and type but keep their earlier layout; they are next.
 - **If you move the data folder to another computer** or reinstall the system, the wallets are all there and
   open with their passwords, but their names and those settings are blank until entered again. If a proxy was
   set, nothing is sent until you set it again.
-- Security reports can be sent to altumptic@gmail.com, encrypted with the
+- Security reports can be sent to security@altumptic.com, encrypted with the
   [Altumptic Security PGP key](https://altumptic.com/.well-known/pgp-key.txt).
 
 ### Fixed
