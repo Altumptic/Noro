@@ -106,7 +106,7 @@ public partial class MainViewModel
         await RunBusyAsync(async () =>
         {
             if (!await KeyFilePasswordOpensAsync()) return;
-            var path = await PickFileAsync("phobia.phobiakey", true, "keyfile");
+            var path = await PickFileAsync("noro.phobiakey", true, "keyfile");
             if (path is null) return;
             var full = Path.GetFullPath(path);
             var staged = full.StartsWith(Path.Combine(AppPaths.DataRoot, "picked"), StringComparison.OrdinalIgnoreCase);

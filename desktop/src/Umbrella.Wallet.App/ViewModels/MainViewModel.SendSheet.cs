@@ -327,9 +327,9 @@ public partial class MainViewModel
     public void ReceiptImageSaved(bool ok) =>
         ShowToast(Loc.Instance[ok ? "receipt.savedImage" : "receipt.saveFailed"], isError: !ok);
 
-    /// <summary>"phobia-receipt-SOL-20261010-0017.png"</summary>
+    /// <summary>"noro-receipt-SOL-20261010-0017.png"</summary>
     public string ReceiptFileName =>
-        $"phobia-receipt-{SendReceipt?.Symbol ?? "tx"}-{DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture)}.png";
+        $"noro-receipt-{SendReceipt?.Symbol ?? "tx"}-{DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture)}.png";
 
     // ---- The password to stop asking for the password ----------------------------------------------
     // "Ask for the password before every send" could be switched off by anyone at an unlocked wallet —

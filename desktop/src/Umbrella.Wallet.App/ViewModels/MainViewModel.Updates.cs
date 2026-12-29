@@ -351,17 +351,17 @@ public partial class MainViewModel
     private static string VersionText(ReleaseVersion v) => v.ToString();
 
     /// <summary>
-    /// A release as the user knows it: "Phobia Beta · 8 Oct 2026" - betas are not numbered, so the day it
-    /// came out tells two apart - or "Phobia v4.10.0" for a full release.
+    /// A release as the user knows it: "Noro Beta · 8 Oct 2026" - betas are not numbered, so the day it
+    /// came out tells two apart - or "Noro v4.10.0" for a full release.
     /// </summary>
     private static string ReleaseName(ReleaseVersion v, DateTimeOffset? published) =>
         v.IsBeta
-            ? published is { } at ? $"Phobia Beta · {at.ToLocalTime().ToString("d MMM yyyy", Fx.Culture)}" : "Phobia Beta"
-            : $"Phobia v{v}";
+            ? published is { } at ? $"Noro Beta · {at.ToLocalTime().ToString("d MMM yyyy", Fx.Culture)}" : "Noro Beta"
+            : $"Noro v{v}";
 
-    /// <summary>The copy that is running, named the same way ("Phobia Beta", "Phobia v4.9.0").</summary>
+    /// <summary>The copy that is running, named the same way ("Noro Beta", "Noro v4.9.0").</summary>
     private static string RunningName =>
-        UpdateService.TryParseVersion(CurrentVersion, out var v) && v.IsBeta ? "Phobia Beta" : $"Phobia v{CurrentVersion}";
+        UpdateService.TryParseVersion(CurrentVersion, out var v) && v.IsBeta ? "Noro Beta" : $"Noro v{CurrentVersion}";
 
     /// <summary>Release notes are markdown and can be long; the banner's details show the start of them.</summary>
     private static string TrimNotes(string notes)

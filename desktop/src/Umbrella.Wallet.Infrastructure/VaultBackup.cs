@@ -207,12 +207,12 @@ public static class VaultBackup
         }
         catch
         {
-            return new VaultBackupVerification(false, "That file is not a Phobia backup.",
+            return new VaultBackupVerification(false, "That file is not a Noro backup.",
                 Reason: VaultBackupReason.NotABackup);
         }
 
         if (bundle is null || !bundle.TryGetValue("magic", out var magic) || magic != Magic)
-            return new VaultBackupVerification(false, "That file is not a Phobia backup.",
+            return new VaultBackupVerification(false, "That file is not a Noro backup.",
                 Reason: VaultBackupReason.NotABackup);
 
         var vaultBytes = VaultBytesFrom(bundle);
@@ -318,13 +318,13 @@ public static class VaultBackup
             }
             catch
             {
-                return (false, "That file is not a Phobia backup.");
+                return (false, "That file is not a Noro backup.");
             }
 
             if (bundle is null ||
                 !bundle.TryGetValue("magic", out var magic) || magic != Magic)
             {
-                return (false, "That file is not a Phobia backup.");
+                return (false, "That file is not a Noro backup.");
             }
 
             var vaultBytes = VaultBytesFrom(bundle);
@@ -464,7 +464,7 @@ public static class VaultBackup
 
     /// <summary>A default filename that sorts by date and says what it is.</summary>
     public static string SuggestedFileName() =>
-        $"umbrella-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.json";
+        $"noro-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.json";
 
     private static async Task<string?> MainWatchedFilesAsync(CancellationToken ct)
     {

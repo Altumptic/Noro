@@ -443,7 +443,7 @@ public sealed class MoneroRpcService : IDisposable
         if (!free)
         {
             return (false, $"Port {RpcPort} on this computer is already in use by another program, so the Monero " +
-                "service cannot start safely. Close that program (or another copy of Phobia) and try again.");
+                "service cannot start safely. Close that program (or another copy of Noro) and try again.");
         }
 
         // A login file left by a copy that was killed rather than closed would stop the new daemon: it
@@ -482,7 +482,7 @@ public sealed class MoneroRpcService : IDisposable
         if (!File.Exists(ExecutablePath))
         {
             return (false,
-                "monero-wallet-rpc.exe is missing from this build. Reinstall Phobia, or run " +
+                "monero-wallet-rpc.exe is missing from this build. Reinstall Noro, or run " +
                 "scripts/fetch-monero.ps1 to stage it.");
         }
 

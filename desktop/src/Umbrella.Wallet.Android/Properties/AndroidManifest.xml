@@ -3,6 +3,6 @@
      encrypted vault never leaves the phone through the system's backup service. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
   <uses-permission android:name="android.permission.INTERNET" />
-  <application android:label="Phobia" android:icon="@drawable/icon" android:allowBackup="false"
+  <application android:label="Noro" android:icon="@drawable/icon" android:allowBackup="false"
                android:fullBackupContent="false" android:supportsRtl="true" />
 </manifest>

@@ -155,6 +155,6 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task SaveWatchPsbtAsync()
     {
-        if (_watchPsbt is not null) await SavePsbtAsync(_watchPsbt, "phobia-watch-payment.psbt");
+        if (_watchPsbt is not null) await SavePsbtAsync(_watchPsbt, "noro-watch-payment.psbt");
     }
 }

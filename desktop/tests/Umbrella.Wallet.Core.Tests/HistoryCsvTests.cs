@@ -64,7 +64,7 @@ public sealed class HistoryCsvTests
     public void SuggestedFileName_is_a_dated_csv()
     {
         var name = HistoryCsv.SuggestedFileName();
-        Assert.StartsWith("umbrella-history-", name);
+        Assert.StartsWith("noro-history-", name);
         Assert.EndsWith(".csv", name);
     }
 }

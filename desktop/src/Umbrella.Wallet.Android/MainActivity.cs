@@ -16,7 +16,7 @@ namespace Umbrella.Wallet.Mobile;
 /// which shows the phone layout (Views/MobileShell). Portrait, edge to edge on the wallet's own colour.
 /// </summary>
 [Activity(
-    Label = "Phobia",
+    Label = "Noro",
     Theme = "@style/PhobiaTheme.NoActionBar",
     Icon = "@drawable/icon",
     MainLauncher = true,

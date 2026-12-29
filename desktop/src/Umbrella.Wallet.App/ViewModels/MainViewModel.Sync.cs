@@ -22,7 +22,7 @@ public partial class MainViewModel
     private async Task ExportSyncAsync()
     {
         if (!IsUnlocked || _unlockedMnemonic is null || PickFileAsync is null) return;
-        var path = await PickFileAsync("phobia.phobiasync", true, "sync");
+        var path = await PickFileAsync("noro.phobiasync", true, "sync");
         if (path is null || _unlockedMnemonic is null) return;
         try
         {

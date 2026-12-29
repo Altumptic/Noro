@@ -83,7 +83,7 @@ public partial class MainViewModel
     private async Task SavePsbtExportAsync()
     {
         if (_exportedPsbt is null) return;
-        await SavePsbtAsync(_exportedPsbt, "umbrella-payment.psbt");
+        await SavePsbtAsync(_exportedPsbt, "noro-payment.psbt");
     }
 
     // --- import, review, sign (Security) ------------------------------------------------------------
@@ -315,7 +315,7 @@ public partial class MainViewModel
     private async Task SavePsbtResultAsync()
     {
         if (_psbtSigned is null) return;
-        await SavePsbtAsync(_psbtSigned, "umbrella-signed.psbt");
+        await SavePsbtAsync(_psbtSigned, "noro-signed.psbt");
     }
 
     /// <summary>Writes the BIP-174 binary form, which every PSBT-aware wallet opens.</summary>

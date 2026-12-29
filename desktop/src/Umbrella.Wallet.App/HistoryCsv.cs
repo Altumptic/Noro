@@ -57,5 +57,5 @@ public static class HistoryCsv
 
     /// <summary>The default filename offered in the save dialog (dated, so exports don't collide).</summary>
     public static string SuggestedFileName() =>
-        $"umbrella-history-{System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv";
+        $"noro-history-{System.DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.csv";
 }

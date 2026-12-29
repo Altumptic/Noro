@@ -912,7 +912,7 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Lock the vault the moment the window is minimized. Persisted; the window reads it.</summary>
-    /// <summary>The lock screen's line — one of several in Phobia's voice, a new one each time it locks.</summary>
+    /// <summary>The lock screen's line — one of several, a new one each time it locks.</summary>
     [ObservableProperty] private string _unlockTagline = string.Empty;
 
     private const int UnlockTaglineCount = 8;
@@ -1018,7 +1018,7 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>The top-bar identity: the chosen wallet name, or the brand when none is set.</summary>
     public string WalletTitle =>
-        string.IsNullOrWhiteSpace(_uiSettings.WalletName) ? "UMBRELLA WALLET" : _uiSettings.WalletName.ToUpperInvariant();
+        string.IsNullOrWhiteSpace(_uiSettings.WalletName) ? "NORO" : _uiSettings.WalletName.ToUpperInvariant();
 
     public bool HasWalletName => !string.IsNullOrWhiteSpace(_uiSettings.WalletName);
 

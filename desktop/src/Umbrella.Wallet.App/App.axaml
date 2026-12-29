@@ -6,7 +6,7 @@
              xmlns:controls="using:Umbrella.Wallet.App.Controls"
              xmlns:vm="using:Umbrella.Wallet.App.ViewModels"
              RequestedThemeVariant="Dark"
-             Name="Phobia Wallet">
+             Name="Noro">
 
     <Application.DataTemplates>
         <local:ViewLocator />

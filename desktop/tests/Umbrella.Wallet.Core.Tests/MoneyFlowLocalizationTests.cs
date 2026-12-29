@@ -94,8 +94,7 @@ public sealed class MoneyFlowLocalizationTests
     /// </summary>
     private static readonly HashSet<string> AllowedLiterals = new(StringComparer.Ordinal)
     {
-        "PHOBIA WALLET", "the fear", "Altumptic", "© 2026 Altumptic", // brand
-        "Phobia", "Phobia Wallet", "Noro",     // brand, as the sidebar sets it
+        "Noro", "the fear", "Altumptic", "© 2026 Altumptic", // brand
         "Bitcoin", "Ethereum", "Solana",        // chain names — proper nouns
         "1H", "7D", "24H", "30D", "1Y",         // chart ranges
         "1D", "1W", "1M",                       // balance chart ranges

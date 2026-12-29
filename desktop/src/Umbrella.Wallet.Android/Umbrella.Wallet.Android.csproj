@@ -14,7 +14,7 @@
     <RootNamespace>Umbrella.Wallet.Mobile</RootNamespace>
     <AssemblyName>Phobia</AssemblyName>
     <ApplicationId>com.thefear.phobia</ApplicationId>
-    <ApplicationTitle>Phobia</ApplicationTitle>
+    <ApplicationTitle>Noro</ApplicationTitle>
     <!-- versionCode, which Android needs to rise for an update to install: major·1000000 + minor·10000
          + patch·100 + the beta number (99 for the full release). 4.10.0-beta.6 → 4100006. PhoneLayoutTests
          keeps it in step with VERSION. -->

@@ -23,6 +23,8 @@ public static class PlatformFiles
 {
     private static readonly ConcurrentDictionary<string, IStorageFile> Pending = new(StringComparer.Ordinal);
 
+    private static Loc L => Loc.Instance;
+
     private static string StagingFolder => Path.Combine(AppPaths.DataRoot, "picked");
 
     public static void Wire(MainViewModel vm, Func<TopLevel?> topLevel)
@@ -37,20 +39,20 @@ public static class PlatformFiles
             var isKey = string.Equals(kind, "keyfile", StringComparison.OrdinalIgnoreCase);
             var isSync = string.Equals(kind, "sync", StringComparison.OrdinalIgnoreCase);
             var (ext, typeName) = isCsv
-                ? ("csv", "CSV spreadsheet")
+                ? ("csv", L["file.typeCsv"])
                 : isSync
-                    ? ("phobiasync", "Phobia sync file")
+                    ? ("phobiasync", L["file.typeSync"])
                     : isKey
-                    ? ("phobiakey", "Phobia key file")
+                    ? ("phobiakey", L["file.typeKey"])
                     : isPsbt
-                    ? ("psbt", "Partially signed Bitcoin transaction")
-                    : ("json", "Phobia backup");
+                    ? ("psbt", L["file.typePsbt"])
+                    : ("json", L["file.typeBackup"]);
 
             if (save)
             {
                 var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
                 {
-                    Title = isCsv ? "Export transaction history" : isSync ? "Save the sync file" : isKey ? "Save the key file" : isPsbt ? "Save PSBT" : "Save Phobia backup",
+                    Title = L[isCsv ? "file.saveCsv" : isSync ? "file.saveSync" : isKey ? "file.saveKey" : isPsbt ? "file.savePsbt" : "file.saveBackup"],
                     SuggestedFileName = suggested,
                     DefaultExtension = ext,
                     FileTypeChoices = [new FilePickerFileType(typeName) { Patterns = [$"*.{ext}"] }],
@@ -65,7 +67,7 @@ public static class PlatformFiles
 
             var opened = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = isSync ? "Open the sync file" : isKey ? "Choose the key file" : isPsbt ? "Open a PSBT" : "Restore Phobia backup",
+                Title = L[isSync ? "file.openSync" : isKey ? "file.openKey" : isPsbt ? "file.openPsbt" : "file.openBackup"],
                 AllowMultiple = false,
                 // Android filters by MIME type, which these files do not have: a pattern there hides them.
                 FileTypeFilter = OperatingSystem.IsAndroid()
@@ -80,7 +82,7 @@ public static class PlatformFiles
             if (topLevel()?.StorageProvider is not { } storage) return null;
             var opened = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Choose an image",
+                Title = L["file.openImage"],
                 AllowMultiple = false,
                 FileTypeFilter = [FilePickerFileTypes.ImageAll],
             });

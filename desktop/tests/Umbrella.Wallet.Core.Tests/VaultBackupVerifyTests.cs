@@ -195,7 +195,7 @@ public sealed class VaultBackupVerifyTests
         {
             var result = await VaultBackup.VerifyAsync(notBackup, Password);
             Assert.False(result.Ok);
-            Assert.Contains("not a Phobia backup", result.Message);
+            Assert.Contains("not a Noro backup", result.Message);
         }
         finally { Cleanup(notBackup); }
     }
