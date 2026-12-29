@@ -60,4 +60,18 @@ public sealed class LiveExplorerSmokeTests
         Assert.Contains("blockchair.com/bitcoin-cash", t.Explorer);
         Assert.True(t.UnixMs > 0);
     }
+
+    [Fact]
+    public async Task Zec_coins_are_listed_by_the_fallback_explorer()
+    {
+        // A Zcash founders' reward address, with a coin left unspent since 2018.
+        using var http = new HttpClient();
+        var answer = await ZecBlock.GetUtxosAsync(
+            (url, ct) => ZecBlock.GetAsync(http, url, ct), "t3Vz22vK5z2LcKEdg16Yv4FFneEL1zg9ojd", CancellationToken.None);
+
+        Assert.NotNull(answer);
+        Assert.Contains(answer.Value.Utxos, u => u is
+            { TxId: "6482a18a61cea7da8abb7ac8c44939b701889343afac7130fec4898ad1b29307", Index: 1, Zatoshi: 7_873_358 });
+        Assert.True(answer.Value.TipHeight > 3_706_000);
+    }
 }
