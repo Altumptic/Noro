@@ -86,19 +86,9 @@ public partial class MainViewModel
     [RelayCommand]
     private void ToggleHomeAssets() => HomeAssetsExpanded = !HomeAssetsExpanded;
 
-    /// <summary>Four market tiles: Bitcoin, Ethereum, Litecoin, Dogecoin when priced.</summary>
-    public IReadOnlyList<MarketRowViewModel> MarketOverviewRows =>
-        Market.Where(m => m.HasPrice).Take(4).ToList();
-
-    /// <summary>"Your assets performance in the last 7 days", for the chart's window.</summary>
-    public string PortfolioCaption => Loc.Instance["mobile.perf." + PortfolioRange];
-
-    partial void OnPortfolioRangeChanged(string value) => OnPropertyChanged(nameof(PortfolioCaption));
-
     private void NotifyHomeLists()
     {
         SyncHomeAssets();
-        OnPropertyChanged(nameof(MarketOverviewRows));
         OnPropertyChanged(nameof(Change24hDelta));
     }
 

@@ -65,30 +65,11 @@ public partial class MainViewModel
         Activity.Insert(0, pushed);
         while (Activity.Count > 60) Activity.RemoveAt(Activity.Count - 1);
 
-        RebuildRecentActivity();
-        RebuildActivityAssets();
-        RebuildFilteredActivity();
-        RebuildTransactions();
+        RebuildActivityLists();
         OnPropertyChanged(nameof(HasActivity));
         PersistActivity();
-        if (walletId is not null) PortfolioMovesChanged();   // a transfer just made is part of the balance's story
         return pushed;
     }
-
-    /// <summary>The Portfolio rail's five most-recent events — from the MERGED feed (local + on-chain),
-    /// so real transactions surface there too, not just in-app actions.</summary>
-    private void RebuildRecentActivity()
-    {
-        // "Recent transactions" lists transfers. It listed every event, so a wallet that had just been
-        // unlocked twice showed two "Security · unlocked" rows under that heading and no money at all.
-        RecentActivity.Clear();
-        foreach (var row in Decorate(MergedActivity().Where(r => r.IsTransaction).Take(5), dayHeaders: false))
-            RecentActivity.Add(row);
-        OnPropertyChanged(nameof(HasRecentActivity));
-    }
-
-    /// <summary>False until there is something to list in the home screen's recent transactions.</summary>
-    public bool HasRecentActivity => RecentActivity.Count > 0;
 
     /// <summary>Seals the open wallet's feed into its own file; nothing is written while locked.</summary>
     private void PersistActivity()
@@ -143,10 +124,7 @@ public partial class MainViewModel
             prev = e;
         }
         if (droppedNoise) PersistActivity(); // rewrite the cleaned history so the noise never returns
-        RebuildRecentActivity();
-        RebuildActivityAssets();
-        RebuildFilteredActivity();
-        RebuildTransactions();
+        RebuildActivityLists();
         OnPropertyChanged(nameof(HasActivity));
     }
 
@@ -207,7 +185,7 @@ public partial class MainViewModel
 
     /// <summary>The merged feed (roadmap §6): local events plus real on-chain history, deduped by explorer
     /// link, newest first — the single source the Activity screen renders and every filter narrows.</summary>
-    private IEnumerable<ActivityRowViewModel> MergedActivity()
+    private List<ActivityRowViewModel> MergedActivity()
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var merged = new List<ActivityRowViewModel>();
@@ -274,29 +252,44 @@ public partial class MainViewModel
                 }
             }
 
-            yield return fiat is null && header is null ? row : row with { FiatLabel = fiat, DayHeader = header };
+            yield return row with { FiatLabel = fiat, DayHeader = header, Look = RowLook.Now };
         }
     }
 
+    /// <summary>
+    /// The feed changed: the asset filter, the list and the transfers, from one merge of the two sources.
+    /// The history can hold thousands of rows, and each list used to merge and sort all of them for itself.
+    /// </summary>
+    private void RebuildActivityLists()
+    {
+        var merged = MergedActivity();
+        ListActivityAssets(merged);
+        FilterActivity(merged);
+        RebuildTransactions();
+    }
+
+    private void RebuildActivityAssets() => ListActivityAssets(MergedActivity());
+
     /// <summary>Rebuilds the asset dropdown from whatever assets the feed currently holds, keeping "All"
     /// first and dropping a selection that no longer exists.</summary>
-    private void RebuildActivityAssets()
+    private void ListActivityAssets(IReadOnlyList<ActivityRowViewModel> merged)
     {
-        var assets = MergedActivity()
+        var assets = merged
             .Where(a => a.IsTransaction && !string.IsNullOrWhiteSpace(a.Asset))
             .Select(a => a.Asset)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(a => a, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        ActivityAssets.Clear();
-        ActivityAssets.Add("All");
-        foreach (var a in assets) ActivityAssets.Add(a);
+        // In place: a drop-down whose list is emptied loses what was chosen in it.
+        ListSync.To(ActivityAssets, ["All", .. assets], a => a);
         if (!ActivityAssets.Contains(ActivityAssetFilter, StringComparer.OrdinalIgnoreCase))
             ActivityAssetFilter = "All";
     }
 
-    private void RebuildFilteredActivity()
+    private void RebuildFilteredActivity() => FilterActivity(MergedActivity());
+
+    private void FilterActivity(IReadOnlyList<ActivityRowViewModel> merged)
     {
         // Date cutoff (unix ms). Rows with an unknown timestamp (0) are always kept — never hide history
         // just because it predates the timestamped format.
@@ -308,16 +301,15 @@ public partial class MainViewModel
             _ => 0,
         };
 
-        FilteredActivity.Clear();
-        var matching = MergedActivity().Where(row =>
+        var matching = merged.Where(row =>
             (ActivityFilter == "All" || row.Category == ActivityFilter) &&
             (ActivityAssetFilter == "All" || string.Equals(row.Asset, ActivityAssetFilter, StringComparison.OrdinalIgnoreCase)) &&
             (ActivityStatusFilter == "All" || string.Equals(row.Status, ActivityStatusFilter, StringComparison.OrdinalIgnoreCase)) &&
             !(cutoff > 0 && row.UnixMs > 0 && row.UnixMs < cutoff)).ToList();
-        // A page at a time. Every row is a card with its own buttons, and the list is rebuilt whenever
-        // anything is recorded — a failed send, an unlock. Drawing a year of history each time is what
-        // made the wallet stall after one; the rest is one press away, and the CSV export has all of it.
-        foreach (var row in Decorate(matching.Take(_activityShown), dayHeaders: true)) FilteredActivity.Add(row);
+        // A page at a time. Every row is a card with its own buttons; drawing a year of history at once is
+        // what made the wallet stall. The rest is one press away, and the CSV export has all of it. And
+        // only the rows that differ: something is recorded with every unlock, and it is one row.
+        ListSync.To(FilteredActivity, Decorate(matching.Take(_activityShown), dayHeaders: true).ToList(), row => row.EditKey);
         ActivityNotShown = Math.Max(0, matching.Count - _activityShown);
         OnPropertyChanged(nameof(HasFilteredActivity));
     }
@@ -614,11 +606,7 @@ public partial class MainViewModel
         _onChainRows.Clear();
         _onChainRows.AddRange(rows);
         ConfirmLocalRowsSeenOnChain();
-        RebuildActivityAssets();
-        RebuildFilteredActivity();
-        RebuildRecentActivity(); // on-chain history just arrived — refresh the Portfolio rail too
-        RebuildTransactions();
-        PortfolioMovesChanged(); // and the balance chart is drawn through these transfers
+        RebuildActivityLists();
         EvaluateSendSafety();    // an address being typed may turn out to be one already paid
     }
 

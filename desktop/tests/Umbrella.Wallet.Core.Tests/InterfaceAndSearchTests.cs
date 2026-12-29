@@ -1,14 +1,13 @@
 using System.Text.RegularExpressions;
 using Umbrella.Wallet.App;
-using Umbrella.Wallet.App.Controls;
 using Umbrella.Wallet.App.ViewModels;
 using Umbrella.Wallet.Infrastructure;
 
 namespace Umbrella.Wallet.Core.Tests;
 
 /// <summary>
-/// The balance chart under the pointer, Settings search in the wallet's own language, notes that close
-/// for good, and a wallet's total that stays the whole wallet's.
+/// Settings search in the wallet's own language, notes that close for good, and a wallet's total that
+/// stays the whole wallet's.
 /// </summary>
 [Collection(SharedAppStateCollection.Name)]
 public sealed class InterfaceAndSearchTests : IDisposable
@@ -25,45 +24,6 @@ public sealed class InterfaceAndSearchTests : IDisposable
 
     /// <summary>The wallet started again on the same settings file (NewViewModel resets it first).</summary>
     private MainViewModel Reopened() => new(new EncryptedFileSeedVault(Path.Combine(_directory, "vault.json")));
-
-    // ---------------- the balance chart ----------------
-
-    /// <summary>A wallet of stablecoins that moved by hundredths of a percent drew as a mountain range:
-    /// the scale stretched whatever moved to the full height. The floor keeps it the flat line it is.</summary>
-    [Fact]
-    public void The_scale_keeps_a_stablecoin_wallet_flat_and_a_real_move_its_own()
-    {
-        var (min, max) = GlowChart.Scale([100.0, 100.05, 99.97, 100.02], 0.01);
-        Assert.True(max - min >= 1.0 - 1e-9);   // at least 1% of the value
-        Assert.True(min < 99.97 && max > 100.05);
-
-        var (bare, top) = GlowChart.Scale([100.0, 100.05, 99.97, 100.02], 0);
-        Assert.Equal(99.97, bare, 6);
-        Assert.Equal(100.05, top, 6);
-
-        var (low, high) = GlowChart.Scale([100.0, 120.0], 0.01);   // a real move keeps its scale
-        Assert.Equal(100, low, 6);
-        Assert.Equal(120, high, 6);
-    }
-
-    [Fact]
-    public void The_pointer_picks_the_nearest_point()
-    {
-        Assert.Equal(0, GlowChart.NearestIndex(-5, 100, 96));
-        Assert.Equal(95, GlowChart.NearestIndex(150, 100, 96));
-        Assert.Equal(48, GlowChart.NearestIndex(50.6, 100, 96));
-        Assert.Equal(0, GlowChart.NearestIndex(10, 100, 1));
-    }
-
-    [Fact]
-    public void Each_point_names_its_moment_across_the_window()
-    {
-        Fx.SetLanguage("en");
-        var end = new DateTime(2026, 10, 2, 12, 0, 0);
-        Assert.Equal(end.AddHours(-24).ToString("ddd HH:mm", Fx.Culture), MainViewModel.PortfolioTimeLabel("1D", end, 0, 96));
-        Assert.Equal(end.AddDays(-3.5).ToString("ddd d MMM · HH:mm", Fx.Culture), MainViewModel.PortfolioTimeLabel("1W", end, 1, 3));
-        Assert.Equal(end.ToString("d MMM yyyy", Fx.Culture), MainViewModel.PortfolioTimeLabel("1Y", end, 95, 96));
-    }
 
     // ---------------- Settings search ----------------
 

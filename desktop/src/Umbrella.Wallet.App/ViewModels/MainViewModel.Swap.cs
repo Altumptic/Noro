@@ -898,7 +898,6 @@ public partial class MainViewModel
             Activity[i] = row with { Status = status };
             PersistActivity();
             RebuildFilteredActivity();
-            RebuildRecentActivity();
             return;
         }
     }

@@ -92,7 +92,6 @@ public partial class MainViewModel
 
         if (!changed) return;
         RebuildFilteredActivity();
-        RebuildRecentActivity();
     }
 
     /// <summary>Opens the editor under a transaction row: its note, and the name of its other side.</summary>
@@ -182,7 +181,7 @@ public partial class MainViewModel
                 _onChainRows[i] = _onChainRows[i] with { Note = note };
         }
 
-        foreach (var feed in new[] { Activity, Transactions, FilteredActivity, RecentActivity, AssetActivity })
+        foreach (var feed in new[] { Activity, Transactions, FilteredActivity, AssetActivity })
         {
             for (var i = 0; i < feed.Count; i++)
             {
@@ -193,9 +192,5 @@ public partial class MainViewModel
     }
 
     /// <summary>The lists that show notes, names and the open editor, redrawn from memory.</summary>
-    private void RebuildAnnotatedFeeds()
-    {
-        RebuildFilteredActivity();
-        RebuildRecentActivity();
-    }
+    private void RebuildAnnotatedFeeds() => RebuildFilteredActivity();
 }

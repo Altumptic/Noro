@@ -58,13 +58,6 @@ public partial class MainViewModel : ViewModelBase
     // Compact portfolio 24h change for the overview ring (real, not a hardcoded 0.00%).
     [ObservableProperty] private string _portfolioChangePercent = "—";
     [ObservableProperty] private string _portfolioChangeColor = Theming.MutedHex;
-    // Home dashboard stat tiles (computed in RecalcBalance) — they fill the portfolio with real,
-    // at-a-glance numbers rather than leaving it as just the balance + a list.
-    [ObservableProperty] private string _portfolioAssetCount = "0";
-    [ObservableProperty] private string _portfolioNetworkCount = "0";
-    [ObservableProperty] private string _portfolioBestLabel = "—";
-    [ObservableProperty] private string _portfolioBestSymbol = "—";
-    [ObservableProperty] private string _portfolioBestColor = Theming.MutedHex;
     [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private string _chainFilter = "All";
 
@@ -104,7 +97,6 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _shortAddress = "—";
     [ObservableProperty] private string _totalBalanceMain = "0";
     [ObservableProperty] private string _totalBalanceCents = "00";
-    [ObservableProperty] private string _change24hLabel = "· —";
     [ObservableProperty] private string _watchChain = "ETH";
     [ObservableProperty] private string _watchAddress = string.Empty;
     [ObservableProperty] private string _watchLabel = string.Empty;
@@ -342,14 +334,11 @@ public partial class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(HideBalanceLabel));
             OnPropertyChanged(nameof(TotalIncompleteLabel));
             OnPropertyChanged(nameof(BalanceDisplayCents));
-            OnPropertyChanged(nameof(HeroEndLabel));
-            NotifyPortfolioPoints();                            // the chart's times and values, in the new language
             OnPropertyChanged(nameof(SendBalancesFromLabel));   // "Balances from …" above the Send picker
             OnPropertyChanged(nameof(EmptyHoldingsToggleText)); // "Show N more coins at zero"
             RebuildFilteredActivity();   // the day headings: Today, Yesterday
             OnPropertyChanged(nameof(UpdateBannerText));   // "a new version is ready", in the new language
             MarkMoneroUnreadReason();           // the XMR row's reason, in the new language
-            _ = RefreshPortfolioChartAsync();   // the chart's note and status are prose
             RefreshHoldings();     // re-render money labels (Fx.Money/Price) in the new locale
             RecalcBalance();
             RepaintMarket();       // a coin's network, "can be received here" and the way its price is written
@@ -468,7 +457,6 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(CurrencySymbol));
         OnPropertyChanged(nameof(TotalBalanceCaption));
-        NotifyPortfolioPoints();   // the chart's values under the pointer, in the new currency
         RefreshHoldings();         // holdings rows re-read the rate
         RecalcBalance();
         RepaintMarket();
@@ -488,7 +476,7 @@ public partial class MainViewModel : ViewModelBase
             Theming.Apply(value);
             RepaintStates(before);
             _uiSettings.Theme = value;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => { RepaintMoney(); RebuildRecentActivity(); RebuildFilteredActivity(); },
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => { RepaintMoney(); RebuildFilteredActivity(); },
                 Avalonia.Threading.DispatcherPriority.Background);
             _uiSettings.Save();
             OnPropertyChanged();
@@ -1676,8 +1664,6 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<WalletAccountViewModel> Accounts { get; } = [];
     public ObservableCollection<HoldingRowViewModel> Holdings { get; } = [];
     public ObservableCollection<ActivityRowViewModel> Activity { get; } = [];
-    /// <summary>The five most-recent events, for the Portfolio right-rail card.</summary>
-    public ObservableCollection<ActivityRowViewModel> RecentActivity { get; } = [];
     /// <summary>Activity narrowed by the selected filter tab.</summary>
     public ObservableCollection<ActivityRowViewModel> FilteredActivity { get; } = [];
     /// <summary>Money movements only (sends, receives, swaps) — the Transactions section + history.</summary>
@@ -1712,19 +1698,6 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>True once at least one sync has completed, so the empty state can distinguish
     /// "still loading" from "synced, but genuinely nothing on-chain".</summary>
     [ObservableProperty] private bool _historySynced;
-
-    /// <summary>What the total is made of — top assets by value, for the Portfolio-overview ring.</summary>
-    public ObservableCollection<PortfolioSlice> PortfolioBreakdown { get; } = [];
-    public bool HasBreakdown => PortfolioBreakdown.Count > 0;
-    /// <summary>"N assets" line under the allocation legend — a small at-a-glance summary of the mix.</summary>
-    public string AllocationSummary
-    {
-        get
-        {
-            var n = Holdings.Count(h => h.Value > 0);
-            return n == 0 ? string.Empty : (n == 1 ? "1 asset" : $"{n} assets");
-        }
-    }
 
     /// <summary>NFT collections held at the wallet's Ethereum address (names + counts, no images).</summary>
     public ObservableCollection<NftHolding> Nfts { get; } = [];
@@ -2799,9 +2772,7 @@ public partial class MainViewModel : ViewModelBase
     };
     partial void OnIsBalanceHiddenChanged(bool value)
     {
-        OnPropertyChanged(nameof(HeroEndLabel));
         OnPropertyChanged(nameof(Change24hDelta));
-        NotifyPortfolioPoints();
         OnPropertyChanged(nameof(BalanceDisplayMain));
         OnPropertyChanged(nameof(BalanceDisplayCents));
         OnPropertyChanged(nameof(HideBalanceLabel));
@@ -2810,13 +2781,11 @@ public partial class MainViewModel : ViewModelBase
     partial void OnTotalBalanceMainChanged(string value)
     {
         OnPropertyChanged(nameof(BalanceDisplayMain));
-        OnPropertyChanged(nameof(HeroEndLabel));
     }
 
     partial void OnTotalBalanceCentsChanged(string value)
     {
         OnPropertyChanged(nameof(BalanceDisplayCents));
-        OnPropertyChanged(nameof(HeroEndLabel));
     }
     partial void OnSearchQueryChanged(string value) => RefreshHoldings();
 
@@ -3506,7 +3475,6 @@ public partial class MainViewModel : ViewModelBase
     private void ClearHistory()
     {
         Activity.Clear();
-        RecentActivity.Clear();
         _history = new OnChainHistoryClient();
         _onChainRows.Clear();       // fetched chain history too — it re-pulls on the next Refresh
         _activityStore.Clear();
@@ -4400,7 +4368,6 @@ public partial class MainViewModel : ViewModelBase
             PublicMarketRatesClient.SeedCandles(e.Symbol, e.Range!, candles, DateTimeOffset.FromUnixTimeSeconds(e.At));
             if (!string.Equals(e.Range, ChartRange, StringComparison.OrdinalIgnoreCase)) continue;
             var closes = candles.Select(c => c.Close).ToList();
-            RememberSeries(ChartRange, e.Symbol, closes);
             var idx = Market.ToList().FindIndex(m => string.Equals(m.Symbol, e.Symbol, StringComparison.OrdinalIgnoreCase));
             if (idx >= 0 && !Market[idx].HasSpark) Market[idx] = Market[idx] with { Spark = BuildChartPoints(closes, SparkWidth, SparkHeight) };
         }
@@ -4650,9 +4617,37 @@ public partial class MainViewModel : ViewModelBase
         return $"{Fx.Symbol}{num:0.##}{gap}{suffix}";
     }
 
+    /// <summary>How old a row's line may get before it is read again. The market list covers a day, and every
+    /// read is a request per coin to a free service.</summary>
+    private static readonly TimeSpan SparklineAge = TimeSpan.FromMinutes(30);
+
     /// <summary>
-    /// Fetches a price series for every listed coin once, so each market row draws its own
-    /// sparkline. Sequential with a small gap because CoinGecko rate-limits bursts.
+    /// The coins whose price history the wallet asks for: the whole market list, the same in every copy of the
+    /// wallet and in alphabetical order. Asking only for the coins this wallet holds — or for them first —
+    /// would tell the price service which coins those are.
+    /// </summary>
+    public List<string> MarketSeriesSymbols() =>
+        Market.Select(m => m.Symbol).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(s => s, StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// The market rows whose line has to be read: those without one, and those whose line is old. The lines
+    /// kept from the last session draw the list at once, and stayed for the whole session under a heading
+    /// that says "24H".
+    /// </summary>
+    private List<string> SparklinesDue(string range)
+    {
+        var read = PublicMarketRatesClient.CandlesFor(range)
+            .ToDictionary(c => c.Symbol, c => c.At, StringComparer.OrdinalIgnoreCase);
+        var drawn = Market.Where(m => m.HasSpark).Select(m => m.Symbol).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return MarketSeriesSymbols()
+            .Where(s => !drawn.Contains(s) || !read.TryGetValue(s, out var at) || DateTimeOffset.UtcNow - at >= SparklineAge)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Fetches the price series behind the market rows' lines. All of them after a change of window
+    /// (<paramref name="force"/>), otherwise only the ones that are due.
     /// </summary>
     private async Task LoadSparklinesAsync(bool force = false)
     {
@@ -4661,21 +4656,22 @@ public partial class MainViewModel : ViewModelBase
         // time; Binance, KuCoin and Bybit answer bursts of four without complaint.
         using var gate = new SemaphoreSlim(4);
         var range = ChartRange;
-        await Task.WhenAll(Market.ToList().Where(r => force || !r.HasSpark).Select(async row =>
+        var drawn = false;
+        await Task.WhenAll((force ? MarketSeriesSymbols() : SparklinesDue(range)).Select(async symbol =>
         {
             await gate.WaitAsync();
             try
             {
                 // Real candles at the selected window, not a fixed 7-day daily series.
-                var series = await _rates.GetPriceSeriesAsync(row.Symbol, range, CancellationToken.None);
-                if (series.Count < 2) return;
-                RememberSeries(range, row.Symbol, series);   // the balance chart reuses it
-                var idx = Market.ToList().FindIndex(m => m.Symbol == row.Symbol);
+                var series = await _rates.GetPriceSeriesAsync(symbol, range, CancellationToken.None);
+                if (series.Count < 2 || range != ChartRange) return;   // nothing read, or the window has changed since
+                var idx = Market.ToList().FindIndex(m => m.Symbol == symbol);
                 if (idx < 0) return;
                 Market[idx] = Market[idx] with
                 {
                     Spark = BuildChartPoints(series, SparkWidth, SparkHeight),
                 };
+                drawn = true;
             }
             catch
             {
@@ -4687,11 +4683,7 @@ public partial class MainViewModel : ViewModelBase
             }
         }));
 
-        // The market list just fetched this window's history; the balance chart can draw from it,
-        // and the holdings rows draw the same lines.
-        if (MarketRangeFor(PortfolioRange) == ChartRange) _ = RefreshPortfolioChartAsync();
-        RefreshHoldings();
-        SaveMarketCache();   // so the next start draws these lines before the network answers
+        if (drawn) SaveMarketCache();   // so the next start draws these lines before the network answers
     }
 
     private const double SparkWidth = 110;
@@ -6449,7 +6441,6 @@ public partial class MainViewModel : ViewModelBase
         RebuildStaking(); // keep the staking list driven by what the user actually holds
         RebuildConnectRows(); // Connect's watched addresses and exchanges, with what they hold now
         NotifyHomeLists();    // the phone's home: four assets, four market tiles, the 24h line
-        SchedulePortfolioChart(); // redraw the balance chart when what is held changes
     }
 
     /// <summary>How many shown assets have no balance reading at all right now.</summary>
@@ -6556,10 +6547,9 @@ public partial class MainViewModel : ViewModelBase
         // The total is a sum of what the wallet actually knows. Anything it could not read is counted
         // separately and said out loud, because a number quietly missing an asset is a wrong number
         // that looks exactly like a right one (MANIFESTO §4 / roadmap P0.6).
-        // One snapshot of the holdings for the whole recount: a refresh finishing in the background (the
-        // test suite has no UI thread to queue it on) can rebuild the list while it is being read.
-        var holdings = Holdings.ToArray();
-        UnreadableAssetCount = holdings.Count(h => h.Balance == BalanceRead.Unknown);
+        // From a snapshot: a refresh finishing in the background (the test suite has no UI thread to queue it
+        // on) can change the list while it is being read.
+        UnreadableAssetCount = Holdings.ToArray().Count(h => h.Balance == BalanceRead.Unknown);
         // The WHOLE wallet, whatever the asset list below is filtered to: picking "Bitcoin" there used to
         // turn the total into the Bitcoin figure, and the switcher showed that as the wallet's balance.
         var valued = WalletValueRows();
@@ -6574,11 +6564,7 @@ public partial class MainViewModel : ViewModelBase
         // total would never split at all and the cents would read "00".
         ShowTotal(displayTotal);
 
-        var (avg, moveUsd) = Move24h(valued);
-        var delta = moveUsd * (double)Fx.Rate;
-        Change24hLabel = holdings.Length == 0
-            ? "· unlock for live rates"
-            : $"{(avg >= 0 ? "▲" : "▼")} {Math.Abs(avg).ToString("0.00", Fx.Culture)}%   {(delta >= 0 ? "+" : "-")}{Fx.Symbol}{Math.Abs(delta).ToString("N2", Fx.Culture)} · 24h";
+        var avg = Move24h(valued).Percent;
         var priced = valued.Any(v => v.Value > 0);
         PortfolioChangePercent = !priced
             ? "—"
@@ -6586,77 +6572,6 @@ public partial class MainViewModel : ViewModelBase
         PortfolioChangeColor = !priced ? Theming.MutedHex : avg >= 0 ? Theming.OkHex : Theming.DangerHex;
         OnPropertyChanged(nameof(BalanceDisplayMain));
         OnPropertyChanged(nameof(BalanceDisplayCents));
-
-        // Dashboard stat tiles. These read from the holdings/market data the wallet already has, so
-        // they work even at a zero balance (24h moves exist regardless of what you hold).
-        PortfolioAssetCount = holdings.Length.ToString(CultureInfo.InvariantCulture);
-        PortfolioNetworkCount = holdings
-            .Select(h => h.Chain)
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Count()
-            .ToString(CultureInfo.InvariantCulture);
-
-        var best = holdings
-            .Where(h => h.Price > 0 && h.Change24h != 0)
-            .OrderByDescending(h => h.Change24h)
-            .FirstOrDefault();
-        if (best is not null)
-        {
-            PortfolioBestSymbol = best.Symbol;
-            PortfolioBestLabel = $"{(best.Change24h >= 0 ? "▲" : "▼")} {Math.Abs(best.Change24h):0.00}%";
-            PortfolioBestColor = best.Change24h >= 0 ? Theming.OkHex : Theming.DangerHex;
-        }
-        else
-        {
-            PortfolioBestSymbol = "—";
-            PortfolioBestLabel = "—";
-            PortfolioBestColor = Theming.MutedHex;
-        }
-
-        RebuildBreakdown(total);
-    }
-
-    private static readonly string[] SliceColors =
-        [Theming.WarnHex, Theming.OkHex, "#5AC8B4", "#8A5FD6", "#D14A55", "#E0863C", "#5A9BD6", "#B76EC8"];
-
-    /// <summary>
-    /// Rebuilds the "what is my money made of" breakdown: the top assets by USD value, each with its
-    /// share of the total and a colour. Assets past the top few are folded into an "Other" slice.
-    /// </summary>
-    private void RebuildBreakdown(double total)
-    {
-        PortfolioBreakdown.Clear();
-        if (total > 0)
-        {
-            var byAsset = Holdings.ToArray()
-                .Where(h => h.Value > 0)
-                .GroupBy(h => h.Symbol)
-                .Select(g => (Symbol: g.Key, Value: g.Sum(h => h.Value)))
-                .OrderByDescending(x => x.Value)
-                .ToList();
-
-            var top = byAsset.Take(7).ToList();
-            var i = 0;
-            foreach (var a in top)
-            {
-                PortfolioBreakdown.Add(new PortfolioSlice(
-                    a.Symbol, a.Value / total * 100.0, a.Value,
-                    new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(SliceColors[i % SliceColors.Length]))));
-                i++;
-            }
-
-            if (byAsset.Count > top.Count)
-            {
-                var restVal = byAsset.Skip(top.Count).Sum(x => x.Value);
-                PortfolioBreakdown.Add(new PortfolioSlice(
-                    "Other", restVal / total * 100.0, restVal,
-                    new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#6A6A72"))));
-            }
-        }
-
-        OnPropertyChanged(nameof(HasBreakdown));
-        OnPropertyChanged(nameof(AllocationSummary));
     }
 
     private async Task LoadExchangesAsync(string mnemonic)

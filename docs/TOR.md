@@ -103,7 +103,7 @@ Monero's balance and sends go through the local `monero-wallet-rpc`, which talks
   chain (Settings → Privacy) is the other half — see [PRIVACY.md](../PRIVACY.md).
 - What the price circuit carries: one fixed price list, the same for every wallet (it used to include
   the tokens you hold, which told wallets apart), currency rates, the history of the whole market list
-  for the Home balance chart (it used to ask for exactly the coins held), and a chart for each coin you
+  for the small lines in the Market list (never only the coins you hold), and a chart for each coin you
   open. Those requests share one circuit, so that exit and the price service can tell they come from
   one wallet, though not whose.
 - Timing and volume are observable. A clearnet server over Tor still has an exit in front of it; a

@@ -2061,8 +2061,8 @@ public sealed class PublicMarketRatesClient
         if (CandleCache.TryGetValue(key, out var cached) && DateTimeOffset.UtcNow - cached.At < CandleReuse(range))
             return cached.Candles;
 
-        // One request per coin and window at a time: the market list's sparklines, the open chart and the
-        // portfolio chart all ask for the same candles, and used to fetch them three times over.
+        // One request per coin and window at a time: the market list's sparklines and the open chart
+        // ask for the same candles, and used to fetch them twice over.
         var fetch = CandleInFlight.GetOrAdd(key, k => FetchAndKeepAsync(k.Item1, k.Item2));
         try
         {

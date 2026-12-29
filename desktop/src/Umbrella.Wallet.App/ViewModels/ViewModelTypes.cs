@@ -24,15 +24,6 @@ namespace Umbrella.Wallet.App.ViewModels;
 // View-model model types (records + small display/helper classes) extracted verbatim from
 // MainViewModel.cs to shrink that monolith. Same namespace and assembly, so nothing else changes;
 // no behaviour change (roadmap §8).
-/// <summary>One slice of the portfolio-overview breakdown: an asset, its share, value and colour.</summary>
-public sealed record PortfolioSlice(string Symbol, double Percent, double Value, Avalonia.Media.IBrush Brush)
-{
-    public string PercentLabel => $"{Percent:0.#}%";
-    public string ValueLabel => Fx.Money(Value);
-    /// <summary>Segment width for a fixed 232 px stacked bar (min 3 px so a tiny slice stays visible).</summary>
-    public double BarWidth => System.Math.Max(3, Percent / 100.0 * 232.0);
-}
-
 /// <summary>A stakeable coin: symbol, name, typical (approximate) reward and how staking is done.</summary>
 public sealed record StakingOption(string Symbol, string Name, string Apr, string Method);
 
@@ -743,6 +734,9 @@ public sealed record ActivityRowViewModel(
     public string? DayHeader { get; init; }
 
     public bool HasDayHeader => !string.IsNullOrEmpty(DayHeader);
+
+    /// <summary>What the row's words and colours were worked out for (set by the feed).</summary>
+    public RowLook Look { get; init; }
 
     private static string T(string? s) => Umbrella.Wallet.App.ActivityLabelConverter.Translate(s);
 

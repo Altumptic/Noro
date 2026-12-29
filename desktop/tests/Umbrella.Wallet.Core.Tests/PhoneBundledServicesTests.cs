@@ -93,9 +93,9 @@ public sealed class PhoneBundledServicesTests : IDisposable
 }
 
 /// <summary>
-/// The balance chart values today's holdings across the chosen window, so it needs the price history of
-/// each coin held — and asking a price server for exactly those coins told it what the wallet holds. The
-/// wallet asks for the whole market list instead, in one fixed order, the same from every copy.
+/// A balance chart, since removed, asked the price servers for the history of exactly the coins held, which
+/// told them what the wallet holds. The lines in the market list need the history of every coin in it: the
+/// wallet asks for the whole list, in one fixed order, the same from every copy.
 /// </summary>
 [Collection(SharedAppStateCollection.Name)]
 public sealed class ChartHistoryPrivacyTests : IDisposable

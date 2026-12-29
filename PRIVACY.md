@@ -36,7 +36,7 @@ means saying your address.
 | A signed transaction | The same | To broadcast it |
 | Your Cosmos, Polkadot and NEAR addresses | CryptoCrew's Cosmos Hub archive node; Statescan (Polkadot); NearBlocks | To read their history: an ordinary node of those chains keeps no complete per-account index, so an indexer is asked |
 | One fixed list of coin symbols, the same for every wallet | CoinGecko, Binance; KuCoin and Bybit for what those refuse | To price coins. The list does not depend on what you hold, so the request says nothing about you |
-| The coin a chart is for | Binance, then KuCoin, Bybit or CoinGecko | To draw the chart you open. The Home balance chart asks for the whole market list, in the same order from every wallet — never for "the coins this wallet holds" |
+| The coin a chart is for | Binance, then KuCoin, Bybit or CoinGecko | To draw the chart you open. The small lines in the Market list ask for the whole list, in the same order from every wallet — never for "the coins this wallet holds" |
 | Nothing but the request | open.er-api.com | Currency rates (USD → EUR, UAH, …) when you show a currency other than dollars, at most once an hour; kept on disk so figures appear at once |
 | The address you pay from and the address you receive at | The swap route you confirm: THORChain, NEAR Intents (1Click) or Exolix | To carry out a swap — only when you swap |
 | Your TRON, Solana, Cosmos, NEAR, Cardano, Polkadot or TON address, and the staking transaction | TronGrid, the Solana RPC node, the Cosmos Hub REST node, the NEAR RPC node, Koios, the Asset Hub node, toncenter (the same servers that read your balance); FastNEAR's index (`api.fastnear.com`), which says which NEAR pools you use | To read your stake and broadcast a staking action — only when you open Staking or stake |
@@ -159,9 +159,9 @@ what it learns, and each chain's server replaceable by your own.
 **Can I use my own node or proxy?** Yes: your own server per chain, your own Monero node, your own
 SOCKS5 proxy (Orbot on Android), or the bundled Tor.
 
-**Can a price service tell what I hold?** Not from the price list, nor from the Home balance chart:
-both ask for the same fixed list from every wallet (until 2026-10-07 the balance chart asked for exactly
-the coins held). Opening one coin's chart does name that coin. Over Tor it sees an exit's address, not
+**Can a price service tell what I hold?** Not from the price list, nor from the small lines in the Market
+list: both ask for the same fixed list from every wallet (until 2026-10-07 a balance chart, since removed,
+asked for exactly the coins held). Opening one coin's chart does name that coin. Over Tor it sees an exit's address, not
 yours, and it never sees a wallet address.
 
 ---

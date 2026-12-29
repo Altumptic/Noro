@@ -108,18 +108,6 @@ public sealed class PhoneLayoutTests : IDisposable
         Assert.Equal("Receive", vm.ActiveSection);
     }
 
-    [Fact]
-    public void The_chart_caption_follows_the_range()
-    {
-        var vm = NewViewModel();
-        foreach (var range in new[] { "1D", "1W", "1M", "1Y" })
-        {
-            vm.PortfolioRange = range;
-            Assert.Equal(Loc.Instance["mobile.perf." + range], vm.PortfolioCaption);
-            Assert.NotEqual("mobile.perf." + range, vm.PortfolioCaption);
-        }
-    }
-
     /// <summary>
     /// Android installs an update only when its versionCode is higher. It is derived from VERSION -
     /// major·1000000 + minor·10000 + patch·100 + beta number (99 for the full release, so the release
